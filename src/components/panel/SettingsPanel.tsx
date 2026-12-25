@@ -910,7 +910,6 @@ export default function SettingsPanel({
       useAppleRaw9: appSettings?.useAppleRaw9 ?? false,
       removeHotPixels: appSettings?.removeHotPixels ?? true,
     });
-    setRestartRequired(false);
   }, [appSettings]);
 
   useEffect(() => {
@@ -926,7 +925,9 @@ export default function SettingsPanel({
       key === 'useWgpuRenderer' ||
       key === 'thumbnailWorkerThreads'
     ) {
+      // Persist now: these are read at startup, and Android's relaunch() exits without reopening the app.
       setRestartRequired(true);
+      await onSettingsChange({ ...appSettings, [key]: value });
     } else {
       await onSettingsChange({ ...appSettings, [key]: value });
       if (
