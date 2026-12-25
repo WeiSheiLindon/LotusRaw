@@ -16,8 +16,8 @@ use tauri::Manager;
 const MODEL_TAG: &str = "nind-v7";
 // fp16 on the Hexagon NPU differs from the CPU by about 1e-5, so cache it separately.
 const NPU_MODEL_TAG: &str = "nind-v7-qnn";
-const NAFNET_TAG: &str = "nafnet-sidd64-v2";
-const NAFNET_NPU_TAG: &str = "nafnet-sidd64-v2-qnn";
+const RAWNIND_TAG: &str = "rawnind-linear-v1";
+const RAWNIND_NPU_TAG: &str = "rawnind-linear-v1-qnn";
 const BM3D_TAG: &str = "bm3d-v4";
 const BM3D_INTENSITY: f32 = 0.15;
 
@@ -46,16 +46,16 @@ pub fn is_enabled(adjustments: &serde_json::Value) -> bool {
 pub enum DenoiseMethod {
     Nind,
     Bm3d,
-    Nafnet,
+    RawNind,
 }
 
 impl DenoiseMethod {
-    pub const ALL: [Self; 3] = [Self::Nind, Self::Bm3d, Self::Nafnet];
+    pub const ALL: [Self; 3] = [Self::Nind, Self::Bm3d, Self::RawNind];
 
     pub fn from_adjustments(adjustments: &serde_json::Value) -> Self {
         match adjustments["aiDenoiseMethod"].as_str() {
             Some("bm3d") => Self::Bm3d,
-            Some("nafnet") => Self::Nafnet,
+            Some("rawnind") => Self::RawNind,
             _ => Self::Nind,
         }
     }
@@ -64,8 +64,8 @@ impl DenoiseMethod {
         match self {
             Self::Nind if crate::ai::models::denoise_uses_npu() => NPU_MODEL_TAG,
             Self::Nind => MODEL_TAG,
-            Self::Nafnet if crate::ai::models::denoise_uses_npu() => NAFNET_NPU_TAG,
-            Self::Nafnet => NAFNET_TAG,
+            Self::RawNind if crate::ai::models::denoise_uses_npu() => RAWNIND_NPU_TAG,
+            Self::RawNind => RAWNIND_TAG,
             Self::Bm3d => BM3D_TAG,
         }
     }
@@ -466,9 +466,9 @@ fn run_denoiser(
     let source = base.to_rgb32f();
     let mut output = match session {
         Some(session) => {
-            let nafnet = method == DenoiseMethod::Nafnet;
+            let rawnind = method == DenoiseMethod::RawNind;
             let mut output =
-                crate::ai::tiling::run_ai_denoise(&source, session, nafnet, on_progress)
+                crate::ai::tiling::run_ai_denoise(&source, session, rawnind, on_progress)
                     .map_err(|e| e.to_string())?
                     .into_rgb32f();
             remove_tile_grid(&mut output);
@@ -493,7 +493,7 @@ async fn load_session(
 ) -> Result<Option<Session>, String> {
     let model = match method {
         DenoiseMethod::Nind => crate::ai::models::DenoiseModel::Nind,
-        DenoiseMethod::Nafnet => crate::ai::models::DenoiseModel::Nafnet,
+        DenoiseMethod::RawNind => crate::ai::models::DenoiseModel::RawNind,
         DenoiseMethod::Bm3d => return Ok(None),
     };
     let state = app_handle.state::<AppState>();

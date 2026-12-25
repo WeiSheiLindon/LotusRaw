@@ -118,11 +118,12 @@ const DENOISE_FILENAME: &str = "nind_denoise_utnet_684.onnx";
 
 const DENOISE_SHA256: &str = "ee3586279d514df557ff3f7dec6df37fafc51ba5d3a3435b2cc9ac2d9017e7fe";
 
-// NAFNet-SIDD-width64 (megvii-research/NAFNet, MIT), exported to ONNX at a fixed 512x512 input.
-// Not hosted yet: it is sideloaded for testing, see sideload_nafnet_model.
-const NAFNET_FILENAME: &str = "nafnet_sidd_width64_512.onnx";
+// RawNIND linear Rec.2020 UtNet2 (trougnouf/rawnind_jddc, GPL-3.0; ONNX from darktable-ai 5.8.0), 512x512 input.
+// The layers are rescaled so activations fit fp16 and the output has the brightness of the input; same function.
+// Not hosted yet: it is sideloaded for testing, see sideload_rawnind_model.
+const RAWNIND_FILENAME: &str = "rawnind_linear_fp16safe_512.onnx";
 
-const NAFNET_SHA256: &str = "d60074ea000bb069e051be88891e374081c728d3c87358a3766260ed9bef299d";
+const RAWNIND_SHA256: &str = "5a3f493326014b8532ae43a8f1ac701c0ec9809f89a7bdb4baf136e274025e32";
 
 const UPSCALE_URL: &str = "https://huggingface.co/CyberTimon/RapidRAW-Models/resolve/main/2xBHI_small_span_rapidraw_v4.onnx?download=true";
 
@@ -647,8 +648,6 @@ struct CpuFallback {
 pub struct ModelSession {
     session: Session,
     cpu_fallback: Option<CpuFallback>,
-    /// CPU copy of an accelerated session, made on demand to redo single outputs that failed a check.
-    cpu_check: Option<Session>,
     generation: u64,
 }
 
@@ -692,43 +691,6 @@ impl ModelSession {
             self.cpu_fallback = None;
         }
         infer(&mut self.session)
-    }
-
-    /// Whether outputs come from a GPU or NPU session (that can still be checked against the CPU).
-    pub fn is_accelerated(&self) -> bool {
-        self.cpu_fallback
-            .as_ref()
-            .is_some_and(|fallback| !gpu_failed(&fallback.model_path))
-    }
-
-    /// Runs one inference on the CPU, for outputs of an accelerated session that failed a sanity
-    /// check. The CPU session is built on first use and kept.
-    pub fn run_on_cpu<T>(&mut self, infer: impl Fn(&mut Session) -> Result<T>) -> Result<T> {
-        let Some(fallback) = &self.cpu_fallback else {
-            return infer(&mut self.session);
-        };
-        if self.cpu_check.is_none() {
-            self.cpu_check = Some(create_session(
-                &fallback.model_path,
-                fallback.kind,
-                false,
-                fallback.patch,
-                &fallback.fixed_dims,
-            )?);
-        }
-        infer(
-            self.cpu_check
-                .as_mut()
-                .expect("CPU check session was just built"),
-        )
-    }
-}
-
-/// Shows the user a lasting warning about AI acceleration ("ai-accelerator-warning").
-pub fn accelerator_warning(message: String) {
-    log::warn!("{}", message);
-    if let Some(handle) = crate::render::gpu::context::app_handle() {
-        let _ = handle.emit("ai-accelerator-warning", message);
     }
 }
 
@@ -1060,7 +1022,6 @@ fn build_session_with_dims(
                         patch,
                         fixed_dims: fixed_dims.to_vec(),
                     }),
-                    cpu_check: None,
                     generation: SESSION_GENERATION.load(Ordering::Relaxed),
                 });
             }
@@ -1074,7 +1035,6 @@ fn build_session_with_dims(
     Ok(ModelSession {
         session: create_session(model_path, kind, false, patch, fixed_dims)?,
         cpu_fallback: None,
-        cpu_check: None,
         generation: SESSION_GENERATION.load(Ordering::Relaxed),
     })
 }
@@ -1575,7 +1535,7 @@ pub async fn get_or_download_stems_model(
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum DenoiseModel {
     Nind,
-    Nafnet,
+    RawNind,
 }
 
 pub async fn get_or_init_denoise_model(
@@ -1609,7 +1569,7 @@ pub async fn get_or_init_denoise_model(
                 Some(denoise_crop_as_slice),
             )
         }
-        DenoiseModel::Nafnet => (sideload_nafnet_model(&models_dir)?, None),
+        DenoiseModel::RawNind => (sideload_rawnind_model(&models_dir)?, None),
     };
     // Only one denoise model is kept loaded: drop the other one before building this session.
     if let Some(state) = ai_state_mutex.lock().unwrap().as_mut() {
@@ -1635,36 +1595,36 @@ pub async fn get_or_init_denoise_model(
     Ok(denoise_model)
 }
 
-/// TESTING ONLY: the NAFNet model has no download host yet. Use it from the models folder, or copy
+/// TESTING ONLY: the RawNIND model has no download host yet. Use it from the models folder, or copy
 /// it there from the folder adb can push to on Android (the app's shared media folder):
-/// adb push nafnet_sidd_width64_512.onnx /sdcard/Android/media/io.github.CyberTimon.RapidRAW/models/
-fn sideload_nafnet_model(models_dir: &Path) -> Result<PathBuf> {
+/// adb push rawnind_linear_fp16safe_512.onnx /sdcard/Android/media/io.github.CyberTimon.RapidRAW/models/
+fn sideload_rawnind_model(models_dir: &Path) -> Result<PathBuf> {
     const SIDELOAD_DIR: &str =
         "/storage/emulated/0/Android/media/io.github.CyberTimon.RapidRAW/models";
-    let dest = models_dir.join(NAFNET_FILENAME);
-    if verify_sha256(&dest, NAFNET_SHA256)? {
+    let dest = models_dir.join(RAWNIND_FILENAME);
+    if verify_sha256(&dest, RAWNIND_SHA256)? {
         return Ok(dest);
     }
-    let source = Path::new(SIDELOAD_DIR).join(NAFNET_FILENAME);
+    let source = Path::new(SIDELOAD_DIR).join(RAWNIND_FILENAME);
     if !cfg!(target_os = "android") || !source.exists() {
         anyhow::bail!(
-            "The NAFNet denoise model is not installed. Copy {} to {} (or {}).",
-            NAFNET_FILENAME,
+            "The RawNIND denoise model is not installed. Copy {} to {} (or {}).",
+            RAWNIND_FILENAME,
             SIDELOAD_DIR,
             models_dir.display()
         );
     }
     log::info!(
-        "Copying the sideloaded NAFNet model from {}",
+        "Installing the sideloaded RawNIND model from {}",
         source.display()
     );
     fs::copy(&source, &dest)?;
-    if !verify_sha256(&dest, NAFNET_SHA256)? {
+    if !verify_sha256(&dest, RAWNIND_SHA256)? {
         let _ = fs::remove_file(&dest);
         anyhow::bail!(
-            "The sideloaded NAFNet model {} has the wrong checksum (expected sha256 {}).",
+            "The sideloaded RawNIND model {} has the wrong checksum (expected sha256 {}).",
             source.display(),
-            NAFNET_SHA256
+            RAWNIND_SHA256
         );
     }
     Ok(dest)
@@ -2121,7 +2081,6 @@ mod npu {
                             patch,
                             fixed_dims: Vec::new(),
                         }),
-                        cpu_check: None,
                         generation,
                     });
                 }
@@ -2139,7 +2098,6 @@ mod npu {
         Ok(ModelSession {
             session: create_session(model_path, SessionKind::Persistent, false, patch, &[])?,
             cpu_fallback: None,
-            cpu_check: None,
             generation,
         })
     }

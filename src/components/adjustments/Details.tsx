@@ -227,9 +227,9 @@ function DetailsPanel({
                         options={[
                           { id: DenoiseMethod.Ai, label: t('adjustments.details.aiDenoiseStandard') },
                           {
-                            id: DenoiseMethod.Nafnet,
-                            label: t('adjustments.details.aiDenoiseNafnet'),
-                            tooltip: t('adjustments.details.aiDenoiseNafnetTooltip'),
+                            id: DenoiseMethod.RawNind,
+                            label: t('adjustments.details.aiDenoiseRawNind'),
+                            tooltip: t('adjustments.details.aiDenoiseRawNindTooltip'),
                           },
                         ]}
                         value={denoiseMethod}

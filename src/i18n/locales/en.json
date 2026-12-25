@@ -150,8 +150,8 @@
     "details": {
       "aiDenoise": "AI Denoise",
       "aiDenoiseDetail": "Detail",
-      "aiDenoiseNafnet": "NAFNet (sharper, slower)",
-      "aiDenoiseNafnetTooltip": "NAFNet denoise model: keeps more fine detail, takes about 2-3 times longer.",
+      "aiDenoiseRawNind": "RawNIND (more detail)",
+      "aiDenoiseRawNindTooltip": "Denoise model trained on raw photos: keeps more fine detail and truer colors.",
       "aiDenoiseStandard": "Standard",
       "aiUpscale": "RapidRes 2x",
       "aiUpscaleDetail": "Detail",
