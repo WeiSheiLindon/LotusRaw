@@ -2049,7 +2049,8 @@ mod npu {
             }
         }
         let model = denoise_crop_as_slice()?;
-        let mut session = builder(&dir, Some(&context))?.edit_from_file(model_path)?;
+        let mut builder = builder(&dir, Some(&context))?;
+        let mut session = builder.edit_from_file(model_path)?;
         session.apply_model(&model)?;
         session.into_session()
     }
