@@ -2,6 +2,7 @@ package io.github.CyberTimon.RapidRAW
 
 import android.graphics.Color
 import android.os.Bundle
+import android.system.Os
 import android.view.View
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
@@ -14,6 +15,18 @@ class MainActivity : TauriActivity() {
   private var webView: WebView? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
+    // Must be set before QNN opens the DSP: the HTP skel library ships in the app's native lib folder.
+    val nativeDir = applicationInfo.nativeLibraryDir
+    try {
+      Os.setenv("RAPIDRAW_NATIVE_LIB_DIR", nativeDir, true)
+      Os.setenv(
+        "ADSP_LIBRARY_PATH",
+        "$nativeDir;/vendor/dsp/cdsp;/vendor/lib/rfsa/adsp;/system/lib/rfsa/adsp;/vendor/dsp",
+        true
+      )
+    } catch (e: Exception) {
+      android.util.Log.w("RapidRAW", "Could not set NPU library paths", e)
+    }
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
 

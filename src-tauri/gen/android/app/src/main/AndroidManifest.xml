@@ -10,6 +10,8 @@
         android:label="@string/app_name"
         android:theme="@style/Theme.rapid_raw"
         android:usesCleartextTraffic="${usesCleartextTraffic}">
+        <!-- FastRPC library for the Hexagon NPU (AI denoise); absent on non-Qualcomm phones. -->
+        <uses-native-library android:name="libcdsprpc.so" android:required="false" />
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode"
             android:launchMode="singleTask"

@@ -14,6 +14,8 @@ use std::sync::{Arc, Mutex};
 use tauri::Manager;
 
 const MODEL_TAG: &str = "nind-v7";
+// fp16 on the Hexagon NPU differs from the CPU by about 1e-5, so cache it separately.
+const NPU_MODEL_TAG: &str = "nind-v7-qnn";
 const BM3D_TAG: &str = "bm3d-v4";
 const BM3D_INTENSITY: f32 = 0.15;
 
@@ -56,6 +58,7 @@ impl DenoiseMethod {
 
     pub fn tag(self) -> &'static str {
         match self {
+            Self::Nind if crate::ai::models::denoise_uses_npu() => NPU_MODEL_TAG,
             Self::Nind => MODEL_TAG,
             Self::Bm3d => BM3D_TAG,
         }

@@ -152,6 +152,7 @@ objc2-core-image = { version = "0.3.2", features = [
 ] }
 
 [target.'cfg(target_os = "android")'.dependencies]
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["qnn"] }
 android-native-keyring-store = "1"
 keyring-core = "1"
 ndk-context = "0.1"

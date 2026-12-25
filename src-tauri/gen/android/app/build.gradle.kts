@@ -64,6 +64,10 @@ android {
             )
         }
     }
+    // QNN's HTP stub/skel libraries are opened from disk by the DSP loader, so they must be extracted.
+    packaging {
+        jniLibs.useLegacyPackaging = true
+    }
     kotlinOptions {
         jvmTarget = "1.8"
     }

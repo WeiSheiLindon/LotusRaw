@@ -642,6 +642,16 @@ function App() {
     };
   }, [setEditor]);
 
+  useEffect(() => {
+    // The backend reports when an AI accelerator (Android NPU) can't be used and work moves to the CPU.
+    const unlisten = listen<string>('ai-accelerator-warning', (event) => {
+      toast.warning(event.payload, { autoClose: false, toastId: 'ai-accelerator-warning' });
+    });
+    return () => {
+      unlisten.then((f) => f());
+    };
+  }, []);
+
   const createResizeHandler = (stateKey: string, startSize: number) => (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();

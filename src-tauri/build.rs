@@ -131,11 +131,8 @@ fn runtime_libraries(
             "libonnxruntime.dylib",
             "d306d2bc768540766c7ed8a1e0ff05d2870c77a934ebeee4a7bafa1b732ef299",
         )],
-        ("android", "aarch64") => vec![(
-            "libonnxruntime-android-arm64-v8a.so",
-            "libonnxruntime.so",
-            "7f2f5c400f70a70bc4dce907752c48e2691de5e70d4c08cff45639e0e98f480e",
-        )],
+        // Android takes ONNX Runtime from the QNN build instead, see ensure_android_qnn.
+        ("android", "aarch64") => Vec::new(),
         _ => panic!("Unsupported target: {}-{}", target_os, target_arch),
     }
 }
@@ -209,6 +206,115 @@ fn ensure_runtime_library(
     }
 
     dest_path
+}
+
+type AarLibs = &'static [(&'static str, &'static str)];
+
+// ONNX Runtime with the QNN execution provider, and the QNN runtime version that release pins.
+// Only the Hexagon v79 (Snapdragon 8 Elite) HTP libraries are shipped; other chips use the CPU.
+const ANDROID_QNN_AARS: &[(&str, &str, AarLibs)] = &[
+    (
+        "https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android-qnn/1.24.3/onnxruntime-android-qnn-1.24.3.aar",
+        "54008718839a66465534b06eb102de58b7278f8c0704c0b14c1b9b1ce3778598",
+        &[(
+            "libonnxruntime.so",
+            "1f00d74df1824e5d3784d8d6e2bd0f11877c83482ad889cf64f808970f5dc913",
+        )],
+    ),
+    (
+        "https://repo1.maven.org/maven2/com/qualcomm/qti/qnn-runtime/2.42.0/qnn-runtime-2.42.0.aar",
+        "ecb69bd6a7b1be4717ef10805199fb49ec6b60ca3f481d3068ed9605fba91d5b",
+        &[
+            (
+                "libQnnHtp.so",
+                "429b74453f3dc95c6b94ca20894b4e5f08fbf8604bf339e37ef30fc17819e542",
+            ),
+            (
+                "libQnnHtpPrepare.so",
+                "6db1ae82a43610030e3be326f36cf5f5323ed0f2adf4bb9222e5445e98b86e03",
+            ),
+            (
+                "libQnnHtpV79Skel.so",
+                "b378e9dc83ab255058ff962b4ed334eaa791869c031e9db1c6ec2c780029ddd0",
+            ),
+            (
+                "libQnnHtpV79Stub.so",
+                "9954e242900de0b40cc7a13c1d28696a3e867aa7584a00afaff8191a12f002eb",
+            ),
+            (
+                "libQnnSystem.so",
+                "dcdef54ab054072c5713974feada8af8c56558da184b7d9228e2e116aa3c7016",
+            ),
+        ],
+    ),
+];
+
+fn ensure_android_qnn(dest_dir: &Path) -> Vec<PathBuf> {
+    let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR not set"));
+    let mut paths = Vec::new();
+    for &(url, aar_hash, libs) in ANDROID_QNN_AARS {
+        let valid =
+            |name: &str, hash: &str| verify_sha256(&dest_dir.join(name), hash).unwrap_or(false);
+        if !libs.iter().all(|&(name, hash)| valid(name, hash)) {
+            let aar_name = url.rsplit('/').next().unwrap();
+            let aar_dir = out_dir.join("aar");
+            fs::create_dir_all(&aar_dir).unwrap();
+            let aar = aar_dir.join(aar_name);
+            if !verify_sha256(&aar, aar_hash).unwrap_or(false) {
+                let local = env::var_os("RAPIDRAW_RUNTIME_DIR")
+                    .map(|dir| PathBuf::from(dir).join(aar_name))
+                    .filter(|path| path.exists());
+                let result = match local {
+                    Some(local) => copy_and_verify(&local, &aar, aar_hash),
+                    None => {
+                        println!("cargo:warning=Downloading {}...", aar_name);
+                        download_and_verify(url, &aar, aar_hash)
+                    }
+                };
+                if let Err(e) = result {
+                    panic!("Failed to download and verify {}: {}", aar_name, e);
+                }
+            }
+            let extract_dir = out_dir.join("aar-extract");
+            let _ = fs::remove_dir_all(&extract_dir);
+            fs::create_dir_all(&extract_dir).unwrap();
+            let entries: Vec<String> = libs
+                .iter()
+                .map(|(name, _)| format!("jni/arm64-v8a/{}", name))
+                .collect();
+            // bsdtar reads zip archives; GNU tar does not, so fall back to unzip.
+            let unpacked = std::process::Command::new("tar")
+                .arg("-xf")
+                .arg(&aar)
+                .arg("-C")
+                .arg(&extract_dir)
+                .args(&entries)
+                .status()
+                .is_ok_and(|s| s.success())
+                || std::process::Command::new("unzip")
+                    .args(["-o", "-q"])
+                    .arg(&aar)
+                    .args(&entries)
+                    .arg("-d")
+                    .arg(&extract_dir)
+                    .status()
+                    .is_ok_and(|s| s.success());
+            assert!(
+                unpacked,
+                "Could not unpack {} (needs bsdtar or unzip)",
+                aar_name
+            );
+            for &(name, hash) in libs {
+                let source = extract_dir.join("jni/arm64-v8a").join(name);
+                if let Err(e) = copy_and_verify(&source, &dest_dir.join(name), hash) {
+                    panic!("Failed to unpack {} from {}: {}", name, aar_name, e);
+                }
+            }
+            let _ = fs::remove_dir_all(&extract_dir);
+        }
+        paths.extend(libs.iter().map(|(name, _)| dest_dir.join(name)));
+    }
+    paths
 }
 
 const FFMPEG_BASE_URL: &str =
@@ -353,12 +459,15 @@ fn main() {
 
     fs::create_dir_all(&dest_dir).unwrap();
 
-    let lib_paths: Vec<PathBuf> = runtime_libraries(&target_os, &target_arch)
+    let mut lib_paths: Vec<PathBuf> = runtime_libraries(&target_os, &target_arch)
         .into_iter()
         .map(|(download_filename, lib_name, expected_hash)| {
             ensure_runtime_library(&dest_dir, download_filename, lib_name, expected_hash)
         })
         .collect();
+    if target_os == "android" {
+        lib_paths.extend(ensure_android_qnn(&dest_dir));
+    }
 
     ensure_ffmpeg(&target_os, &target_arch, &dest_dir);
 

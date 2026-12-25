@@ -1412,7 +1412,7 @@ export default function SettingsPanel({
                               label={t('settings.processing.ai.cpu.title')}
                               description={t('settings.processing.ai.cpu.description')}
                             />
-                            {(osPlatform === 'windows' || osPlatform === 'macos' || osPlatform === 'linux') && (
+                            {['windows', 'macos', 'linux', 'android'].includes(osPlatform) && (
                               <div className="mt-8">
                                 <SettingItem
                                   inline

@@ -665,6 +665,11 @@ impl ModelSession {
                             fallback.model_path.display(),
                             e
                         );
+                        #[cfg(target_os = "android")]
+                        npu::mark_failed(format!(
+                            "The NPU failed during AI denoise, so it continues on the CPU (much slower): {}",
+                            e
+                        ));
                         GPU_FAILED.lock().unwrap().push(fallback.model_path.clone());
                     }
                 }
@@ -1543,6 +1548,9 @@ pub async fn get_or_init_denoise_model(
     download_and_verify_model(app_handle, &models_dir, &DENOISE_ASSET).await?;
 
     let model_path = models_dir.join(DENOISE_FILENAME);
+    #[cfg(target_os = "android")]
+    let session = npu::denoise_model_session(app_handle, &model_path)?;
+    #[cfg(not(target_os = "android"))]
     let session = build_session(
         &model_path,
         SessionKind::Persistent,
@@ -1903,6 +1911,167 @@ fn cache_ai_state(
         state.last_used[model as usize] = Some(Instant::now());
     }
     reap_idle_sessions();
+}
+
+/// Whether the next AI denoise is expected to run on the NPU, which gives slightly different
+/// (fp16) output than the CPU, so its results are cached under their own tag.
+pub fn denoise_uses_npu() -> bool {
+    #[cfg(target_os = "android")]
+    {
+        crate::render::gpu::context::app_handle().is_some_and(|handle| {
+            gpu_acceleration_enabled(handle)
+                && !npu::failed()
+                && npu::unavailable_reason().is_none()
+        })
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        false
+    }
+}
+
+/// AI denoise on the Hexagon NPU through ONNX Runtime's QNN execution provider (HTP backend, fp16).
+/// The whole graph must run on the NPU (no silent per-layer CPU fallback). If the NPU can't be used,
+/// denoise runs on the CPU and the user is told with an "ai-accelerator-warning" event.
+#[cfg(target_os = "android")]
+mod npu {
+    use super::*;
+    use ort::ep::{QNN, qnn::PerformanceMode};
+    use std::sync::atomic::AtomicBool;
+
+    static FAILED: AtomicBool = AtomicBool::new(false);
+
+    // The compiled graph depends on the ONNX Runtime and QNN versions; bump with build.rs.
+    const CONTEXT_SUFFIX: &str = "qnn-ort1.24.3-qnn2.42.0-v1.ctx.onnx";
+    const FASTRPC_LIBRARIES: [&str; 2] =
+        ["/vendor/lib64/libcdsprpc.so", "/system/lib64/libcdsprpc.so"];
+    const HTP_LIBRARIES: [&str; 4] = [
+        "libQnnHtp.so",
+        "libQnnHtpPrepare.so",
+        "libQnnHtpV79Stub.so",
+        "libQnnHtpV79Skel.so",
+    ];
+
+    fn native_dir() -> Option<PathBuf> {
+        std::env::var_os("RAPIDRAW_NATIVE_LIB_DIR").map(PathBuf::from)
+    }
+
+    pub fn unavailable_reason() -> Option<String> {
+        static REASON: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+        REASON.get_or_init(check_libraries).clone()
+    }
+
+    fn check_libraries() -> Option<String> {
+        let Some(dir) = native_dir() else {
+            return Some("the app's native library folder is unknown".to_string());
+        };
+        if let Some(missing) = HTP_LIBRARIES.iter().find(|lib| !dir.join(lib).exists()) {
+            return Some(format!("{} is missing from {}", missing, dir.display()));
+        }
+        if !FASTRPC_LIBRARIES.iter().any(|lib| Path::new(lib).exists()) {
+            return Some("this phone has no Qualcomm NPU driver (libcdsprpc.so)".to_string());
+        }
+        None
+    }
+
+    pub fn failed() -> bool {
+        FAILED.load(Ordering::Relaxed)
+    }
+
+    pub fn mark_failed(message: String) {
+        FAILED.store(true, Ordering::Relaxed);
+        log::error!("{}", message);
+        if let Some(handle) = crate::render::gpu::context::app_handle() {
+            let _ = handle.emit("ai-accelerator-warning", message);
+        }
+    }
+
+    pub fn denoise_model_session(
+        app_handle: &tauri::AppHandle,
+        model_path: &Path,
+    ) -> Result<ModelSession> {
+        let generation = SESSION_GENERATION.load(Ordering::Relaxed);
+        if gpu_acceleration_enabled(app_handle) && !failed() {
+            let started = Instant::now();
+            let result = match unavailable_reason() {
+                Some(reason) => Err(reason),
+                None => session(model_path).map_err(|e| e.to_string()),
+            };
+            match result {
+                Ok(session) => {
+                    log::info!(
+                        "AI denoise runs on the NPU (QNN HTP, fp16); ready in {:.0?}",
+                        started.elapsed()
+                    );
+                    return Ok(ModelSession {
+                        session,
+                        cpu_fallback: Some(CpuFallback {
+                            model_path: model_path.to_path_buf(),
+                            kind: SessionKind::Persistent,
+                            patch: Some(denoise_crop_as_slice),
+                            fixed_dims: Vec::new(),
+                        }),
+                        generation,
+                    });
+                }
+                Err(reason) => mark_failed(format!(
+                    "AI denoise can't use the NPU, so it runs on the CPU (much slower): {}",
+                    reason
+                )),
+            }
+        } else {
+            log::info!("AI denoise runs on the CPU (AI GPU acceleration is off)");
+        }
+        Ok(ModelSession {
+            session: create_session(
+                model_path,
+                SessionKind::Persistent,
+                false,
+                Some(denoise_crop_as_slice),
+                &[],
+            )?,
+            cpu_fallback: None,
+            generation,
+        })
+    }
+
+    fn session(model_path: &Path) -> ort::Result<Session> {
+        let dir = native_dir().ok_or_else(|| ort::Error::new("native library folder unknown"))?;
+        let stem = model_path.file_stem().unwrap_or_default().to_string_lossy();
+        let context = model_path.with_file_name(format!("{}.{}", stem, CONTEXT_SUFFIX));
+        if context.exists() {
+            match builder(&dir, None)?.commit_from_file(&context) {
+                Ok(session) => return Ok(session),
+                Err(e) => {
+                    log::warn!("Cached NPU model is unusable, compiling it again: {}", e);
+                    let _ = fs::remove_file(&context);
+                }
+            }
+        }
+        let model = denoise_crop_as_slice()?;
+        let mut session = builder(&dir, Some(&context))?.edit_from_file(model_path)?;
+        session.apply_model(&model)?;
+        session.into_session()
+    }
+
+    fn builder(dir: &Path, compile_to: Option<&Path>) -> ort::Result<SessionBuilder> {
+        let mut builder =
+            session_builder()?.with_config_entry("session.disable_cpu_ep_fallback", "1")?;
+        if let Some(context) = compile_to {
+            builder = builder
+                .with_config_entry("ep.context_enable", "1")?
+                .with_config_entry("ep.context_file_path", context.to_string_lossy())?
+                .with_config_entry("ep.context_embed_mode", "1")?;
+        }
+        let qnn = QNN::default()
+            .with_backend_path(dir.join("libQnnHtp.so").to_string_lossy())
+            .with_performance_mode(PerformanceMode::Burst)
+            .with_htp_fp16_precision(true)
+            .build()
+            .error_on_failure();
+        let cpu = CPU::default().with_arena_allocator(true).build();
+        Ok(builder.with_execution_providers([qnn, cpu])?)
+    }
 }
 
 pub const DENOISE_OUTPUT: &str = "denoised";
