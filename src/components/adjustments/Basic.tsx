@@ -6,6 +6,7 @@ import { Adjustments, BasicAdjustment } from '../../utils/adjustments';
 import { useState, useMemo, memo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { areSectionPropsEqual } from '../../utils/adjustments';
+import { resetOnTap } from '../../utils/touch';
 import { HeaderToggleButton } from './Color';
 
 interface BasicAdjustmentsProps {
@@ -63,8 +64,7 @@ const ToneMapperSwitch = ({
       <div className="flex h-5 justify-between items-center mb-2">
         <div
           className="grid cursor-pointer"
-          onClick={handleReset}
-          onDoubleClick={handleReset}
+          {...resetOnTap(handleReset)}
           onMouseEnter={() => setIsLabelHovered(true)}
           onMouseLeave={() => setIsLabelHovered(false)}
         >

@@ -545,6 +545,13 @@
     background-color: theme('colors.hover-color');
   }
 
+  /* Wide enough to grab with a finger, even beside the raised edge of a phone case. */
+  @media (pointer: coarse) {
+    [data-exact-touch] ::-webkit-scrollbar:vertical {
+      width: 20px;
+    }
+  }
+
   .macos-window-shell {
     border-radius: 14px;
     overflow: hidden;

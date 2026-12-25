@@ -5,10 +5,12 @@ import App from './App';
 import ViewerWindow from './window/ViewerWindow';
 import { installFrontendLogBridge } from './utils/frontendLogBridge';
 import { initDisplayScale } from './utils/displayScale';
+import { installExactTouch } from './utils/touch';
 import './styles.css';
 
 installFrontendLogBridge();
 initDisplayScale();
+installExactTouch();
 
 const isViewerWindow = getCurrentWindow().label === 'viewer';
 

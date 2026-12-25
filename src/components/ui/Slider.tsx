@@ -6,6 +6,7 @@ import { SPEED_EDIT_ADJUSTMENTS } from '../../utils/adjustments';
 import { SpeedEditTarget } from '../../types/editor';
 import { FINE_ADJUSTMENT_MULTIPLIER, hasFineAdjustmentModifier } from '../../utils/fineAdjustment';
 import { detentHaptic } from '../../utils/haptics';
+import { resetOnTap } from '../../utils/touch';
 import { useSliderResetResolver } from '../../context/SliderResetContext';
 import { useLiveValues, useSliderKeyframe } from '../../context/SliderKeyframeContext';
 
@@ -57,7 +58,8 @@ interface SliderProps {
 
 const DOUBLE_CLICK_THRESHOLD_MS = 150;
 const TOUCH_DRAG_THRESHOLD_PX = 10;
-const TOUCH_THUMB_HIT_RADIUS_PX = 24;
+const THUMB_RADIUS_PX = 8;
+const TOUCH_THUMB_HIT_RADIUS_PX = 16;
 
 const getFraction = (value: number, min: number, max: number) => (max !== min ? (value - min) / (max - min) : 0);
 
@@ -533,9 +535,15 @@ const Slider = ({
     if (!inputEl) return;
 
     const rect = inputEl.getBoundingClientRect();
-    const thumbX = rect.left + Math.max(0, Math.min(1, getPositionFraction(position))) * rect.width;
+    const fraction = Math.max(0, Math.min(1, getPositionFraction(position)));
+    const thumbX = rect.left + THUMB_RADIUS_PX + fraction * (rect.width - 2 * THUMB_RADIUS_PX);
 
-    if (Math.abs(touch.clientX - thumbX) > TOUCH_THUMB_HIT_RADIUS_PX) {
+    // The browser also sends touches here that landed next to the slider, so check the real position.
+    if (
+      touch.clientY < rect.top ||
+      touch.clientY > rect.bottom ||
+      Math.abs(touch.clientX - thumbX) > TOUCH_THUMB_HIT_RADIUS_PX
+    ) {
       pendingTouchRef.current = null;
       return;
     }
@@ -703,8 +711,7 @@ const Slider = ({
       <div className="flex justify-between items-center gap-2 mb-0.5">
         <div
           className={`grid min-w-0 ${typeof label === 'string' && !disabled ? 'cursor-pointer' : ''}`}
-          onClick={typeof label === 'string' && !disabled ? handleReset : undefined}
-          onDoubleClick={typeof label === 'string' && !disabled ? handleReset : undefined}
+          {...(typeof label === 'string' && !disabled ? resetOnTap(handleReset) : {})}
           onMouseEnter={typeof label === 'string' && !disabled ? () => setIsLabelHovered(true) : undefined}
           onMouseLeave={typeof label === 'string' && !disabled ? () => setIsLabelHovered(false) : undefined}
         >

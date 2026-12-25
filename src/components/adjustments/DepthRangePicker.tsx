@@ -2,6 +2,7 @@ import { type PointerEvent as ReactPointerEvent, useState, useEffect, useRef } f
 import { useTranslation } from 'react-i18next';
 import Text from '../ui/Text';
 import { TextVariants } from '../../types/typography';
+import { resetOnTap } from '../../utils/touch';
 
 export function DepthRangePicker({
   minDepth,
@@ -195,7 +196,7 @@ export function DepthRangePicker({
     <div className="space-y-2">
       <div
         className="grid w-fit cursor-pointer"
-        onClick={handleReset}
+        {...resetOnTap(handleReset)}
         onMouseEnter={() => setIsLabelHovered(true)}
         onMouseLeave={() => setIsLabelHovered(false)}
       >

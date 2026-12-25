@@ -35,6 +35,7 @@ import type { ParseKeys, TFunction } from 'i18next';
 import { useShortcut } from '../../hooks/useShortcuts';
 import type { ShortcutAction } from '../../utils/keyboardUtils';
 import { actionOption } from '../ui/Overflow';
+import { EXACT_TOUCH_AREA } from '../../utils/touch';
 
 export const PANEL_ICONS: Record<Panel, LucideIcon> = {
   [Panel.Metadata]: Info,
@@ -444,7 +445,7 @@ export function CompactPanelSheet({
       {activePanel && !isFullScreen && (
         <Resizer direction={Orientation.Horizontal} onMouseDown={onResize} onDoubleClick={onResizeReset} />
       )}
-      <div className="min-h-0 flex-1 overflow-hidden relative">
+      <div className="min-h-0 flex-1 overflow-hidden relative" {...EXACT_TOUCH_AREA}>
         <AnimatePresence mode="wait">
           {activePanel && (
             <motion.div

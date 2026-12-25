@@ -19,6 +19,7 @@ import {
   MotionBlurType,
   areSectionPropsEqual,
 } from '../../utils/adjustments';
+import { resetOnTap } from '../../utils/touch';
 import Dropdown from '../ui/Dropdown';
 import SegmentedControl from '../ui/SegmentedControl';
 import LUTControl from './LUTControl';
@@ -84,7 +85,7 @@ const BokehShapeSwitch = ({ selectedShape, onShapeChange }: BokehShapeSwitchProp
     <div className="flex flex-col gap-2 mt-3">
       <div
         className="grid w-fit cursor-pointer"
-        onClick={handleReset}
+        {...resetOnTap(handleReset)}
         onMouseEnter={() => setIsLabelHovered(true)}
         onMouseLeave={() => setIsLabelHovered(false)}
       >

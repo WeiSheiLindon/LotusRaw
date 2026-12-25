@@ -14,6 +14,7 @@ import {
 import { Panel, PanelRegion } from '../../types/ui';
 import { getDropPlacement, LayoutDropData, LayoutSide, SPLIT_BAND_RATIO, SplitSlot } from '../../utils/layoutDrop';
 import PanelSwitcher, { MobilePanelSwitcher, PANEL_ICONS } from './PanelSwitcher';
+import { EXACT_TOUCH_AREA } from '../../utils/touch';
 
 const COLLAPSE_THRESHOLD = 200;
 
@@ -145,6 +146,7 @@ function RegionDroppableContainer({
           className="flex-1 overflow-hidden relative min-w-0"
           data-panel={activePanel ?? undefined}
           data-panel-region={region}
+          {...EXACT_TOUCH_AREA}
           onPointerDownCapture={handleContentInteraction}
         >
           <AnimatePresence mode="wait" presenceAffectsLayout={false}>
@@ -344,6 +346,7 @@ export default function SidePanelArea({
               'relative flex-1 min-w-0 min-h-0 transition-opacity duration-200',
               isCollapsed ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto',
             )}
+            {...EXACT_TOUCH_AREA}
           >
             {activePanel && (
               <div className="absolute inset-0 overflow-y-auto custom-scrollbar">{renderPanel(activePanel)}</div>

@@ -4,6 +4,7 @@ import Wheel from '@uiw/react-color-wheel';
 import { ColorResult, HsvaColor, hsvaToHex } from '@uiw/color-convert';
 import { Sun } from 'lucide-react';
 import { HueSatLum } from '../../utils/adjustments';
+import { resetOnTap } from '../../utils/touch';
 import { motion, AnimatePresence } from 'framer-motion';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
@@ -181,8 +182,7 @@ const ColorWheel = ({
     <div className="relative flex flex-col items-center gap-1" ref={containerRef}>
       <div
         className="relative cursor-pointer h-5 w-full mb-1 overflow-hidden"
-        onClick={handleReset}
-        onDoubleClick={handleReset}
+        {...resetOnTap(handleReset)}
         onMouseEnter={() => setIsLabelHovered(true)}
         onMouseLeave={() => setIsLabelHovered(false)}
       >

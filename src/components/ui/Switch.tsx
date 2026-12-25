@@ -82,7 +82,15 @@ const Switch = ({
   }
 
   return (
-    <label className={wrapperClassName} htmlFor={uniqueId} data-tooltip={tooltip}>
+    <label
+      className={clsx(
+        wrapperClassName,
+        // On a touch screen, the empty space between the text and the switch doesn't toggle it.
+        'pointer-coarse:pointer-events-none pointer-coarse:*:pointer-events-auto',
+      )}
+      htmlFor={uniqueId}
+      data-tooltip={tooltip}
+    >
       <Text variant={TextVariants.label} className="select-none">
         {label}
       </Text>
