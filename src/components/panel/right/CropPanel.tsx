@@ -486,7 +486,7 @@ export default function CropPanel() {
         </button>
       </PanelHeader>
 
-      <div className="grow overflow-y-auto p-3 space-y-6 custom-scrollbar">
+      <div className="grow overflow-y-auto p-3 phone:p-1.5 space-y-6 custom-scrollbar">
         {selectedImage ? (
           <>
             <AspectRatioPicker

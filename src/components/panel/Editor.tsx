@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { Crop, PercentCrop } from 'react-image-crop';
 import { Loader2 } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import clsx from 'clsx';
 import { invoke } from '@tauri-apps/api/core';
 
@@ -204,6 +205,11 @@ interface EditorProps {
   onImageSelect?(path: string, event?: any): void;
   transformWrapperRef: any;
   wgpuBackgroundRef: RefObject<HTMLDivElement | null>;
+  isPhone: boolean;
+  toolbarSlot: HTMLElement | null;
+  onCopy?(): void;
+  onCopySettings(): void;
+  onPaste?(): void;
 }
 
 export default function Editor({
@@ -212,6 +218,11 @@ export default function Editor({
   onImageSelect,
   transformWrapperRef,
   wgpuBackgroundRef,
+  isPhone,
+  toolbarSlot,
+  onCopy,
+  onCopySettings,
+  onPaste,
 }: EditorProps) {
   const appSettings = useSettingsStore((s) => s.appSettings);
   const osPlatform = useSettingsStore((s) => s.osPlatform);
@@ -545,7 +556,8 @@ export default function Editor({
     const maxScale = (2.0 / dpr) * scaleFor100Percent;
 
     return {
-      minScale: Math.max(0.1, minScale),
+      // Fitting the photo has to stay possible in a very small viewer, such as halfway through a rotation.
+      minScale: Math.min(1, Math.max(0.1, minScale)),
       maxScale: Math.max(20, maxScale),
     };
   }, [selectedImage, imageRenderSize.scale, originalSize]);
@@ -2764,18 +2776,44 @@ export default function Editor({
     </svg>
   );
   const hasRenderedAnyPreview = wgpuPhase === 'live' || !!finalPreviewUrl;
+  const toolbar = (
+    <EditorToolbar
+      canRedo={editHistory.canRedo}
+      canUndo={editHistory.canUndo}
+      isAndroid={isAndroid}
+      isLoading={isLoading}
+      onBackToLibrary={onBackToLibrary}
+      onImageSelect={onImageSelect}
+      onRedo={editHistory.redo}
+      onToggleFullScreen={toggleFullScreen}
+      onToggleCompare={toggleCompare}
+      onSelectCompareMode={selectCompareMode}
+      onUndo={editHistory.undo}
+      selectedImage={selectedImage}
+      isComparing={showOriginal || compareView !== 'off'}
+      compareMode={appSettings?.compareMode ?? 'toggle'}
+      showDateView={showExifDateView}
+      onToggleDateView={() => setShowExifDateView((prev) => !prev)}
+      onZoomChange={handleZoomChange}
+      isPhone={isPhone}
+      onCopy={onCopy}
+      onCopySettings={onCopySettings}
+      onPaste={onPaste}
+    />
+  );
 
   return (
     <div
       className={clsx(
         'flex-1 flex flex-col relative overflow-hidden min-h-0',
         !isInstantTransition && 'transition-all duration-300 ease-in-out',
-        isFullScreen
+        isFullScreen || isPhone
           ? 'rounded-none p-0 gap-0'
           : clsx('rounded-lg p-2 gap-2', appSettings?.useWgpuRenderer !== false ? 'bg-transparent' : 'bg-bg-secondary'),
       )}
     >
       {hasRenderedAnyPreview && <div className="hidden" data-bench-id="editor-first-frame" />}
+      {isPhone && toolbarSlot && createPortal(toolbar, toolbarSlot)}
       <div
         className={clsx(
           'shrink-0 relative z-10',
@@ -2784,32 +2822,14 @@ export default function Editor({
           toolbarOverflowVisible ? 'overflow-visible' : 'overflow-hidden',
         )}
       >
-        <EditorToolbar
-          canRedo={editHistory.canRedo}
-          canUndo={editHistory.canUndo}
-          isAndroid={isAndroid}
-          isLoading={isLoading}
-          onBackToLibrary={onBackToLibrary}
-          onImageSelect={onImageSelect}
-          onRedo={editHistory.redo}
-          onToggleFullScreen={toggleFullScreen}
-          onToggleCompare={toggleCompare}
-          onSelectCompareMode={selectCompareMode}
-          onUndo={editHistory.undo}
-          selectedImage={selectedImage}
-          isComparing={showOriginal || compareView !== 'off'}
-          compareMode={appSettings?.compareMode ?? 'toggle'}
-          showDateView={showExifDateView}
-          onToggleDateView={() => setShowExifDateView((prev) => !prev)}
-          onZoomChange={handleZoomChange}
-        />
+        {!isPhone && toolbar}
       </div>
 
       <div
         ref={viewportRef}
         className={clsx(
           'flex-1 flex relative overflow-hidden isolate',
-          isFullScreen ? 'rounded-none' : 'rounded-lg',
+          isFullScreen || isPhone ? 'rounded-none' : 'rounded-lg',
           appSettings?.useWgpuRenderer !== false && !isFullScreen && 'ring-[9999px] ring-bg-secondary',
           !isWgpuActive && (appSettings?.editorNeutralGreyBg ? 'bg-[#808080]' : 'bg-bg-secondary'),
         )}

@@ -374,7 +374,7 @@ export function MobilePanelSwitcher({
   return (
     <div
       className={clsx(
-        'flex items-center p-1.5 gap-1 shrink-0 custom-scrollbar',
+        'flex items-center p-1.5 gap-1 phone:p-0.5 phone:gap-0 phone:justify-between shrink-0 custom-scrollbar',
         isVertical
           ? 'flex-col overflow-y-auto h-full border-l border-surface'
           : 'flex-row overflow-x-auto w-full border-t border-surface',
@@ -434,7 +434,7 @@ export function CompactPanelSheet({
   return (
     <div
       className={clsx(
-        'flex overflow-hidden shrink-0 flex-col bg-bg-secondary rounded-lg',
+        'flex overflow-hidden shrink-0 flex-col bg-bg-secondary rounded-lg phone:rounded-none',
         !isResizing && !isInstantTransition && 'transition-all duration-300 ease-in-out',
       )}
       style={{

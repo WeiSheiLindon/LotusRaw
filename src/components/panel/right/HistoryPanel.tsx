@@ -35,7 +35,7 @@ export default function HistoryPanel() {
       {!path && kind !== 'project' ? (
         <PanelNotice message="editor.ai.noImageSelected" />
       ) : (
-        <div className="grow overflow-y-auto p-3 custom-scrollbar">
+        <div className="grow overflow-y-auto p-3 phone:p-1.5 custom-scrollbar">
           {isPhoto && path ? (
             <>
               <SnapshotsSection

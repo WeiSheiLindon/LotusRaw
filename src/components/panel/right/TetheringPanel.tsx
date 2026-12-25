@@ -621,7 +621,7 @@ export default function TetheringPanel({ onLibraryRefresh, onImageSelect }: Teth
         </button>
       </PanelHeader>
 
-      <div className="grow overflow-y-auto p-3 flex flex-col gap-5 custom-scrollbar">
+      <div className="grow overflow-y-auto p-3 phone:p-1.5 flex flex-col gap-5 custom-scrollbar">
         <div>
           <Text variant={TextVariants.heading} className="mb-2">
             {t('tethering.status')}

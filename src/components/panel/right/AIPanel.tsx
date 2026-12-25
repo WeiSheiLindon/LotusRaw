@@ -1124,7 +1124,7 @@ export default function AIPanel() {
           </button>
         </PanelHeader>
 
-        <div className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col min-h-0 p-3">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col min-h-0 p-3 phone:p-1.5">
           {generativeTypes.length > 0 && (
             <div className="mb-4 shrink-0">
               <ConnectionStatus

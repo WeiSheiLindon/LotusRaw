@@ -1,5 +1,6 @@
 package io.github.CyberTimon.RapidRAW
 
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
 import android.system.Os
@@ -9,6 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.OnBackPressedCallback
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 
 class MainActivity : TauriActivity() {
   private val safeMarginBackgroundColor = Color.rgb(24, 24, 24)
@@ -34,7 +36,9 @@ class MainActivity : TauriActivity() {
     rootView.setBackgroundColor(safeMarginBackgroundColor)
 
     ViewCompat.setOnApplyWindowInsetsListener(rootView) { view, insets ->
-      val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+      val systemBars = insets.getInsets(
+        WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+      )
       val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
       val bottomPadding = if (insets.isVisible(WindowInsetsCompat.Type.ime())) {
         ime.bottom
@@ -53,6 +57,23 @@ class MainActivity : TauriActivity() {
     }
 
     ViewCompat.requestApplyInsets(rootView)
+    updateStatusBar(resources.configuration)
+  }
+
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    super.onConfigurationChanged(newConfig)
+    updateStatusBar(newConfig)
+  }
+
+  // A phone on its side has no height to spare; a swipe from the edge still shows the status bar.
+  private fun updateStatusBar(configuration: Configuration) {
+    val controller = WindowInsetsControllerCompat(window, window.decorView)
+    controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+    if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE && configuration.smallestScreenWidthDp < 600) {
+      controller.hide(WindowInsetsCompat.Type.statusBars())
+    } else {
+      controller.show(WindowInsetsCompat.Type.statusBars())
+    }
   }
 
   override fun onWebViewCreate(webView: WebView) {

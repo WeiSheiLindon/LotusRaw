@@ -355,7 +355,7 @@ export default function VideoExportSection({ target, output, notice, children }:
 
   return (
     <>
-      <div className="grow overflow-y-auto p-3 space-y-8">
+      <div className="grow overflow-y-auto p-3 phone:p-1.5 space-y-8">
         {notice}
         <div className="flex items-center gap-3 px-3 py-2.5 rounded-md bg-surface">
           {target.kind === 'project' ? (

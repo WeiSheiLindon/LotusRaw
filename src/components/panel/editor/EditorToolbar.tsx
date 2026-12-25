@@ -1,7 +1,9 @@
 import { memo, useState, useEffect, useRef, useMemo } from 'react';
 import {
   ArrowLeft,
+  ClipboardPaste,
   Columns2,
+  Copy,
   Eye,
   EyeOff,
   Loader2,
@@ -30,6 +32,13 @@ import { useDisplayStatus } from '../../../hooks/useDisplayStatus';
 import { useShortcut, useShortcuts } from '../../../hooks/useShortcuts';
 import { findGroupVariants, getVariantLabel } from '../../../utils/imageGrouping';
 import { captureMoment } from '../../../utils/exif';
+
+const TOOLBAR_BUTTON =
+  'bg-surface text-text-primary p-2 phone:p-1.5 rounded-full hover:bg-card-active transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
+
+// The phone toolbar is below the panels in portrait and above them in landscape, inside clipped containers.
+const PHONE_MENU =
+  'phone:fixed phone:mt-0 phone:portrait:top-auto phone:portrait:right-1 phone:portrait:bottom-22 phone:portrait:origin-bottom-right phone:landscape:top-11 phone:landscape:right-11';
 
 const COMPARE_MODES = [
   { mode: 'toggle', icon: Eye, label: 'editor.compare.toggle' },
@@ -60,7 +69,7 @@ function HdrButton({ onKeyDown }: { onKeyDown(e: React.KeyboardEvent<HTMLButtonE
   return (
     <button
       className={clsx(
-        'p-2 rounded-full transition-colors',
+        'p-2 phone:p-1.5 rounded-full transition-colors',
         isEnabled
           ? 'bg-accent text-button-text hover:bg-accent/90 hover:text-button-text'
           : 'bg-surface hover:bg-card-active text-text-primary',
@@ -90,7 +99,7 @@ function CompareButton({ compareMode, isComparing, onKeyDown, onSelectMode, onTo
     <div className="relative" ref={containerRef}>
       <button
         className={clsx(
-          'p-2 rounded-full transition-colors',
+          'p-2 phone:p-1.5 rounded-full transition-colors',
           isComparing
             ? 'bg-accent text-button-text hover:bg-accent/90 hover:text-button-text'
             : 'bg-surface hover:bg-card-active text-text-primary',
@@ -107,7 +116,7 @@ function CompareButton({ compareMode, isComparing, onKeyDown, onSelectMode, onTo
         <ModeIcon size={20} />
       </button>
 
-      <ToolbarMenu isOpen={isMenuOpen}>
+      <ToolbarMenu className={clsx('w-64', PHONE_MENU)} isOpen={isMenuOpen}>
         <ToolbarMenuSection title={t('editor.compare.title')}>
           {COMPARE_MODES.map(({ mode, icon, label }) => (
             <ToolbarMenuItem
@@ -146,6 +155,10 @@ interface EditorToolbarProps {
   showDateView: boolean;
   onToggleDateView(): void;
   onZoomChange(zoomValue: number, fitToWindow?: boolean): void;
+  isPhone: boolean;
+  onCopy?(): void;
+  onCopySettings(): void;
+  onPaste?(): void;
 }
 
 const EditorToolbar = memo(
@@ -167,6 +180,10 @@ const EditorToolbar = memo(
     showDateView,
     onToggleDateView,
     onZoomChange,
+    isPhone,
+    onCopy,
+    onCopySettings,
+    onPaste,
   }: EditorToolbarProps) => {
     const { t } = useTranslation();
     const shortcut = useShortcuts();
@@ -411,13 +428,13 @@ const EditorToolbar = memo(
     return (
       <div
         className={clsx(
-          'relative shrink-0 px-3 h-12 gap-3 z-40',
+          'relative shrink-0 px-3 phone:px-1 h-12 phone:h-10 gap-3 phone:gap-0.5 z-40',
           inProject ? '@container flex items-center' : 'flex items-center justify-between',
         )}
       >
         <div className={clsx('flex items-center gap-2 shrink-0 z-40', inProject && 'flex-1 basis-0 min-w-max')}>
           <button
-            className="bg-surface text-text-primary p-2 rounded-full hover:bg-card-active transition-colors shrink-0"
+            className="bg-surface text-text-primary p-2 phone:p-1.5 rounded-full hover:bg-card-active transition-colors shrink-0"
             onClick={onBackToLibrary}
             onKeyDown={handleButtonKeyDown}
             data-tooltip={t('editor.toolbar.tooltips.backToLibrary')}
@@ -449,7 +466,8 @@ const EditorToolbar = memo(
           )}
         </div>
 
-        <div className={clsx('min-w-0 relative h-full', !inProject && 'flex-1 flex justify-center')}>
+        <div className={clsx('min-w-0 relative h-full', !inProject && 'flex-1 flex justify-center items-center')}>
+          {isPhone && isLoading && <Loader2 size={16} className="text-text-secondary animate-spin" />}
           {inProject && (
             <div className="invisible h-0 px-8 overflow-hidden" aria-hidden="true">
               {titleRow}
@@ -457,6 +475,7 @@ const EditorToolbar = memo(
           )}
           <div
             className={clsx(
+              isPhone && 'hidden',
               'bg-surface flex flex-col items-center overflow-hidden transition-all duration-200 ease-out pt-2',
               inProject ? 'w-max' : 'w-auto',
               isExpanded
@@ -532,7 +551,10 @@ const EditorToolbar = memo(
         </div>
 
         <div
-          className={clsx('flex items-center justify-end gap-2 shrink-0 z-40', inProject && 'flex-1 basis-0 min-w-max')}
+          className={clsx(
+            'flex items-center justify-end gap-2 phone:gap-0.5 shrink-0 z-40',
+            inProject && 'flex-1 basis-0 min-w-max',
+          )}
         >
           {inVideo && <JobsMenu compact />}
           {inProject && !isAndroid && (
@@ -546,9 +568,35 @@ const EditorToolbar = memo(
               />
             </div>
           )}
-          <div className="relative flex items-center gap-2" ref={historyButtonRef}>
+          {isPhone && (
+            <>
+              <button
+                className={TOOLBAR_BUTTON}
+                disabled={!onCopy}
+                onClick={onCopy}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  onCopySettings();
+                }}
+                onKeyDown={handleButtonKeyDown}
+                data-tooltip={t('ui.bottomBar.tooltips.copySettings')}
+              >
+                <Copy size={20} />
+              </button>
+              <button
+                className={TOOLBAR_BUTTON}
+                disabled={!onPaste}
+                onClick={onPaste}
+                onKeyDown={handleButtonKeyDown}
+                data-tooltip={t('ui.bottomBar.tooltips.pasteSettings')}
+              >
+                <ClipboardPaste size={20} />
+              </button>
+            </>
+          )}
+          <div className="relative flex items-center gap-2 phone:gap-0.5" ref={historyButtonRef}>
             <button
-              className="bg-surface text-text-primary p-2 rounded-full hover:bg-card-active transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className={TOOLBAR_BUTTON}
               disabled={!canUndo}
               onClick={onUndo}
               onKeyDown={handleButtonKeyDown}
@@ -560,7 +608,7 @@ const EditorToolbar = memo(
               <Undo size={20} />
             </button>
             <button
-              className="bg-surface text-text-primary p-2 rounded-full hover:bg-card-active transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className={TOOLBAR_BUTTON}
               disabled={!canRedo}
               onClick={onRedo}
               onKeyDown={handleButtonKeyDown}
@@ -572,7 +620,7 @@ const EditorToolbar = memo(
             </button>
 
             <ToolbarMenu
-              className="w-96 max-w-[calc(100vw-1.5rem)]"
+              className={clsx('w-96 max-w-[calc(100vw-1.5rem)]', PHONE_MENU)}
               isOpen={isHistoryVisible && history.labels.length > 1}
             >
               <ToolbarMenuSection title={t('editor.toolbar.history')}>
@@ -592,7 +640,7 @@ const EditorToolbar = memo(
           )}
           {isHdrAvailable && <HdrButton onKeyDown={handleButtonKeyDown} />}
           <button
-            className="bg-surface text-text-primary p-2 rounded-full hover:bg-card-active transition-colors disabled:opacity-50 disabled:cursor-not-allowed relative"
+            className="bg-surface text-text-primary p-2 phone:p-1.5 rounded-full hover:bg-card-active transition-colors disabled:opacity-50 disabled:cursor-not-allowed relative"
             onClick={onToggleFullScreen}
             onKeyDown={handleButtonKeyDown}
             data-tooltip={t('editor.toolbar.tooltips.fullscreen')}

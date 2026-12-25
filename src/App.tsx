@@ -248,6 +248,7 @@ function App() {
     leftPanelWidth,
     rightPanelWidth,
     compactEditorPanelHeightOverride,
+    phonePanelWidthOverride,
     activePanel,
     activeLayoutDragItem,
     isSettingsOpen,
@@ -267,6 +268,7 @@ function App() {
       leftPanelWidth: state.leftPanelWidth,
       rightPanelWidth: state.rightPanelWidth,
       compactEditorPanelHeightOverride: state.compactEditorPanelHeightOverride,
+      phonePanelWidthOverride: state.phonePanelWidthOverride,
       activePanel: usableActivePanel(state),
       activeLayoutDragItem: state.activeLayoutDragItem,
       isSettingsOpen: state.isSettingsOpen,
@@ -312,6 +314,7 @@ function App() {
 
   const prevAdjustmentsRef = useRef<any>(null);
 
+  const [toolbarSlot, setToolbarSlot] = useState<HTMLElement | null>(null);
   const [viewportSize, setViewportSize] = useState<ImageDimensions>(() => {
     if (typeof window === 'undefined') {
       return { width: 0, height: 0 };
@@ -357,19 +360,29 @@ function App() {
   const COMPACT_EDITOR_MAX_WIDTH = 900;
   const ANDROID_COMPACT_MAX_WIDTH = 600;
   const ANDROID_FULL_MIN_WIDTH = 1000;
+  const PHONE_MIN_PANEL_SHARE = 0.4;
+  const PHONE_MAX_PANEL_SHARE = 0.45;
+  const PHONE_MIN_PANEL_WIDTH = 300;
 
   const isPortraitViewport = viewportSize.width > 0 && viewportSize.height > viewportSize.width;
 
+  const isPhone = isAndroid && Math.min(viewportSize.width, viewportSize.height) < ANDROID_COMPACT_MAX_WIDTH;
+  useLayoutEffect(() => {
+    document.documentElement.toggleAttribute('data-phone', isPhone);
+  }, [isPhone]);
+
   type LayoutMode = 'compact' | 'wide' | 'full';
-  const layoutMode: LayoutMode = isAndroid
-    ? viewportSize.width >= ANDROID_FULL_MIN_WIDTH
-      ? 'full'
-      : isPortraitViewport && viewportSize.width < ANDROID_COMPACT_MAX_WIDTH
-        ? 'compact'
-        : 'wide'
-    : isPortraitViewport && viewportSize.width > 0 && viewportSize.width <= COMPACT_EDITOR_MAX_WIDTH
+  const layoutMode: LayoutMode = isPhone
+    ? isPortraitViewport
       ? 'compact'
-      : 'full';
+      : 'wide'
+    : isAndroid
+      ? viewportSize.width >= ANDROID_FULL_MIN_WIDTH
+        ? 'full'
+        : 'wide'
+      : isPortraitViewport && viewportSize.width > 0 && viewportSize.width <= COMPACT_EDITOR_MAX_WIDTH
+        ? 'compact'
+        : 'full';
 
   const useCompactPanels = layoutMode === 'compact';
   const useWidePanels = layoutMode === 'wide';
@@ -381,10 +394,8 @@ function App() {
       ? Math.max(compactEditorPanelMinHeight, Math.min(Math.round(viewportSize.height * 0.85), 850))
       : 520;
 
-  const getDynamicCompactPanelHeight = () => {
+  const getImageRatio = () => {
     const { originalSize, adjustments } = useEditorStore.getState();
-    const halfScreenHeight = viewportSize.height > 0 ? Math.round(viewportSize.height * 0.5) : 340;
-
     if (
       activeView !== 'editor' ||
       !selectedImage ||
@@ -392,7 +403,7 @@ function App() {
       originalSize.height === 0 ||
       viewportSize.width === 0
     ) {
-      return halfScreenHeight;
+      return null;
     }
     let effectiveRatio = originalSize.width / originalSize.height;
     const orientationSteps = adjustments?.orientationSteps || 0;
@@ -402,7 +413,20 @@ function App() {
     if (adjustments?.aspectRatio && adjustments.aspectRatio > 0) {
       effectiveRatio = adjustments.aspectRatio;
     }
-    const desiredImageHeight = viewportSize.width / effectiveRatio;
+    return effectiveRatio;
+  };
+
+  const getDynamicCompactPanelHeight = () => {
+    const halfScreenHeight = viewportSize.height > 0 ? Math.round(viewportSize.height * 0.5) : 340;
+    const imageRatio = getImageRatio();
+    if (imageRatio === null) return halfScreenHeight;
+    const desiredImageHeight = viewportSize.width / imageRatio;
+    if (isPhone) {
+      return Math.max(
+        Math.round(viewportSize.height * PHONE_MIN_PANEL_SHARE),
+        Math.round(viewportSize.height - desiredImageHeight),
+      );
+    }
     const topUiEstimation = !appSettings?.decorations && !isWindowFullScreen ? 110 : 60;
     const totalDesiredTopHeight = desiredImageHeight + topUiEstimation;
     const calculatedBottomHeight = Math.round(viewportSize.height - totalDesiredTopHeight);
@@ -414,7 +438,13 @@ function App() {
     compactEditorPanelMinHeight,
     Math.min(compactEditorPanelHeightOverride ?? compactEditorPanelDefaultHeight, compactEditorPanelMaxHeight),
   );
-  const compactEditorPanelCollapsedHeight = 96;
+  const compactEditorPanelCollapsedHeight = isPhone ? (activeView === 'editor' ? 82 : 90) : 96;
+
+  // In landscape the photo gets the full height, and the panel the width it doesn't need.
+  const phonePanelMaxWidth = Math.round(viewportSize.width * PHONE_MAX_PANEL_SHARE);
+  const phonePanelDefaultWidth = Math.round(viewportSize.width - viewportSize.height * (getImageRatio() ?? 1.5));
+  const phonePanelWidth =
+    phonePanelWidthOverride ?? Math.min(Math.max(phonePanelDefaultWidth, PHONE_MIN_PANEL_WIDTH), phonePanelMaxWidth);
   const timelineMaxHeight = Math.round(viewportSize.height * MAX_TIMELINE_SHARE);
 
   const { handleCopyAdjustments, handlePasteAdjustments, handleResetAdjustments, handleZoomChange } =
@@ -696,6 +726,9 @@ function App() {
             uiVisibility: { ...state.uiVisibility, rightPanel: true },
           }));
         }
+      } else if (stateKey === 'phone') {
+        const w = startSize - (moveEvent.clientX - startX);
+        setUI({ phonePanelWidthOverride: Math.round(Math.max(240, Math.min(w, viewportSize.width * 0.6))) });
       } else if (stateKey === 'bottom') {
         const newHeight = startSize - (moveEvent.clientY - startY);
         if (newHeight < 100) {
@@ -770,6 +803,8 @@ function App() {
       setUI({ timelineHeight: defaultTimelineHeight(), timelineCollapsed: false });
     } else if (stateKey === 'compact') {
       setUI({ compactEditorPanelHeightOverride: null });
+    } else if (stateKey === 'phone') {
+      setUI({ phonePanelWidthOverride: null });
     }
   };
 
@@ -796,9 +831,15 @@ function App() {
 
   const handlePanelSelect = useCallback(
     (panelId: Panel) => {
+      if (isPhone) {
+        const state = useUIStore.getState();
+        const isClosing = state.uiVisibility.rightPanel && usableActivePanel(state) === panelId;
+        setUI({ uiVisibility: { ...state.uiVisibility, rightPanel: !isClosing } });
+        if (isClosing) return;
+      }
       setPanel(panelId);
     },
-    [setPanel],
+    [isPhone, setPanel, setUI],
   );
 
   const handleToggleFolder = useCallback((path: string) => {
@@ -1086,9 +1127,11 @@ function App() {
   const ActiveOverlayIcon = activeLayoutDragItem ? PANEL_ICONS[activeLayoutDragItem] : null;
   const shouldHideCollapsedPanels = appSettings?.hideCollapsedPanels && !activeLayoutDragItem;
   const collapsedLeftWidth = shouldHideCollapsedPanels ? 0 : 48;
-  const collapsedRightWidth = shouldHideCollapsedPanels ? 0 : useWidePanels ? 58 : 48;
+  const collapsedRightWidth = isPhone ? 49 : shouldHideCollapsedPanels ? 0 : useWidePanels ? 58 : 48;
   const effectiveLeftWidth = uiVisibility.leftPanel ? leftPanelWidth : collapsedLeftWidth;
-  const effectiveRightWidth = uiVisibility.rightPanel ? rightPanelWidth : collapsedRightWidth;
+  const openRightWidth = isPhone ? phonePanelWidth : rightPanelWidth;
+  const effectiveRightWidth = uiVisibility.rightPanel ? openRightWidth : collapsedRightWidth;
+  const isPhoneEditor = isPhone && activeView === 'editor' && !!selectedImage && videoKind === 'none';
   const hasLeftPanels = !shouldHideFolderTree && hasMainContent;
   const panelsBesideViewer =
     portraitLayout &&
@@ -1106,9 +1149,11 @@ function App() {
       topRegion="rightTop"
       bottomRegion="rightBottom"
       renderPanel={renderAppPanel}
-      onWidthChange={createResizeHandler('right', effectiveRightWidth)}
-      onWidthReset={createResizeResetHandler('right')}
+      onWidthChange={createResizeHandler(isPhone ? 'phone' : 'right', effectiveRightWidth)}
+      onWidthReset={createResizeResetHandler(isPhone ? 'phone' : 'right')}
       isResizing={isResizing}
+      onPanelSelect={isPhone ? handlePanelSelect : undefined}
+      toolbar={isPhoneEditor && useWidePanels ? <div ref={setToolbarSlot} className="h-10 shrink-0" /> : null}
       showAdditionalTabs={useWidePanels}
       fill={fill}
     />
@@ -1165,7 +1210,7 @@ function App() {
           className={clsx(
             'flex-1 flex flex-col min-h-0',
             isLayoutReady && hasMainContent && !isInstantTransition && 'transition-all duration-300 ease-in-out',
-            [hasMainContent && (isFullScreen ? 'p-0 gap-0' : 'p-2 gap-2')],
+            [hasMainContent && (isFullScreen || isPhone ? 'p-0 gap-0' : 'p-2 gap-2')],
           )}
         >
           <DndContext
@@ -1200,6 +1245,9 @@ function App() {
                       isResizing={isResizing}
                       layoutMode={layoutMode}
                       isAndroid={isAndroid}
+                      isPhone={isPhoneEditor}
+                      toolbarSlot={toolbarSlot}
+                      setToolbarSlot={setToolbarSlot}
                       compactEditorPanelHeight={compactEditorPanelHeight}
                       compactEditorPanelCollapsedHeight={compactEditorPanelCollapsedHeight}
                       timelineMaxHeight={timelineMaxHeight}

@@ -34,6 +34,8 @@ interface SidePanelAreaProps {
   onWidthChange: (e: React.PointerEvent<HTMLDivElement>) => void;
   onWidthReset: () => void;
   isResizing: boolean;
+  onPanelSelect?: (panel: Panel) => void;
+  toolbar?: React.ReactNode;
   showAdditionalTabs?: boolean;
   fill?: boolean;
 }
@@ -246,6 +248,8 @@ export default function SidePanelArea({
   onWidthChange,
   onWidthReset,
   isResizing,
+  onPanelSelect,
+  toolbar,
   showAdditionalTabs = false,
   fill = false,
 }: SidePanelAreaProps) {
@@ -330,8 +334,13 @@ export default function SidePanelArea({
   const frameStyle = fill ? undefined : { width: isFullScreen ? 0 : width };
   const widthHandle = !fill && (
     <div
-      className="shrink-0 w-2 my-auto h-full cursor-col-resize z-20"
+      className={clsx(
+        'shrink-0 w-2 my-auto h-full cursor-col-resize z-20',
+        showAdditionalTabs &&
+          'phone:touch-none phone:relative phone:before:absolute phone:before:inset-y-0 phone:before:left-0 phone:before:-right-1.5 phone:flex phone:items-center phone:justify-center phone:after:h-8 phone:after:w-1 phone:after:rounded-full phone:after:bg-text-secondary/50',
+      )}
       onPointerDown={onWidthChange}
+      {...EXACT_TOUCH_AREA}
       onDoubleClick={onWidthReset}
     />
   );
@@ -340,31 +349,38 @@ export default function SidePanelArea({
     return (
       <div className={frameClass} style={frameStyle}>
         {widthHandle}
-        <div className="flex-1 min-w-0 min-h-0 flex bg-bg-secondary rounded-lg overflow-hidden border border-surface">
-          <div
-            className={clsx(
-              'relative flex-1 min-w-0 min-h-0 transition-opacity duration-200',
-              isCollapsed ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto',
-            )}
-            {...EXACT_TOUCH_AREA}
-          >
-            {activePanel && (
-              <div className="absolute inset-0 overflow-y-auto custom-scrollbar">{renderPanel(activePanel)}</div>
-            )}
+        <div className="flex-1 min-w-0 min-h-0 flex flex-col bg-bg-secondary rounded-lg phone:rounded-none overflow-hidden border phone:border-0 border-surface">
+          {toolbar}
+          <div className="flex-1 min-h-0 flex">
+            <div
+              className={clsx(
+                'relative flex-1 min-w-0 min-h-0 transition-opacity duration-200',
+                isCollapsed ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto',
+              )}
+              {...EXACT_TOUCH_AREA}
+            >
+              {activePanel && (
+                <div className="absolute inset-0 overflow-y-auto custom-scrollbar">{renderPanel(activePanel)}</div>
+              )}
+            </div>
+            <MobilePanelSwitcher
+              activePanel={onPanelSelect && isCollapsed ? null : activePanel}
+              onPanelSelect={(id) => {
+                if (onPanelSelect) {
+                  onPanelSelect(id);
+                  return;
+                }
+                setPanel(id);
+                if (isCollapsed) {
+                  setUI((s) => ({
+                    uiVisibility: { ...s.uiVisibility, rightPanel: true },
+                    rightPanelWidth: getReopenedPanelWidth(s.rightPanelWidth),
+                  }));
+                }
+              }}
+              placement="right"
+            />
           </div>
-          <MobilePanelSwitcher
-            activePanel={activePanel}
-            onPanelSelect={(id) => {
-              setPanel(id);
-              if (isCollapsed) {
-                setUI((s) => ({
-                  uiVisibility: { ...s.uiVisibility, rightPanel: true },
-                  rightPanelWidth: getReopenedPanelWidth(s.rightPanelWidth),
-                }));
-              }
-            }}
-            placement="right"
-          />
         </div>
       </div>
     );

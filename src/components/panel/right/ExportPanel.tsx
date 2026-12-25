@@ -714,7 +714,7 @@ export default function ExportPanel({
   return (
     <div className={panelClassName}>
       {panelHeader}
-      <div className="grow overflow-y-auto p-3 space-y-8">
+      <div className="grow overflow-y-auto p-3 phone:p-1.5 space-y-8">
         {numImages > 0 ? (
           <>
             {videoPaths.length > 0 && (

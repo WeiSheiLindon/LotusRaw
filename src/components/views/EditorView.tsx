@@ -36,6 +36,10 @@ interface EditorViewProps {
   isResizing: boolean;
   layoutMode: 'compact' | 'wide' | 'full';
   isAndroid: boolean;
+  /** Only the photo and its controls: the toolbar goes to `toolbarSlot`, next to the panels. */
+  isPhone: boolean;
+  toolbarSlot: HTMLElement | null;
+  setToolbarSlot: (slot: HTMLElement | null) => void;
   compactEditorPanelHeight: number;
   compactEditorPanelCollapsedHeight: number;
   timelineMaxHeight: number;
@@ -118,6 +122,9 @@ export default function EditorView({
   isResizing,
   layoutMode,
   isAndroid,
+  isPhone,
+  toolbarSlot,
+  setToolbarSlot,
   compactEditorPanelHeight,
   compactEditorPanelCollapsedHeight,
   timelineMaxHeight,
@@ -236,6 +243,8 @@ export default function EditorView({
     })),
   );
 
+  const canPaste = useEditorStore((state) => state.copiedAdjustments !== null) && isLookEditable;
+
   const editorNode = (
     <Editor
       onBackToLibrary={handleBackToLibrary}
@@ -243,6 +252,11 @@ export default function EditorView({
       onImageSelect={handleImageClick}
       transformWrapperRef={transformWrapperRef}
       wgpuBackgroundRef={wgpuBackgroundRef}
+      isPhone={isPhone}
+      toolbarSlot={toolbarSlot}
+      onCopy={isLookEditable ? handleCopyAdjustments : undefined}
+      onCopySettings={() => setUI({ isCopyPasteSettingsModalOpen: true })}
+      onPaste={canPaste ? () => handlePasteAdjustments() : undefined}
     />
   );
 
@@ -256,7 +270,7 @@ export default function EditorView({
       isFilmstripVisible={hasVideoTimeline ? !timelineCollapsed : uiVisibility.filmstrip}
       isLoading={isViewLoading}
       isPasted={isPasted}
-      isPasteDisabled={useEditorStore.getState().copiedAdjustments === null || !isLookEditable}
+      isPasteDisabled={!canPaste}
       isRatingDisabled={!selectedImage}
       isResizing={isResizing}
       multiSelectedPaths={multiSelectedPaths}
@@ -324,8 +338,8 @@ export default function EditorView({
   const editorMobilePanelNode =
     layoutMode === 'compact' ? (
       <CompactPanelSheet
-        activePanel={activePanel}
-        bottomBar={editorBottomBarComponent}
+        activePanel={isPhone && !uiVisibility.rightPanel ? null : activePanel}
+        bottomBar={isPhone ? <div ref={setToolbarSlot} className="h-10" /> : editorBottomBarComponent}
         collapsedHeight={compactEditorPanelCollapsedHeight}
         height={compactEditorPanelHeight}
         isResizing={isResizing}
@@ -341,7 +355,7 @@ export default function EditorView({
       ref={gridRef}
       className={clsx(
         'grow h-full min-h-0',
-        besideViewer ? 'grid' : ['flex', layoutMode === 'compact' ? 'flex-col gap-2' : 'flex-col'],
+        besideViewer ? 'grid' : ['flex', layoutMode === 'compact' && !isPhone ? 'flex-col gap-2' : 'flex-col'],
       )}
       style={
         besideViewer
@@ -392,7 +406,7 @@ export default function EditorView({
           onDoubleClick={() => setUI({ viewerWidth: null })}
         />
       )}
-      {layoutMode === 'compact' ? editorMobilePanelNode : editorBottomBarNode}
+      {layoutMode === 'compact' ? editorMobilePanelNode : !isPhone && editorBottomBarNode}
     </div>
   );
 }

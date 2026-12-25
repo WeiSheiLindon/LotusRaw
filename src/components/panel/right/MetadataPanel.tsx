@@ -301,9 +301,9 @@ export default function MetadataPanel() {
   return (
     <div className="flex flex-col h-full">
       <PanelHeader title={t('editor.metadata.title')} />
-      <div className="grow overflow-y-auto p-3 custom-scrollbar">
+      <div className="grow overflow-y-auto p-3 phone:p-1.5 custom-scrollbar">
         {selectedImage ? (
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-6 phone:gap-3">
             <div>
               <Text variant={TextVariants.heading} className="mb-3">
                 {t('editor.metadata.fileInfo.title')}

@@ -488,6 +488,7 @@ export interface UIState {
   filmstripColumns: number;
   filmstripShowFileInfo: boolean;
   compactEditorPanelHeightOverride: number | null;
+  phonePanelWidthOverride: number | null;
 
   panelLayout: Record<PanelRegion, Panel[]>;
   activePanels: Record<PanelRegion, Panel | null>;
@@ -575,6 +576,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   filmstripColumns: DEFAULT_FILMSTRIP_COLUMNS,
   filmstripShowFileInfo: false,
   compactEditorPanelHeightOverride: null,
+  phonePanelWidthOverride: null,
 
   panelLayout: {
     leftTop: [Panel.Metadata, Panel.FolderTree, Panel.Export],

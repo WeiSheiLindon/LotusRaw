@@ -53,7 +53,7 @@ export default function CollapsibleSection({
   return (
     <div className="bg-surface rounded-lg overflow-hidden shrink-0" onContextMenu={onContextMenu}>
       <div
-        className="w-full px-4 py-2 flex items-center justify-between text-left hover:bg-card-active transition-colors duration-200"
+        className="w-full px-4 py-2 phone:px-2 phone:py-1.5 flex items-center justify-between text-left hover:bg-card-active transition-colors duration-200"
         onClick={onToggle}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
@@ -88,7 +88,7 @@ export default function CollapsibleSection({
       <div ref={wrapperRef} className="overflow-hidden transition-all duration-300 ease-in-out">
         <div
           className={clsx(
-            'px-4 pt-0.5 pb-4 transition-opacity duration-300',
+            'px-4 pt-0.5 pb-4 phone:px-2 phone:pb-2 transition-opacity duration-300',
             !isContentVisible && HIDDEN_CONTENT_CLASS,
           )}
           ref={contentRef}

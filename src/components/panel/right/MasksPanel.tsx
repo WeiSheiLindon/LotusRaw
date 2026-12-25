@@ -1073,7 +1073,7 @@ export default function MasksPanel() {
           )}
         </AnimatePresence>
 
-        <div className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col min-h-0 p-3">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col min-h-0 p-3 phone:p-1.5">
           {selectedImage ? (
             <>
               <AnimatePresence mode="wait">
