@@ -2,6 +2,9 @@ use crate::adjustments::capture_sharpening;
 use crate::ai::base_cache::{BaseCache, CachedBase, HALF_CHUNK, entry_key, source_string};
 use crate::ai::shake_reduction;
 use crate::app::state::{AppState, LoadedImage};
+use crate::decode::formats::is_raw_file;
+use crate::decode::image_loader::load_base_image_from_bytes;
+use crate::library::file_ops::read_file_mapped;
 use crate::render::adjustment_utils::is_effect_enabled;
 use crate::render::color_space::working_luma;
 use half::f16;
@@ -16,8 +19,8 @@ use tauri::Manager;
 const MODEL_TAG: &str = "nind-v7";
 // fp16 on the Hexagon NPU differs from the CPU by about 1e-5, so cache it separately.
 const NPU_MODEL_TAG: &str = "nind-v7-qnn";
-const RAWNIND_TAG: &str = "rawnind-linear-v1";
-const RAWNIND_NPU_TAG: &str = "rawnind-linear-v1-qnn";
+const RAWNIND_TAG: &str = "rawnind-linear-v2";
+const RAWNIND_NPU_TAG: &str = "rawnind-linear-v2-qnn";
 const BM3D_TAG: &str = "bm3d-v4";
 const BM3D_INTENSITY: f32 = 0.15;
 
@@ -497,6 +500,52 @@ fn run_denoiser(
     Ok(output)
 }
 
+/// RawNIND is trained on unprocessed raw photos. The base image already has color noise reduction,
+/// which smears the noise into blotches the model keeps as detail, so develop the raw without it.
+fn unprocessed_raw(
+    app_handle: &tauri::AppHandle,
+    path: &str,
+    base: &DynamicImage,
+) -> Result<DynamicImage, String> {
+    let source = source_string(path);
+    let mut settings = crate::app::settings::load_settings(app_handle.clone()).unwrap_or_default();
+    settings.raw_preprocessing_color_nr = Some(0.0);
+    let bytes = read_file_mapped(Path::new(&source)).map_err(|e| e.to_string())?;
+    let raw = load_base_image_from_bytes(&bytes, &source, false, &settings, None)
+        .map_err(|e| e.to_string())?;
+    if raw.dimensions() != base.dimensions() {
+        return Err(format!(
+            "The unprocessed RAW is {:?}, but the photo is {:?}",
+            raw.dimensions(),
+            base.dimensions()
+        ));
+    }
+    Ok(raw)
+}
+
+fn denoise(
+    app_handle: &tauri::AppHandle,
+    path: &str,
+    base: &DynamicImage,
+    session: Option<&Session>,
+    method: DenoiseMethod,
+    steady: bool,
+    on_progress: &(dyn Fn(f32) -> bool + Sync),
+) -> Result<Rgb32FImage, String> {
+    if method != DenoiseMethod::RawNind || steady || !is_raw_file(&source_string(path)) {
+        let input = capture_sharpening::ai_input(base, path, steady)?;
+        return run_denoiser(&input, session, method, on_progress);
+    }
+    let raw = unprocessed_raw(app_handle, path, base)?;
+    let denoised = run_denoiser(&raw, session, method, on_progress)?;
+    drop(raw);
+    // Sharpen after denoising, so noise isn't sharpened into the model's input.
+    let denoised = Cow::Owned(DynamicImage::ImageRgb32F(denoised));
+    Ok(capture_sharpening::apply(denoised, path, false)
+        .into_owned()
+        .into_rgb32f())
+}
+
 async fn load_session(
     app_handle: tauri::AppHandle,
     method: DenoiseMethod,
@@ -538,6 +587,7 @@ pub fn ensure_generated(
         return;
     };
     let session = load_session(app_handle.clone(), method);
+    let handle = app_handle.clone();
     CACHE.spawn(
         app_handle,
         loaded_image,
@@ -545,8 +595,15 @@ pub fn ensure_generated(
         true,
         session,
         move |session, base, progress| {
-            let input = capture_sharpening::ai_input(base, &path, steady)?;
-            run_denoiser(&input, session.as_ref(), method, progress)
+            denoise(
+                &handle,
+                &path,
+                base,
+                session.as_ref(),
+                method,
+                steady,
+                progress,
+            )
         },
     );
 }
@@ -595,8 +652,15 @@ pub fn generate_for_base(
         key(&source_string(path), method, steady),
         load_session(app_handle.clone(), method),
         |session, base, progress| {
-            let input = capture_sharpening::ai_input(base, path, steady)?;
-            run_denoiser(&input, session.as_ref(), method, progress)
+            denoise(
+                app_handle,
+                path,
+                base,
+                session.as_ref(),
+                method,
+                steady,
+                progress,
+            )
         },
     )
 }
