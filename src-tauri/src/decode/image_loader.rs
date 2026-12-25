@@ -1354,6 +1354,7 @@ pub async fn load_image(
     state.image_load_epoch.fetch_add(1, Ordering::SeqCst);
     let my_generation = state.load_image_generation.fetch_add(1, Ordering::SeqCst) + 1;
     let cancel_token = Some((state.load_image_generation.clone(), my_generation));
+    crate::ai::denoise::cancel_left_photos(&path);
 
     {
         *state

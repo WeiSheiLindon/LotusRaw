@@ -540,6 +540,9 @@ fn denoise(
         let input = capture_sharpening::ai_input(base, path, steady)?;
         return run_denoiser(&input, session, method, on_progress);
     }
+    if !on_progress(0.0) {
+        return Err("Denoise was cancelled".to_string());
+    }
     let raw = unprocessed_raw(app_handle, path, base)?;
     let denoised = run_denoiser(&raw, session, method, on_progress)?;
     drop(raw);
@@ -633,6 +636,10 @@ pub fn wanted_keys(path: &str, adjustments: &serde_json::Value) -> Vec<String> {
         .then(|| key(&source_string(path), method, steady))
         .into_iter()
         .collect()
+}
+
+pub fn cancel_left_photos(open_path: &str) {
+    CACHE.cancel_left_photos(open_path);
 }
 
 pub fn cancel(path: &str, keys: Option<&[String]>) {

@@ -93,13 +93,20 @@ const NON_DEFAULTABLE_KEYS: &[&str] = &[
     "fogDepthMap",
     "motionBlurDepthMap",
     "relightNormalMap",
-    "aiDenoiseEnabled",
     "aiUpscaleEnabled",
     "shakeReductionEnabled",
     "lensBlurEnabled",
     "fogEnabled",
     "relightEnabled",
     "motionBlurDepthEnabled",
+];
+
+/// Denoising is too fine to see in a thumbnail, so these don't need the RAW to be rendered for one.
+const DENOISE_KEYS: &[&str] = &[
+    "aiDenoiseEnabled",
+    "aiDenoiseMethod",
+    "aiDenoiseAmount",
+    "aiDenoiseDetail",
 ];
 
 pub const TONE_MAPPER_KEY: &str = "toneMapper";
@@ -347,6 +354,7 @@ pub fn keeps_embedded_preview(path: &Path) -> bool {
     overlay(path).keys().all(|key| {
         key == TONE_MAPPER_KEY
             || key == CAMERA_MATCH_KEY
+            || DENOISE_KEYS.contains(&key.as_str())
             || lens_correction.iter().any(|(lens_key, _)| lens_key == key)
     })
 }

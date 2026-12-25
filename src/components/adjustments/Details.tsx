@@ -200,7 +200,9 @@ function DetailsPanel({
                 onToggle={(enabled: boolean) =>
                   setAdjustments((prev: Partial<Adjustments>) => ({
                     ...prev,
-                    ...(enabled ? getAiDenoiseEnablePatch(appSettings?.aiProvider) : { aiDenoiseEnabled: false }),
+                    ...(enabled
+                      ? getAiDenoiseEnablePatch(appSettings?.aiProvider, prev.aiDenoiseMethod)
+                      : { aiDenoiseEnabled: false }),
                   }))
                 }
               >

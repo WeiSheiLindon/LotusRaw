@@ -78,9 +78,14 @@ export enum DenoiseMethod {
   RawNind = 'rawnind',
 }
 
-export const getAiDenoiseEnablePatch = (aiProvider?: string): Partial<Adjustments> => ({
+export const getAiDenoiseEnablePatch = (aiProvider?: string, current?: DenoiseMethod): Partial<Adjustments> => ({
   aiDenoiseEnabled: true,
-  aiDenoiseMethod: aiProvider === 'ai-free' ? DenoiseMethod.Bm3d : DenoiseMethod.Ai,
+  aiDenoiseMethod:
+    aiProvider === 'ai-free'
+      ? DenoiseMethod.Bm3d
+      : current && current !== DenoiseMethod.Bm3d
+        ? current
+        : DenoiseMethod.Ai,
 });
 
 export const LENS_CORRECTION_AUTO: Partial<Adjustments> = {

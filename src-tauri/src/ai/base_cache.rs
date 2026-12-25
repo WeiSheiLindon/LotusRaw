@@ -149,6 +149,8 @@ impl CachedBase {
 struct PendingRun {
     path: String,
     cancelled: bool,
+    /// Started for the photo open in the editor, not for an export or the background queue.
+    from_editor: bool,
 }
 
 #[derive(Default)]
@@ -472,7 +474,7 @@ impl BaseCache {
         self.state().pending.contains_key(key)
     }
 
-    fn begin(&self, key: &str, path: &str) -> bool {
+    fn begin(&self, key: &str, path: &str, from_editor: bool) -> bool {
         let mut state = self.state();
         if state.pending.contains_key(key) {
             return false;
@@ -480,6 +482,7 @@ impl BaseCache {
         let run = PendingRun {
             path: path.to_string(),
             cancelled: false,
+            from_editor,
         };
         state.pending.insert(key.to_string(), run);
         true
@@ -495,6 +498,17 @@ impl BaseCache {
     pub fn cancel(&self, path: &str, keys: Option<&[String]>) {
         for (key, run) in &mut self.state().pending {
             if run.path == path && keys.is_none_or(|keys| keys.contains(key)) {
+                run.cancelled = true;
+            }
+        }
+    }
+
+    /// Stops what the editor started for other photos, so going through photos quickly doesn't pile up
+    /// runs that each hold a full-size image.
+    pub fn cancel_left_photos(&self, open_path: &str) {
+        let open = source_string(open_path);
+        for run in self.state().pending.values_mut() {
+            if run.from_editor && source_string(&run.path) != open {
                 run.cancelled = true;
             }
         }
@@ -575,7 +589,7 @@ impl BaseCache {
             + Send
             + 'static,
     {
-        if !self.begin(&job.key, &loaded_image.path) {
+        if !self.begin(&job.key, &loaded_image.path, true) {
             return;
         }
 
@@ -671,7 +685,7 @@ impl BaseCache {
         R: FnOnce(S, &DynamicImage, &(dyn Fn(f32) -> bool + Sync)) -> Result<Rgb32FImage, String>,
     {
         let source = source_string(path);
-        if !self.begin(&key, path) {
+        if !self.begin(&key, path, false) {
             return Ok(false);
         }
 
