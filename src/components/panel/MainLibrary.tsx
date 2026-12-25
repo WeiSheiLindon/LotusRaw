@@ -146,7 +146,7 @@ function DisplayModeSwitch({ displayMode, setDisplayMode, t }: DisplayModeSwitch
   const safeIndex = selectedIndex >= 0 ? selectedIndex : 0;
 
   return (
-    <div className="flex items-center bg-surface p-1 rounded-lg border border-border-color/20 h-14 w-40 select-none">
+    <div className="flex items-center bg-surface p-1 rounded-lg border border-border-color/20 h-14 w-40 phone:h-11 phone:w-28 phone:p-0.5 phone:group-has-data-search-active/header:hidden select-none">
       <div className="relative flex w-full h-full">
         <motion.div
           className="absolute top-0 bottom-0 z-0 bg-bg-primary rounded-md shadow-sm"
@@ -546,7 +546,7 @@ export default function MainLibrary(props: MainLibraryProps) {
       data-library-grid
     >
       <header
-        className="p-3 shrink-0 flex justify-between items-center border-b border-surface gap-4"
+        className="group/header p-3 phone:p-1 shrink-0 flex justify-between items-center border-b border-surface gap-4 phone:gap-1"
         onMouseEnter={() => setIsProgressHovered(true)}
         onMouseLeave={() => setIsProgressHovered(false)}
       >
@@ -558,7 +558,7 @@ export default function MainLibrary(props: MainLibraryProps) {
             <div className="flex items-center gap-3 shrink-0">
               {props.multiSelectedPaths.length < props.imageList.length && (
                 <Button
-                  className="h-12 px-4 bg-surface text-text-primary shadow-none"
+                  className="h-12 px-4 phone:h-10 phone:px-2 bg-surface text-text-primary shadow-none"
                   onClick={() => setLibrary({ multiSelectedPaths: props.imageList.map((img: ImageFile) => img.path) })}
                 >
                   <CheckCheck size={16} className="mr-2" />
@@ -567,14 +567,14 @@ export default function MainLibrary(props: MainLibraryProps) {
               )}
               {props.multiSelectedPaths.length === props.imageList.length && props.imageList.length > 0 && (
                 <Button
-                  className="h-12 px-4 bg-surface text-text-primary shadow-none"
+                  className="h-12 px-4 phone:h-10 phone:px-2 bg-surface text-text-primary shadow-none"
                   onClick={() => setLibrary({ multiSelectedPaths: [] })}
                 >
                   {t('library.header.deselectAll')}
                 </Button>
               )}
               <Button
-                className="h-12 px-4 bg-surface text-text-primary shadow-none"
+                className="h-12 px-4 phone:h-10 phone:px-2 bg-surface text-text-primary shadow-none"
                 onClick={() => {
                   setSelectionModeActive(false);
                   if (props.multiSelectedPaths.length > 0) props.onClearSelection();
@@ -587,7 +587,7 @@ export default function MainLibrary(props: MainLibraryProps) {
           </>
         ) : (
           <>
-            <div className="min-w-0">
+            <div className="min-w-0 phone:hidden">
               <Text variant={TextVariants.headline}>{t('library.header.title')}</Text>
               {!props.isAndroid && (
                 <div className="flex items-center gap-2">
@@ -628,10 +628,10 @@ export default function MainLibrary(props: MainLibraryProps) {
                 </div>
               )}
             </div>
-            <div className="flex items-center gap-4 shrink-0">
+            <div className="flex items-center gap-4 shrink-0 phone:w-full phone:justify-between phone:gap-1">
               <DisplayModeSwitch displayMode={libraryDisplayMode} setDisplayMode={setLibraryDisplayMode} t={t} />
 
-              <div className="flex items-center bg-surface p-1 rounded-lg gap-1 border border-border-color/20">
+              <div className="flex items-center bg-surface p-1 phone:p-0.5 rounded-lg gap-1 phone:gap-0.5 phone:ml-auto border border-border-color/20">
                 <SearchInput />
                 <ViewOptionsDropdown
                   libraryViewMode={props.libraryViewMode}
@@ -648,7 +648,7 @@ export default function MainLibrary(props: MainLibraryProps) {
                 <JobsMenu onNavigateToFolder={props.onNavigateToFolder} />
                 {props.isAndroid && (
                   <Button
-                    className="h-12 w-12 bg-accent text-button-text shadow-none p-0 flex items-center justify-center"
+                    className="h-12 w-12 phone:h-10 phone:w-10 phone:px-0 bg-accent text-button-text shadow-none p-0 flex items-center justify-center"
                     onClick={() => setSelectionModeActive(true)}
                     data-tooltip={t('library.tooltips.select')}
                   >
@@ -657,7 +657,7 @@ export default function MainLibrary(props: MainLibraryProps) {
                 )}
                 {!props.isAndroid && (
                   <Button
-                    className="h-12 w-12 bg-transparent text-text-primary shadow-none p-0 flex items-center justify-center"
+                    className="h-12 w-12 phone:h-10 phone:w-10 phone:px-0 bg-transparent text-text-primary shadow-none p-0 flex items-center justify-center"
                     onClick={props.onNavigateToCommunity}
                     data-tooltip={t('library.tooltips.communityPresets')}
                   >
@@ -665,7 +665,7 @@ export default function MainLibrary(props: MainLibraryProps) {
                   </Button>
                 )}
                 <Button
-                  className="h-12 w-12 bg-transparent text-text-primary shadow-none p-0 flex items-center justify-center"
+                  className="h-12 w-12 phone:h-10 phone:w-10 phone:px-0 bg-transparent text-text-primary shadow-none p-0 flex items-center justify-center"
                   onClick={props.onGoHome}
                   data-tooltip={t('library.tooltips.goHome')}
                 >

@@ -63,7 +63,7 @@ function DropdownMenu({ buttonContent, buttonTitle, children, contentClassName =
       <Button
         aria-expanded={isOpen}
         aria-haspopup="true"
-        className="h-12 w-12 bg-surface text-text-primary shadow-none p-0 flex items-center justify-center"
+        className="h-12 w-12 phone:h-10 phone:w-10 phone:px-0 bg-surface text-text-primary shadow-none p-0 flex items-center justify-center"
         onClick={() => setOpen(!isOpen)}
         data-tooltip={buttonTitle}
       >
@@ -321,13 +321,16 @@ export function SearchInput() {
       <motion.div
         ref={barRef}
         animate={{ width: isActive ? calculatedWidth : INACTIVE_WIDTH }}
-        className="relative flex items-center bg-surface rounded-md h-12 overflow-hidden"
+        className={`relative flex items-center bg-surface rounded-md h-12 phone:h-10 overflow-hidden ${
+          isActive ? 'phone:max-w-[calc(100vw-12rem)]' : 'phone:max-w-10'
+        }`}
+        data-search-active={isActive || undefined}
         initial={false}
         transition={{ type: 'spring', stiffness: 400, damping: 35 }}
         onClick={() => inputRef.current?.focus()}
       >
         <button
-          className="h-12 w-12 flex items-center justify-center text-text-primary z-10 shrink-0 bg-surface outline-hidden"
+          className="h-12 w-12 phone:h-10 phone:w-10 flex items-center justify-center text-text-primary z-10 shrink-0 bg-surface outline-hidden"
           onClick={(e) => {
             e.stopPropagation();
             if (!isActive) setIsSearchActive(true);
@@ -591,7 +594,7 @@ export function ViewOptionsDropdown({
     <DropdownMenu
       buttonContent={
         <>
-          <SlidersHorizontal className="w-8 h-8" />
+          <SlidersHorizontal className="w-8 h-8 phone:w-5 phone:h-5" />
           {filters.tags.length > 0 && <div className="absolute top-1 right-1 bg-accent rounded-full w-2.5 h-2.5" />}
         </>
       }

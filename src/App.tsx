@@ -394,8 +394,7 @@ function App() {
       ? Math.max(compactEditorPanelMinHeight, Math.min(Math.round(viewportSize.height * 0.85), 850))
       : 520;
 
-  const getImageRatio = () => {
-    const { originalSize, adjustments } = useEditorStore.getState();
+  const imageRatio = useEditorStore(({ originalSize, adjustments }) => {
     if (
       activeView !== 'editor' ||
       !selectedImage ||
@@ -405,28 +404,23 @@ function App() {
     ) {
       return null;
     }
-    let effectiveRatio = originalSize.width / originalSize.height;
-    const orientationSteps = adjustments?.orientationSteps || 0;
-    if (orientationSteps % 2 !== 0) {
-      effectiveRatio = originalSize.height / originalSize.width;
-    }
-    if (adjustments?.aspectRatio && adjustments.aspectRatio > 0) {
-      effectiveRatio = adjustments.aspectRatio;
-    }
-    return effectiveRatio;
-  };
+    if (adjustments?.aspectRatio && adjustments.aspectRatio > 0) return adjustments.aspectRatio;
+    const ratio = originalSize.width / originalSize.height;
+    return (adjustments?.orientationSteps || 0) % 2 !== 0 ? 1 / ratio : ratio;
+  });
+  // Most photos are 3:2, so the panel rarely moves when the real size is known.
+  const phoneImageRatio = imageRatio ?? 1.5;
 
   const getDynamicCompactPanelHeight = () => {
     const halfScreenHeight = viewportSize.height > 0 ? Math.round(viewportSize.height * 0.5) : 340;
-    const imageRatio = getImageRatio();
-    if (imageRatio === null) return halfScreenHeight;
-    const desiredImageHeight = viewportSize.width / imageRatio;
     if (isPhone) {
       return Math.max(
         Math.round(viewportSize.height * PHONE_MIN_PANEL_SHARE),
-        Math.round(viewportSize.height - desiredImageHeight),
+        Math.round(viewportSize.height - viewportSize.width / phoneImageRatio),
       );
     }
+    if (imageRatio === null) return halfScreenHeight;
+    const desiredImageHeight = viewportSize.width / imageRatio;
     const topUiEstimation = !appSettings?.decorations && !isWindowFullScreen ? 110 : 60;
     const totalDesiredTopHeight = desiredImageHeight + topUiEstimation;
     const calculatedBottomHeight = Math.round(viewportSize.height - totalDesiredTopHeight);
@@ -442,7 +436,7 @@ function App() {
 
   // In landscape the photo gets the full height, and the panel the width it doesn't need.
   const phonePanelMaxWidth = Math.round(viewportSize.width * PHONE_MAX_PANEL_SHARE);
-  const phonePanelDefaultWidth = Math.round(viewportSize.width - viewportSize.height * (getImageRatio() ?? 1.5));
+  const phonePanelDefaultWidth = Math.round(viewportSize.width - viewportSize.height * phoneImageRatio);
   const phonePanelWidth =
     phonePanelWidthOverride ?? Math.min(Math.max(phonePanelDefaultWidth, PHONE_MIN_PANEL_WIDTH), phonePanelMaxWidth);
   const timelineMaxHeight = Math.round(viewportSize.height * MAX_TIMELINE_SHARE);

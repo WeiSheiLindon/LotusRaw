@@ -791,7 +791,7 @@ export const JobsMenu = memo(function JobsMenu({ compact = false, onNavigateToFo
         <Button
           aria-expanded={isOpen}
           aria-haspopup="true"
-          className="relative h-12 w-12 bg-surface text-text-primary shadow-none p-0 flex items-center justify-center"
+          className="relative h-12 w-12 phone:h-10 phone:w-10 phone:px-0 bg-surface text-text-primary shadow-none p-0 flex items-center justify-center"
           onClick={() => setOpen(!isOpen)}
           data-tooltip={tooltip}
         >
