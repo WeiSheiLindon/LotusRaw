@@ -45,6 +45,7 @@ interface LibraryViewProps {
   handleContinueSession: (...args: any) => void;
   handleGoHome: (...args: any) => void;
   handleOpenFolder: (...args: any) => void;
+  handleOpenInternalLibrary: () => void;
   handleNavigateToFolder: (path: string) => void;
   handleImportClick: (path: string) => void;
   handleLibraryRefresh: () => Promise<void>;
@@ -81,6 +82,7 @@ export default function LibraryView({
   handleContinueSession,
   handleGoHome,
   handleOpenFolder,
+  handleOpenInternalLibrary,
   handleNavigateToFolder,
   handleImportClick,
   handleLibraryRefresh,
@@ -227,6 +229,7 @@ export default function LibraryView({
             onImportClick={handleMainLibraryImportClick}
             onLibraryRefresh={handleLibraryRefresh}
             onOpenFolder={handleOpenFolder}
+            onOpenInternalLibrary={handleOpenInternalLibrary}
             onSettingsChange={handleSettingsChange}
             onThumbnailAspectRatioChange={setThumbnailAspectRatio}
             onThumbnailSizeChange={setThumbnailSize}

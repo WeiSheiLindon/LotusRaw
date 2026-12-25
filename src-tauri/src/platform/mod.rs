@@ -1,4 +1,5 @@
 pub mod android;
+pub mod folder_picker;
 pub mod haptics;
 #[cfg(target_os = "linux")]
 pub mod linux_graphics;

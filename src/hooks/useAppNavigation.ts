@@ -570,56 +570,62 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
     [handleSelectSubfolder],
   );
 
+  const openLibraryRoot = useCallback(
+    async (selectedPath: string) => {
+      if (!(await addFolderToLibrary(selectedPath, false))) return;
+      const { appSettings, handleSettingsChange } = useSettingsStore.getState();
+      const { rootPaths, folderTrees, setLibrary } = useLibraryStore.getState();
+      const isRoot = rootPaths.some((path) => samePath(path, selectedPath));
+      if (!isRoot || !folderTrees.some((tree) => samePath(tree.path, selectedPath))) {
+        if (!isRoot) {
+          const newRootPaths = [...rootPaths, selectedPath];
+          setLibrary({ rootPaths: newRootPaths });
+          if (appSettings) void handleSettingsChange({ ...appSettings, rootFolders: newRootPaths });
+        }
+
+        setLibrary({ isTreeLoading: true });
+        try {
+          const newTree = await invoke(Invokes.GetFolderTree, {
+            path: selectedPath,
+            expandedFolders: [selectedPath],
+            showImageCounts: appSettings?.enableFolderImageCounts || appSettings?.folderTreeSort?.key === 'imageCount',
+          });
+          setLibrary((state) => ({
+            folderTrees: [...state.folderTrees.filter((tree) => !samePath(tree.path, selectedPath)), newTree],
+          }));
+        } catch (e) {
+          toast.error(`Failed to load folder tree: ${e}`);
+        } finally {
+          setLibrary({ isTreeLoading: false });
+        }
+      }
+      await handleSelectSubfolder(selectedPath, true);
+    },
+    [handleSelectSubfolder],
+  );
+
   const handleOpenFolder = useCallback(async () => {
     const isAndroid = useSettingsStore.getState().osPlatform === 'android';
 
     try {
-      let selectedPath = '';
-      if (isAndroid) {
-        selectedPath = await invoke<string>(Invokes.GetOrCreateInternalLibraryRoot);
-      } else {
-        const selected = await open({ directory: true, multiple: false, defaultPath: await homeDir() });
-        if (typeof selected === 'string') {
-          selectedPath = selected;
-        }
-      }
-
-      if (selectedPath) {
-        if (!(await addFolderToLibrary(selectedPath, false))) return;
-        const { appSettings, handleSettingsChange } = useSettingsStore.getState();
-        const { rootPaths, folderTrees, setLibrary } = useLibraryStore.getState();
-        const isRoot = rootPaths.some((path) => samePath(path, selectedPath));
-        if (!isRoot || !folderTrees.some((tree) => samePath(tree.path, selectedPath))) {
-          if (!isRoot) {
-            const newRootPaths = [...rootPaths, selectedPath];
-            setLibrary({ rootPaths: newRootPaths });
-            if (appSettings) void handleSettingsChange({ ...appSettings, rootFolders: newRootPaths });
-          }
-
-          setLibrary({ isTreeLoading: true });
-          try {
-            const newTree = await invoke(Invokes.GetFolderTree, {
-              path: selectedPath,
-              expandedFolders: [selectedPath],
-              showImageCounts:
-                appSettings?.enableFolderImageCounts || appSettings?.folderTreeSort?.key === 'imageCount',
-            });
-            setLibrary((state) => ({
-              folderTrees: [...state.folderTrees.filter((tree) => !samePath(tree.path, selectedPath)), newTree],
-            }));
-          } catch (e) {
-            toast.error(`Failed to load folder tree: ${e}`);
-          } finally {
-            setLibrary({ isTreeLoading: false });
-          }
-        }
-        await handleSelectSubfolder(selectedPath, true);
-      }
+      const selectedPath = isAndroid
+        ? await invoke<string | null>(Invokes.PickAndroidFolder)
+        : await open({ directory: true, multiple: false, defaultPath: await homeDir() });
+      if (typeof selectedPath === 'string') await openLibraryRoot(selectedPath);
     } catch (err) {
-      console.error(isAndroid ? 'Failed to open Android library root:' : 'Failed to open directory dialog:', err);
-      toast.error(isAndroid ? 'Failed to open library.' : 'Failed to open folder selection dialog.');
+      console.error('Failed to open folder:', err);
+      toast.error(isAndroid ? String(err) : 'Failed to open folder selection dialog.');
     }
-  }, [handleSelectSubfolder]);
+  }, [openLibraryRoot]);
+
+  const handleOpenInternalLibrary = useCallback(async () => {
+    try {
+      await openLibraryRoot(await invoke<string>(Invokes.GetOrCreateInternalLibraryRoot));
+    } catch (err) {
+      console.error('Failed to open Android library root:', err);
+      toast.error('Failed to open library.');
+    }
+  }, [openLibraryRoot]);
 
   const handleContinueSession = () => {
     const restore = async () => {
@@ -723,6 +729,7 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
     handleSelectSubfolder,
     handleSelectAlbum,
     handleOpenFolder,
+    handleOpenInternalLibrary,
     handleOpenContainingFolder,
     handleNavBack,
     handleNavForward,

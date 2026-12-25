@@ -101,6 +101,7 @@ export interface MainLibraryProps {
   onImportClick(): void;
   onLibraryRefresh(): void;
   onOpenFolder(): void;
+  onOpenInternalLibrary(): void;
   onSettingsChange(settings: AppSettings): Promise<void>;
   onThumbnailAspectRatioChange(aspectRatio: ThumbnailAspectRatio): void;
   onThumbnailSizeChange(size: ThumbnailSize): void;
@@ -419,6 +420,18 @@ export default function MainLibrary(props: MainLibraryProps) {
                           <RefreshCw size={20} className="mr-2" /> {t('library.splash.continueSession')}
                         </Button>
                       )}
+                      {props.isAndroid && (
+                        <Button
+                          className={`rounded-md h-11 w-full flex justify-center items-center shadow-md transition-transform duration-200 hover:scale-[1.01] active:scale-[.98] ${
+                            hasLastPath ? 'bg-surface text-text-primary' : ''
+                          }`}
+                          onClick={props.onOpenInternalLibrary}
+                          size="lg"
+                        >
+                          <Images size={20} className="mr-2" />
+                          {t('library.splash.openLibrary')}
+                        </Button>
+                      )}
                       <div className="flex items-center gap-2">
                         <Button
                           className={`rounded-md grow flex justify-center items-center shadow-md h-11 transition-transform duration-200 hover:scale-[1.01] active:scale-[.98] ${
@@ -428,11 +441,7 @@ export default function MainLibrary(props: MainLibraryProps) {
                           size="lg"
                         >
                           <Folder size={20} className="mr-2" />
-                          {props.isAndroid
-                            ? t('library.splash.openLibrary')
-                            : hasLastPath
-                              ? t('library.splash.addFolder')
-                              : t('library.splash.openFolder')}
+                          {hasLastPath ? t('library.splash.addFolder') : t('library.splash.openFolder')}
                         </Button>
                         <Button
                           className="px-3 bg-surface text-text-primary shadow-md h-11 transition-transform duration-200 hover:scale-[1.03] active:scale-[.96]"

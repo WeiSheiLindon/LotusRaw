@@ -443,6 +443,7 @@ function App() {
     handleSelectSubfolder,
     handleSelectAlbum,
     handleOpenFolder,
+    handleOpenInternalLibrary,
     handleOpenContainingFolder,
     handleNavBack,
     handleNavForward,
@@ -1259,6 +1260,7 @@ function App() {
                     handleContinueSession={handleContinueSession}
                     handleGoHome={handleGoHome}
                     handleOpenFolder={handleOpenFolder}
+                    handleOpenInternalLibrary={handleOpenInternalLibrary}
                     handleNavigateToFolder={handleNavigateToFolder}
                     handleImportClick={handleImportClick}
                     handleLibraryRefresh={handleLibraryRefresh}
