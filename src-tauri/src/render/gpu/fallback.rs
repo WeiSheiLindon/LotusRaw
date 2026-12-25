@@ -16,6 +16,8 @@ const BACKEND_ORDER: &[&str] = if cfg!(target_os = "windows") {
     &["dx12", "vulkan", "gl"]
 } else if cfg!(any(target_os = "macos", target_os = "ios")) {
     &["metal"]
+} else if cfg!(target_os = "android") {
+    &["gl", "vulkan"]
 } else {
     &["vulkan", "gl"]
 };
@@ -155,7 +157,10 @@ pub fn choose_backend(setting: Option<&str>) -> Option<String> {
             explicit
         );
     }
-    let (failed, using) = fallback_for(&record, crashed.as_deref(), BACKEND_ORDER)?;
+    let Some((failed, using)) = fallback_for(&record, crashed.as_deref(), BACKEND_ORDER) else {
+        // Left to itself, wgpu picks Vulkan, which crashes Qualcomm's driver.
+        return cfg!(target_os = "android").then(|| BACKEND_ORDER[0].to_string());
+    };
     log::info!(
         "Leaving out the {} backend because it crashed on this GPU",
         failed
