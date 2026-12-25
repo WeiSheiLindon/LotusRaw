@@ -19,8 +19,8 @@ use tauri::Manager;
 const MODEL_TAG: &str = "nind-v7";
 // fp16 on the Hexagon NPU differs from the CPU by about 1e-5, so cache it separately.
 const NPU_MODEL_TAG: &str = "nind-v7-qnn";
-const RAWNIND_TAG: &str = "rawnind-linear-v2";
-const RAWNIND_NPU_TAG: &str = "rawnind-linear-v2-qnn";
+const RAWNIND_TAG: &str = "rawnind-linear-v3";
+const RAWNIND_NPU_TAG: &str = "rawnind-linear-v3-qnn";
 const BM3D_TAG: &str = "bm3d-v4";
 const BM3D_INTENSITY: f32 = 0.15;
 
@@ -303,7 +303,7 @@ fn remove_nyquist_patterns(image: &mut Rgb32FImage, c: usize, detail: &mut [f32]
         });
 }
 
-fn remove_tile_grid(image: &mut Rgb32FImage) {
+fn remove_tile_grid(image: &mut Rgb32FImage, max: f32) {
     let (w, h) = (image.width() as usize, image.height() as usize);
     let (bw, bh) = (w.div_ceil(GRID_PERIOD), h.div_ceil(GRID_PERIOD));
     if bw < 2 || bh < 2 {
@@ -362,7 +362,7 @@ fn remove_tile_grid(image: &mut Rgb32FImage) {
                 for (x, px) in row.as_chunks_mut::<3>().0.iter_mut().enumerate() {
                     let block = by * bw + x / GRID_PERIOD;
                     let v = blocks[block * GRID_PHASES + lane_y + x % GRID_LATTICE];
-                    px[c] = (px[c] - v).clamp(0.0, 1.0);
+                    px[c] = (px[c] - v).clamp(0.0, max);
                 }
             });
     }
@@ -477,24 +477,28 @@ fn run_denoiser(
     on_progress: &(dyn Fn(f32) -> bool + Sync),
 ) -> Result<Rgb32FImage, String> {
     let source = base.to_rgb32f();
+    let rawnind = method == DenoiseMethod::RawNind;
     let mut output = match session {
         Some(session) => {
-            let rawnind = method == DenoiseMethod::RawNind;
             let mut output =
                 crate::ai::tiling::run_ai_denoise(&source, session, rawnind, on_progress)
                     .map_err(|e| e.to_string())?
                     .into_rgb32f();
-            remove_tile_grid(&mut output);
+            remove_tile_grid(&mut output, if rawnind { f32::INFINITY } else { 1.0 });
             output
         }
         None => crate::ai::bm3d::denoise(&source, BM3D_INTENSITY, on_progress)
             .ok_or("Denoise was cancelled")?,
     };
 
-    output
-        .par_iter_mut()
-        .zip(source.as_raw().par_iter())
-        .for_each(|(dn, &src)| *dn += (src - 1.0).max(0.0));
+    // RawNIND denoises highlights above 1.0 itself. Adding the noisy excess to its output would brighten
+    // them, and `restore_low_frequencies` would then take that color out of the dark areas around them.
+    if !rawnind {
+        output
+            .par_iter_mut()
+            .zip(source.as_raw().par_iter())
+            .for_each(|(dn, &src)| *dn += (src - 1.0).max(0.0));
+    }
 
     restore_low_frequencies(&mut output, &source);
     Ok(output)

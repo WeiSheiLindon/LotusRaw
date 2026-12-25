@@ -13,6 +13,7 @@ struct TileParams {
     margin: usize,
     overlap: usize,
     output: &'static str,
+    max: f32,
 }
 
 const DENOISE_TILE: TileParams = TileParams {
@@ -20,14 +21,17 @@ const DENOISE_TILE: TileParams = TileParams {
     margin: 40,
     overlap: 56,
     output: DENOISE_OUTPUT,
+    max: 1.0,
 };
 
 /// RawNIND: takes and returns linear Rec.2020 (the working space); the ONNX model is fixed at 512.
+/// Highlights go above 1.0 there, and the model handles them, so its output has no upper limit.
 const RAWNIND_TILE: TileParams = TileParams {
     cs: 512,
     margin: 40,
     overlap: 56,
     output: "output",
+    max: f32::INFINITY,
 };
 
 pub const UPSCALE_TILE_SIZE: usize = 544;
@@ -37,6 +41,7 @@ const UPSCALE_TILE: TileParams = TileParams {
     margin: 16,
     overlap: 16,
     output: "output",
+    max: 1.0,
 };
 
 const SHAKE_REDUCTION_TILE: TileParams = TileParams {
@@ -44,6 +49,7 @@ const SHAKE_REDUCTION_TILE: TileParams = TileParams {
     margin: 16,
     overlap: 32,
     output: "output",
+    max: 1.0,
 };
 
 #[inline]
@@ -205,7 +211,7 @@ fn run_tiled(
                         let w = weights[ty] * weights[tx];
                         let gx = gx as usize;
                         for c in 0..3 {
-                            let v = data[c * plane + line + tx].clamp(0.0, 1.0);
+                            let v = data[c * plane + line + tx].clamp(0.0, params.max);
                             acc[gx * 3 + c] += v * w;
                         }
                         wsum[gx] += w;
@@ -221,7 +227,7 @@ fn run_tiled(
         .for_each(|(px, &w)| {
             let inv = if w > 0.0 { 1.0 / w } else { 0.0 };
             for v in px {
-                *v = (*v * inv).clamp(0.0, 1.0);
+                *v = (*v * inv).clamp(0.0, params.max);
             }
         });
     Rgb32FImage::from_raw(out_w as u32, out_h as u32, accumulator)
