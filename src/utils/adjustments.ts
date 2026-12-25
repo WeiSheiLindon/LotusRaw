@@ -78,14 +78,21 @@ export enum DenoiseMethod {
   RawNind = 'rawnind',
 }
 
-export const getAiDenoiseEnablePatch = (aiProvider?: string, current?: DenoiseMethod): Partial<Adjustments> => ({
+export const getAiDenoiseEnablePatch = (
+  aiProvider: string | undefined,
+  osPlatform: string,
+  current?: DenoiseMethod,
+): Partial<Adjustments> => ({
   aiDenoiseEnabled: true,
   aiDenoiseMethod:
     aiProvider === 'ai-free'
       ? DenoiseMethod.Bm3d
-      : current && current !== DenoiseMethod.Bm3d
-        ? current
-        : DenoiseMethod.Ai,
+      : osPlatform === 'android'
+        ? // NIND has no GPU version, so phones without a supported NPU would run it on the CPU.
+          DenoiseMethod.RawNind
+        : current && current !== DenoiseMethod.Bm3d
+          ? current
+          : DenoiseMethod.Ai,
 });
 
 export const LENS_CORRECTION_AUTO: Partial<Adjustments> = {

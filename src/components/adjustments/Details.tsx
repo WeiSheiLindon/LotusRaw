@@ -19,6 +19,7 @@ import { AppSettings } from '../../types/settings';
 import AdjustmentSubSection from './AdjustmentSubSection';
 import { canvasToolState, useEditorStore } from '../../store/useEditorStore';
 import { selectAiModelDownloadStatus, useProcessStore } from '../../store/useProcessStore';
+import { useSettingsStore } from '../../store/useSettingsStore';
 import { useVideoKind } from '../../store/videoIntegration';
 
 interface DetailsPanelProps {
@@ -201,7 +202,11 @@ function DetailsPanel({
                   setAdjustments((prev: Partial<Adjustments>) => ({
                     ...prev,
                     ...(enabled
-                      ? getAiDenoiseEnablePatch(appSettings?.aiProvider, prev.aiDenoiseMethod)
+                      ? getAiDenoiseEnablePatch(
+                          appSettings?.aiProvider,
+                          useSettingsStore.getState().osPlatform,
+                          prev.aiDenoiseMethod,
+                        )
                       : { aiDenoiseEnabled: false }),
                   }))
                 }

@@ -2007,6 +2007,7 @@ fn cache_ai_state(
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum DenoiseDevice {
     Cpu,
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
     Npu,
     Gpu,
 }

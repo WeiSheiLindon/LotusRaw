@@ -549,7 +549,7 @@ fn denoise(
     steady: bool,
     on_progress: &(dyn Fn(f32) -> bool + Sync),
 ) -> Result<Rgb32FImage, String> {
-    if method != DenoiseMethod::RawNind || steady || !is_raw_file(&source_string(path)) {
+    if method != DenoiseMethod::RawNind || steady || !is_raw_file(source_string(path)) {
         let input = capture_sharpening::ai_input(base, path, steady)?;
         return run_denoiser(input, session, method, on_progress);
     }

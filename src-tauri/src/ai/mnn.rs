@@ -77,18 +77,14 @@ struct Api {
     destroy: Destroy,
 }
 
-fn library_dir() -> Option<PathBuf> {
-    std::env::var_os("RAPIDRAW_NATIVE_LIB_DIR").map(PathBuf::from)
-}
-
 fn api() -> Result<&'static Api> {
     static API: OnceLock<Result<Api, String>> = OnceLock::new();
     API.get_or_init(|| {
-        let dir = library_dir().ok_or("the app's native library folder is unknown")?;
         let mut last = None;
         for name in LIBRARIES.iter().filter(|name| !name.is_empty()) {
-            // Loading libMNN_CL.so registers the OpenCL backend. The libraries stay loaded.
-            let library = unsafe { libloading::Library::new(dir.join(name)) }
+            // Android finds the app's own libraries by name. Loading libMNN_CL.so registers the
+            // OpenCL backend. The libraries stay loaded.
+            let library = unsafe { libloading::Library::new(*name) }
                 .map_err(|e| format!("{} can't be loaded: {}", name, e))?;
             last = Some(&*Box::leak(Box::new(library)));
         }

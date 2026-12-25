@@ -578,7 +578,10 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
                   [selectedImage.path],
                   adjustments.aiDenoiseEnabled
                     ? { aiDenoiseEnabled: false }
-                    : getAiDenoiseEnablePatch(useSettingsStore.getState().appSettings?.aiProvider),
+                    : getAiDenoiseEnablePatch(
+                        useSettingsStore.getState().appSettings?.aiProvider,
+                        useSettingsStore.getState().osPlatform,
+                      ),
                 ),
               disabled: !selectedImage?.isReady,
             },
@@ -1059,7 +1062,10 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
                   onClick: () =>
                     handleEnableAdjustments(
                       finalSelection,
-                      getAiDenoiseEnablePatch(useSettingsStore.getState().appSettings?.aiProvider),
+                      getAiDenoiseEnablePatch(
+                        useSettingsStore.getState().appSettings?.aiProvider,
+                        useSettingsStore.getState().osPlatform,
+                      ),
                     ),
                 },
                 {
