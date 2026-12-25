@@ -123,6 +123,7 @@ import LibraryFileDrop, { photoAtPoint } from './components/panel/right/LibraryF
 import { dropNavigatorItem, dropPhotosOnNavigator, isNavigatorDrag } from './components/panel/right/navigatorDrag';
 import { isLibraryViewId, isPathsViewId } from './store/useNavigatorStore';
 import { setFolderOpener } from './store/useOrganizeStore';
+import { useStuckDragRecovery } from './hooks/useStuckDragRecovery';
 
 const DND_MEASURING = { droppable: { strategy: MeasuringStrategy.Always } };
 const LAYOUT_SENSOR_OPTIONS = { activationConstraint: { distance: 5 } };
@@ -1013,6 +1014,7 @@ function App() {
     setActiveImageDragItem(null);
     setActiveChipDrag(null);
   };
+  useStuckDragRecovery(isDndDragging, resetDragState);
 
   const handleDragEnd = (e: any) => {
     resetDragState();
