@@ -118,6 +118,12 @@ const DENOISE_FILENAME: &str = "nind_denoise_utnet_684.onnx";
 
 const DENOISE_SHA256: &str = "ee3586279d514df557ff3f7dec6df37fafc51ba5d3a3435b2cc9ac2d9017e7fe";
 
+// NAFNet-SIDD-width64 (megvii-research/NAFNet, MIT), exported to ONNX at a fixed 512x512 input.
+// Not hosted yet: it is sideloaded for testing, see sideload_nafnet_model.
+const NAFNET_FILENAME: &str = "nafnet_sidd_width64_512.onnx";
+
+const NAFNET_SHA256: &str = "d60074ea000bb069e051be88891e374081c728d3c87358a3766260ed9bef299d";
+
 const UPSCALE_URL: &str = "https://huggingface.co/CyberTimon/RapidRAW-Models/resolve/main/2xBHI_small_span_rapidraw_v4.onnx?download=true";
 
 const UPSCALE_FILENAME: &str = "2xBHI_small_span_rapidraw_v4.onnx";
@@ -1525,45 +1531,102 @@ pub async fn get_or_download_stems_model(
     .await
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum DenoiseModel {
+    Nind,
+    Nafnet,
+}
+
 pub async fn get_or_init_denoise_model(
     app_handle: &tauri::AppHandle,
     ai_state_mutex: &Mutex<Option<AiState>>,
     ai_init_lock: &TokioMutex<()>,
+    model: DenoiseModel,
 ) -> Result<Arc<Mutex<ModelSession>>> {
-    if let Some(denoise_model) = cached_ai_state(ai_state_mutex, CachedModel::Denoise, |state| {
-        state.denoise_model.clone()
-    }) {
+    let cached = |state: &AiState| {
+        state
+            .denoise_model
+            .clone()
+            .filter(|_| state.denoise_model_kind == Some(model))
+    };
+    if let Some(denoise_model) = cached_ai_state(ai_state_mutex, CachedModel::Denoise, cached) {
         return Ok(denoise_model);
     }
 
     let _guard = ai_init_lock.lock().await;
 
-    if let Some(denoise_model) = cached_ai_state(ai_state_mutex, CachedModel::Denoise, |state| {
-        state.denoise_model.clone()
-    }) {
+    if let Some(denoise_model) = cached_ai_state(ai_state_mutex, CachedModel::Denoise, cached) {
         return Ok(denoise_model);
     }
 
     let models_dir = get_models_dir(app_handle)?;
-    download_and_verify_model(app_handle, &models_dir, &DENOISE_ASSET).await?;
-
-    let model_path = models_dir.join(DENOISE_FILENAME);
+    let (model_path, patch): (PathBuf, Option<ModelPatch>) = match model {
+        DenoiseModel::Nind => {
+            download_and_verify_model(app_handle, &models_dir, &DENOISE_ASSET).await?;
+            (
+                models_dir.join(DENOISE_FILENAME),
+                Some(denoise_crop_as_slice),
+            )
+        }
+        DenoiseModel::Nafnet => (sideload_nafnet_model(&models_dir)?, None),
+    };
+    // Only one denoise model is kept loaded: drop the other one before building this session.
+    if let Some(state) = ai_state_mutex.lock().unwrap().as_mut() {
+        state.denoise_model = None;
+        state.denoise_model_kind = None;
+    }
     #[cfg(target_os = "android")]
-    let session = npu::denoise_model_session(app_handle, &model_path)?;
+    let session = npu::model_session(app_handle, &model_path, patch, model)?;
     #[cfg(not(target_os = "android"))]
     let session = build_session(
         &model_path,
         SessionKind::Persistent,
         gpu_acceleration_enabled(app_handle),
-        Some(denoise_crop_as_slice),
+        patch,
     )?;
     let denoise_model = Arc::new(Mutex::new(session));
 
     cache_ai_state(ai_state_mutex, CachedModel::Denoise, |state| {
-        state.denoise_model = Some(denoise_model.clone())
+        state.denoise_model = Some(denoise_model.clone());
+        state.denoise_model_kind = Some(model);
     });
 
     Ok(denoise_model)
+}
+
+/// TESTING ONLY: the NAFNet model has no download host yet. Use it from the models folder, or copy
+/// it there from the folder adb can push to on Android (the app's shared media folder):
+/// adb push nafnet_sidd_width64_512.onnx /sdcard/Android/media/io.github.CyberTimon.RapidRAW/models/
+fn sideload_nafnet_model(models_dir: &Path) -> Result<PathBuf> {
+    const SIDELOAD_DIR: &str =
+        "/storage/emulated/0/Android/media/io.github.CyberTimon.RapidRAW/models";
+    let dest = models_dir.join(NAFNET_FILENAME);
+    if verify_sha256(&dest, NAFNET_SHA256)? {
+        return Ok(dest);
+    }
+    let source = Path::new(SIDELOAD_DIR).join(NAFNET_FILENAME);
+    if !cfg!(target_os = "android") || !source.exists() {
+        anyhow::bail!(
+            "The NAFNet denoise model is not installed. Copy {} to {} (or {}).",
+            NAFNET_FILENAME,
+            SIDELOAD_DIR,
+            models_dir.display()
+        );
+    }
+    log::info!(
+        "Copying the sideloaded NAFNet model from {}",
+        source.display()
+    );
+    fs::copy(&source, &dest)?;
+    if !verify_sha256(&dest, NAFNET_SHA256)? {
+        let _ = fs::remove_file(&dest);
+        anyhow::bail!(
+            "The sideloaded NAFNet model {} has the wrong checksum (expected sha256 {}).",
+            source.display(),
+            NAFNET_SHA256
+        );
+    }
+    Ok(dest)
 }
 
 pub async fn get_or_init_upscale_model(
@@ -1823,6 +1886,7 @@ pub struct Esam3Prompt {
 pub struct AiState {
     pub models: Option<Arc<AiModels>>,
     pub denoise_model: Option<Arc<Mutex<ModelSession>>>,
+    pub denoise_model_kind: Option<DenoiseModel>,
     pub upscale_model: Option<Arc<Mutex<ModelSession>>>,
     pub clip_models: Option<Arc<ClipModels>>,
     pub embeddings: Option<ImageEmbeddings>,
@@ -1986,21 +2050,26 @@ mod npu {
         }
     }
 
-    pub fn denoise_model_session(
+    /// A persistent session for a denoise model on the NPU, or on the CPU (with a visible warning)
+    /// if the NPU can't be used. The compiled graph is cached next to the model, named after it.
+    pub fn model_session(
         app_handle: &tauri::AppHandle,
         model_path: &Path,
+        patch: Option<ModelPatch>,
+        model: DenoiseModel,
     ) -> Result<ModelSession> {
         let generation = SESSION_GENERATION.load(Ordering::Relaxed);
         if gpu_acceleration_enabled(app_handle) && !failed() {
             let started = Instant::now();
             let result = match unavailable_reason() {
                 Some(reason) => Err(reason),
-                None => session(model_path).map_err(|e| e.to_string()),
+                None => session(model_path, patch).map_err(|e| e.to_string()),
             };
             match result {
                 Ok(session) => {
                     log::info!(
-                        "AI denoise runs on the NPU (QNN HTP, fp16); ready in {:.0?}",
+                        "AI denoise ({:?}) runs on the NPU (QNN HTP, fp16); ready in {:.0?}",
+                        model,
                         started.elapsed()
                     );
                     return Ok(ModelSession {
@@ -2008,7 +2077,7 @@ mod npu {
                         cpu_fallback: Some(CpuFallback {
                             model_path: model_path.to_path_buf(),
                             kind: SessionKind::Persistent,
-                            patch: Some(denoise_crop_as_slice),
+                            patch,
                             fixed_dims: Vec::new(),
                         }),
                         generation,
@@ -2020,22 +2089,19 @@ mod npu {
                 )),
             }
         } else {
-            log::info!("AI denoise runs on the CPU (AI GPU acceleration is off)");
+            log::info!(
+                "AI denoise ({:?}) runs on the CPU (AI GPU acceleration is off)",
+                model
+            );
         }
         Ok(ModelSession {
-            session: create_session(
-                model_path,
-                SessionKind::Persistent,
-                false,
-                Some(denoise_crop_as_slice),
-                &[],
-            )?,
+            session: create_session(model_path, SessionKind::Persistent, false, patch, &[])?,
             cpu_fallback: None,
             generation,
         })
     }
 
-    fn session(model_path: &Path) -> ort::Result<Session> {
+    fn session(model_path: &Path, patch: Option<ModelPatch>) -> ort::Result<Session> {
         let dir = native_dir().ok_or_else(|| ort::Error::new("native library folder unknown"))?;
         let stem = model_path.file_stem().unwrap_or_default().to_string_lossy();
         let context = model_path.with_file_name(format!("{}.{}", stem, CONTEXT_SUFFIX));
@@ -2048,10 +2114,12 @@ mod npu {
                 }
             }
         }
-        let model = denoise_crop_as_slice()?;
         let mut builder = builder(&dir, Some(&context))?;
+        let Some(patch) = patch else {
+            return builder.commit_from_file(model_path);
+        };
         let mut session = builder.edit_from_file(model_path)?;
-        session.apply_model(&model)?;
+        session.apply_model(&patch()?)?;
         session.into_session()
     }
 

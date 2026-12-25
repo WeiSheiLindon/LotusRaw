@@ -492,8 +492,8 @@ pub fn has_cached_entry(path: &str, adjustments: &serde_json::Value) -> bool {
 }
 
 pub fn is_generating(path: &str) -> bool {
-    [None, Some(DenoiseMethod::Nind), Some(DenoiseMethod::Bm3d)]
-        .into_iter()
+    std::iter::once(None)
+        .chain(DenoiseMethod::ALL.map(Some))
         .any(|input| {
             [false, true]
                 .into_iter()

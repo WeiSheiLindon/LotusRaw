@@ -13,6 +13,9 @@ struct TileParams {
     margin: usize,
     overlap: usize,
     output: &'static str,
+    /// The model expects sRGB-gamma input (trained on sRGB images): encode the linear tile before
+    /// inference and decode the output back to linear.
+    srgb: bool,
 }
 
 const DENOISE_TILE: TileParams = TileParams {
@@ -20,6 +23,18 @@ const DENOISE_TILE: TileParams = TileParams {
     margin: 40,
     overlap: 56,
     output: DENOISE_OUTPUT,
+    srgb: false,
+};
+
+/// NAFNet (SIDD, width 64): spatial size must be a multiple of 16, the ONNX model is fixed at 512.
+pub const NAFNET_TILE_SIZE: usize = 512;
+
+const NAFNET_TILE: TileParams = TileParams {
+    cs: NAFNET_TILE_SIZE,
+    margin: 40,
+    overlap: 56,
+    output: "output",
+    srgb: true,
 };
 
 pub const UPSCALE_TILE_SIZE: usize = 544;
@@ -29,6 +44,7 @@ const UPSCALE_TILE: TileParams = TileParams {
     margin: 16,
     overlap: 16,
     output: "output",
+    srgb: false,
 };
 
 const SHAKE_REDUCTION_TILE: TileParams = TileParams {
@@ -36,6 +52,7 @@ const SHAKE_REDUCTION_TILE: TileParams = TileParams {
     margin: 16,
     overlap: 32,
     output: "output",
+    srgb: false,
 };
 
 #[inline]
@@ -99,6 +116,35 @@ fn tile_blend_weights(params: TileParams) -> Vec<f32> {
         .collect()
 }
 
+/// sRGB transfer function, mirrored for negative values so that the noise around black in
+/// scene-linear input isn't clipped (clipping it would lift the shadows and tint them).
+fn srgb_encode(v: f32) -> f32 {
+    let a = v.abs().min(1.0);
+    let e = if a <= 0.003_130_8 {
+        12.92 * a
+    } else {
+        1.055 * a.powf(1.0 / 2.4) - 0.055
+    };
+    e.copysign(v)
+}
+
+fn srgb_decode(v: f32) -> f32 {
+    let a = v.abs().min(1.0);
+    let l = if a <= 0.040_45 {
+        a / 12.92
+    } else {
+        ((a + 0.055) / 1.055).powf(2.4)
+    };
+    l.copysign(v)
+}
+
+fn map_in_place(tile: &mut Array4<f32>, f: fn(f32) -> f32) {
+    match tile.as_slice_mut() {
+        Some(data) => data.par_iter_mut().for_each(|v| *v = f(*v)),
+        None => tile.mapv_inplace(f),
+    }
+}
+
 fn run_tiled(
     img: &Rgb32FImage,
     session: &Mutex<ModelSession>,
@@ -136,11 +182,14 @@ fn run_tiled(
                     if !on_progress(i as f32 / total as f32) {
                         return Err(anyhow::anyhow!("Generation was cancelled"));
                     }
-                    let crop = extract_tile_mirror(img, x0, y0, params.cs);
+                    let mut crop = extract_tile_mirror(img, x0, y0, params.cs);
+                    if params.srgb {
+                        map_in_place(&mut crop, srgb_encode);
+                    }
                     let t_input = Tensor::from_array(crop)?;
                     let run_options = RunOptions::new()?
                         .with_outputs(OutputSelector::no_default().with(params.output));
-                    session.lock().unwrap().run(|session| {
+                    let mut tile = session.lock().unwrap().run(|session| {
                         let outputs =
                             session.run_with_options(ort::inputs![&t_input], &run_options)?;
                         let output = outputs[0].try_extract_array::<f32>()?;
@@ -150,7 +199,11 @@ fn run_tiled(
                             .into_owned()
                             .into_dimensionality::<ndarray::Ix4>()
                             .map_err(|e| anyhow::anyhow!("Unexpected output shape: {}", e))
-                    })
+                    })?;
+                    if params.srgb {
+                        map_in_place(&mut tile, srgb_decode);
+                    }
+                    Ok(tile)
                 })();
                 let failed = tile.is_err();
                 if sender.send(tile).is_err() || failed {
@@ -223,9 +276,11 @@ fn run_tiled(
 pub fn run_ai_denoise(
     rgb_img: &Rgb32FImage,
     session: &Mutex<ModelSession>,
+    nafnet: bool,
     on_progress: &(dyn Fn(f32) -> bool + Sync),
 ) -> Result<DynamicImage> {
-    let out = run_tiled(rgb_img, session, DENOISE_TILE, 1, on_progress)?;
+    let params = if nafnet { NAFNET_TILE } else { DENOISE_TILE };
+    let out = run_tiled(rgb_img, session, params, 1, on_progress)?;
     Ok(DynamicImage::ImageRgb32F(out))
 }
 

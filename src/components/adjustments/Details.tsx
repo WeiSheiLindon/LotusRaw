@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
+import SegmentedControl from '../ui/SegmentedControl';
 import Slider, { SliderChangeEvent } from '../ui/Slider';
 import Text from '../ui/Text';
 import { TextVariants } from '../../types/typography';
@@ -192,7 +193,7 @@ function DetailsPanel({
               <SpatialEffect
                 enabled={!!adjustments.aiDenoiseEnabled}
                 label={
-                  denoiseMethod === DenoiseMethod.Ai
+                  denoiseMethod !== DenoiseMethod.Bm3d
                     ? t('adjustments.details.aiDenoise')
                     : t('adjustments.details.classicDenoise')
                 }
@@ -219,6 +220,24 @@ function DetailsPanel({
                   </div>
                 ) : (
                   <>
+                    {!isAiFree && denoiseMethod !== DenoiseMethod.Bm3d && (
+                      <SegmentedControl
+                        className="mb-2"
+                        variant="embedded"
+                        options={[
+                          { id: DenoiseMethod.Ai, label: t('adjustments.details.aiDenoiseStandard') },
+                          {
+                            id: DenoiseMethod.Nafnet,
+                            label: t('adjustments.details.aiDenoiseNafnet'),
+                            tooltip: t('adjustments.details.aiDenoiseNafnetTooltip'),
+                          },
+                        ]}
+                        value={denoiseMethod}
+                        onChange={(method: DenoiseMethod) =>
+                          setAdjustments((prev: Partial<Adjustments>) => ({ ...prev, aiDenoiseMethod: method }))
+                        }
+                      />
+                    )}
                     <Slider
                       resetKey="aiDenoiseAmount"
                       label={t('adjustments.effects.amount')}

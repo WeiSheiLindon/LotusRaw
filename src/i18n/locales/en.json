@@ -150,6 +150,9 @@
     "details": {
       "aiDenoise": "AI Denoise",
       "aiDenoiseDetail": "Detail",
+      "aiDenoiseNafnet": "NAFNet (sharper, slower)",
+      "aiDenoiseNafnetTooltip": "NAFNet denoise model: keeps more fine detail, takes about 2-3 times longer.",
+      "aiDenoiseStandard": "Standard",
       "aiUpscale": "RapidRes 2x",
       "aiUpscaleDetail": "Detail",
       "blueYellow": "Blue/Yellow",

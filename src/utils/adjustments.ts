@@ -75,6 +75,7 @@ export enum ColorGrading {
 export enum DenoiseMethod {
   Ai = 'ai',
   Bm3d = 'bm3d',
+  Nafnet = 'nafnet',
 }
 
 export const getAiDenoiseEnablePatch = (aiProvider?: string): Partial<Adjustments> => ({
