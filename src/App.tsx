@@ -123,7 +123,6 @@ import LibraryFileDrop, { photoAtPoint } from './components/panel/right/LibraryF
 import { dropNavigatorItem, dropPhotosOnNavigator, isNavigatorDrag } from './components/panel/right/navigatorDrag';
 import { isLibraryViewId, isPathsViewId } from './store/useNavigatorStore';
 import { setFolderOpener } from './store/useOrganizeStore';
-import { useStuckDragRecovery } from './hooks/useStuckDragRecovery';
 
 const DND_MEASURING = { droppable: { strategy: MeasuringStrategy.Always } };
 const LAYOUT_SENSOR_OPTIONS = { activationConstraint: { distance: 5 } };
@@ -974,7 +973,8 @@ function App() {
     activeView === 'editor' && appSettings?.useWgpuRenderer !== false && !!selectedImage && wgpuPhase === 'live';
   const useMacWindowShell = osPlatform === 'macos' && !appSettings?.decorations && !isWindowFullScreen && !isFullScreen;
 
-  const layoutSensors = useSensors(useSensor(PointerSensor, LAYOUT_SENSOR_OPTIONS));
+  const pointerSensor = useSensor(PointerSensor, LAYOUT_SENSOR_OPTIONS);
+  const layoutSensors = useSensors(isAndroid ? null : pointerSensor);
   const isDndDragging = useRef(false);
   useEffect(() => {
     const keepDragEscape = (event: KeyboardEvent) => {
@@ -1024,7 +1024,6 @@ function App() {
     setActiveImageDragItem(null);
     setActiveChipDrag(null);
   };
-  useStuckDragRecovery(isDndDragging, resetDragState);
 
   const handleDragEnd = (e: any) => {
     resetDragState();
