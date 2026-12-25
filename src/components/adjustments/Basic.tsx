@@ -7,6 +7,7 @@ import { useState, useMemo, memo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { areSectionPropsEqual } from '../../utils/adjustments';
 import { resetOnTap } from '../../utils/touch';
+import { useResetOption } from '../../hooks/useResetOption';
 import { HeaderToggleButton } from './Color';
 
 interface BasicAdjustmentsProps {
@@ -54,13 +55,19 @@ const ToneMapperSwitch = ({
     [t],
   );
 
+  const addResetOption = useResetOption();
   const handleReset = () => {
     onMapperChange('basic');
     onExposureChange(0);
   };
 
   return (
-    <div className="group mb-3">
+    <div
+      className="group mb-3"
+      onContextMenu={(event) =>
+        addResetOption(event, [{ name: t('adjustments.basic.toneMapper'), reset: handleReset }])
+      }
+    >
       <div className="flex h-5 justify-between items-center mb-2">
         <div
           className="grid cursor-pointer"

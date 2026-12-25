@@ -20,6 +20,7 @@ import {
   areSectionPropsEqual,
 } from '../../utils/adjustments';
 import { resetOnTap } from '../../utils/touch';
+import { useResetOption } from '../../hooks/useResetOption';
 import Dropdown from '../ui/Dropdown';
 import SegmentedControl from '../ui/SegmentedControl';
 import LUTControl from './LUTControl';
@@ -77,12 +78,24 @@ const BokehShapeSwitch = ({ selectedShape, onShapeChange }: BokehShapeSwitchProp
     [t],
   );
 
+  const addResetOption = useResetOption();
   const handleReset = () => {
     onShapeChange('circle');
   };
 
   return (
-    <div className="flex flex-col gap-2 mt-3">
+    <div
+      className="flex flex-col gap-2 mt-3"
+      onContextMenu={(event) =>
+        addResetOption(event, [
+          {
+            name: t('adjustments.effects.bokehShape'),
+            isDefault: selectedShape === 'circle',
+            reset: handleReset,
+          },
+        ])
+      }
+    >
       <div
         className="grid w-fit cursor-pointer"
         {...resetOnTap(handleReset)}

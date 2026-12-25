@@ -7,6 +7,7 @@ import { SpeedEditTarget } from '../../types/editor';
 import { FINE_ADJUSTMENT_MULTIPLIER, hasFineAdjustmentModifier } from '../../utils/fineAdjustment';
 import { detentHaptic } from '../../utils/haptics';
 import { resetOnTap } from '../../utils/touch';
+import { useResetOption } from '../../hooks/useResetOption';
 import { useSliderResetResolver } from '../../context/SliderResetContext';
 import { useLiveValues, useSliderKeyframe } from '../../context/SliderKeyframeContext';
 
@@ -41,6 +42,7 @@ interface SliderProps {
   liveScale?: number;
   markers?: Array<SliderMarker>;
   max: number;
+  menuLabel?: string;
   min: number;
   minLabel?: string;
   onChange(event: SliderChangeEvent): void;
@@ -84,6 +86,7 @@ const Slider = ({
   liveScale = 1,
   markers,
   max,
+  menuLabel,
   min,
   minLabel,
   onChange,
@@ -106,6 +109,7 @@ const Slider = ({
     [keyframes, resetKey],
   );
   const { t } = useTranslation();
+  const addResetOption = useResetOption();
   const [displayValue, setDisplayValue] = useState<number>(storedValue);
   const [isDragging, setIsDragging] = useState(false);
   const animationFrameRef = useRef<number | undefined>(undefined);
@@ -485,6 +489,24 @@ const Slider = ({
     onPointerUp?.();
   };
 
+  const handleContextMenu = (e: React.MouseEvent) => {
+    // A text field keeps the system menu with copy and paste.
+    if (disabled || isEditing) return;
+    if (isDragging) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    pendingTouchRef.current = null;
+    addResetOption(e, [
+      {
+        name: menuLabel ?? (typeof label === 'string' ? label : undefined),
+        isDefault: !isLive && numericValue === resetValue,
+        reset: handleReset,
+      },
+    ]);
+  };
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (disabled || suppressTouchChangeRef.current) {
       return;
@@ -500,7 +522,7 @@ const Slider = ({
   };
 
   const handleMouseDown = (e: React.MouseEvent<HTMLInputElement>) => {
-    if (disabled) return;
+    if (disabled || e.button !== 0) return;
 
     if (Date.now() - lastUpTime.current < DOUBLE_CLICK_THRESHOLD_MS) {
       e.preventDefault();
@@ -707,6 +729,7 @@ const Slider = ({
       ref={containerRef}
       data-speed-edit-id={speedEditId}
       onPointerDownCapture={disabled ? undefined : claimSpeedEdit}
+      onContextMenu={handleContextMenu}
     >
       <div className="flex justify-between items-center gap-2 mb-0.5">
         <div

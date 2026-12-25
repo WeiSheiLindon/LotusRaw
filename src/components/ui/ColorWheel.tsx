@@ -5,6 +5,7 @@ import { ColorResult, HsvaColor, hsvaToHex } from '@uiw/color-convert';
 import { Sun } from 'lucide-react';
 import { HueSatLum } from '../../utils/adjustments';
 import { resetOnTap } from '../../utils/touch';
+import { useResetOption } from '../../hooks/useResetOption';
 import { motion, AnimatePresence } from 'framer-motion';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
@@ -42,6 +43,8 @@ const ColorWheel = ({
   const [isLabelHovered, setIsLabelHovered] = useState(false);
   const modifierState = useRef({ ctrl: false, shift: false });
   const ctrlClickMenuGuard = useCtrlClickMenuGuard();
+  const addResetOption = useResetOption();
+  const pressRef = useRef<{ value: HueSatLum; isHeld: boolean } | null>(null);
 
   const isDragging = isWheelDragging || isSliderDragging;
   const [liveHue, liveSaturation, liveLuminance] = useLiveValues(
@@ -106,10 +109,12 @@ const ColorWheel = ({
     if (isWheelDragging) {
       window.addEventListener('mouseup', handleInteractionEnd);
       window.addEventListener('touchend', handleInteractionEnd);
+      window.addEventListener('touchcancel', handleInteractionEnd);
     }
     return () => {
       window.removeEventListener('mouseup', handleInteractionEnd);
       window.removeEventListener('touchend', handleInteractionEnd);
+      window.removeEventListener('touchcancel', handleInteractionEnd);
     };
   }, [isWheelDragging, isSliderDragging, onDragStateChange]);
 
@@ -118,6 +123,7 @@ const ColorWheel = ({
   }, [isDragging, onDragStateChange]);
 
   const handleWheelChange = (color: ColorResult) => {
+    if (pressRef.current?.isHeld) return;
     const { ctrl, shift } = modifierState.current;
     const newValues = { ...effectiveValue };
 
@@ -161,7 +167,35 @@ const ColorWheel = ({
     onChange(defaultValue);
   };
 
+  const handleContextMenu = (e: React.MouseEvent) => {
+    // Pressing the wheel already moved the color, so holding it puts the color back first.
+    const press = isWheelDragging ? pressRef.current : null;
+    const current = press?.value ?? effectiveValue;
+    if (press) {
+      press.isHeld = true;
+      onChange(press.value);
+    }
+    const channels = [
+      { key: 'hue', name: t('ui.colorWheel.hue') },
+      { key: 'saturation', name: t('ui.colorWheel.saturation') },
+      { key: 'luminance', name: t('ui.colorWheel.luminance') },
+    ] as const;
+    addResetOption(e, [
+      ...channels.map(({ key, name }) => ({
+        name: `${label} ${name}`,
+        isDefault: current[key] === defaultValue[key],
+        reset: () => onChange({ ...current, [key]: defaultValue[key] }),
+      })),
+      {
+        name: label,
+        isDefault: channels.every(({ key }) => current[key] === defaultValue[key]),
+        reset: handleReset,
+      },
+    ]);
+  };
+
   const handleDragStart = () => {
+    pressRef.current = { value: effectiveValue, isHeld: false };
     onDragStateChange?.(true);
     setIsWheelDragging(true);
   };
@@ -179,7 +213,7 @@ const ColorWheel = ({
   } as React.CSSProperties;
 
   return (
-    <div className="relative flex flex-col items-center gap-1" ref={containerRef}>
+    <div className="relative flex flex-col items-center gap-1" ref={containerRef} onContextMenu={handleContextMenu}>
       <div
         className="relative cursor-pointer h-5 w-full mb-1 overflow-hidden"
         {...resetOnTap(handleReset)}
@@ -278,6 +312,7 @@ const ColorWheel = ({
               <Slider
                 defaultValue={defaultValue.hue}
                 label={t('ui.colorWheel.hue')}
+                menuLabel={`${label} ${t('ui.colorWheel.hue')}`}
                 max={360}
                 min={0}
                 onChange={handleHueChange}
@@ -294,6 +329,7 @@ const ColorWheel = ({
                 fillOrigin="min"
                 defaultValue={defaultValue.saturation}
                 label={t('ui.colorWheel.saturation')}
+                menuLabel={`${label} ${t('ui.colorWheel.saturation')}`}
                 max={100}
                 min={0}
                 onChange={handleSaturationChange}
@@ -312,6 +348,7 @@ const ColorWheel = ({
         <Slider
           defaultValue={defaultValue.luminance}
           label={isExpanded ? t('ui.colorWheel.luminance') : <Sun size={16} className="text-text-secondary" />}
+          menuLabel={`${label} ${t('ui.colorWheel.luminance')}`}
           max={100}
           min={-100}
           onChange={handleLumChange}

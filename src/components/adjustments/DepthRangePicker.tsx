@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import Text from '../ui/Text';
 import { TextVariants } from '../../types/typography';
 import { resetOnTap } from '../../utils/touch';
+import { useResetOption } from '../../hooks/useResetOption';
 
 export function DepthRangePicker({
   minDepth,
@@ -190,10 +191,16 @@ export function DepthRangePicker({
     });
   };
 
+  const addResetOption = useResetOption();
   const isDragging = activeHandle !== null;
 
   return (
-    <div className="space-y-2">
+    <div
+      className="space-y-2"
+      onContextMenu={(event) => {
+        if (!isDragging) addResetOption(event, [{ name: t('editor.masks.depthRange.title'), reset: handleReset }]);
+      }}
+    >
       <div
         className="grid w-fit cursor-pointer"
         {...resetOnTap(handleReset)}

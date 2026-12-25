@@ -1,4 +1,4 @@
-import { useState, useMemo, memo, CSSProperties, ReactNode } from 'react';
+import { useState, useMemo, memo, CSSProperties, MouseEvent, ReactNode } from 'react';
 import { Pipette, Sliders } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import clsx from 'clsx';
@@ -45,6 +45,8 @@ import { TextColors, TextWeights } from '../../types/typography';
 import type { ShortcutProps } from '../../hooks/useShortcuts';
 import { useUIStore } from '../../store/useUIStore';
 import { HSL_MIXER_BANDS, HslMixerBand, HslMixerProperty } from '../../utils/hslMixer';
+import { useResetOption } from '../../hooks/useResetOption';
+import { useSliderResetResolver } from '../../context/SliderResetContext';
 
 interface ColorProps {
   color: string;
@@ -117,9 +119,18 @@ interface ColorSwatchProps {
   ariaLabel: string;
   tooltip?: string;
   onClick: (name: string) => void;
+  onContextMenu?: (event: MouseEvent) => void;
 }
 
-export const ColorSwatch = ({ color, name, isActive, ariaLabel, tooltip, onClick }: ColorSwatchProps) => {
+export const ColorSwatch = ({
+  color,
+  name,
+  isActive,
+  ariaLabel,
+  tooltip,
+  onClick,
+  onContextMenu,
+}: ColorSwatchProps) => {
   const [isPressed, setIsPressed] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
 
@@ -157,6 +168,7 @@ export const ColorSwatch = ({ color, name, isActive, ariaLabel, tooltip, onClick
       data-tooltip={tooltip}
       className="relative w-6 h-6 focus:outline-hidden group"
       onClick={handleClick}
+      onContextMenu={onContextMenu}
       onMouseDown={handleMouseDown}
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseLeave}
@@ -401,6 +413,7 @@ const ColorCalibrationPanel = ({ adjustments, setAdjustments, onDragStateChange 
   };
 
   const trackSuffix = `${activePrimary}s`;
+  const primaryLabel = PRIMARY_COLORS.find(({ name }) => name === activePrimary)?.label ?? '';
 
   return (
     <div>
@@ -439,6 +452,7 @@ const ColorCalibrationPanel = ({ adjustments, setAdjustments, onDragStateChange 
         </div>
         <Slider
           label={t('adjustments.color.calibration.hue')}
+          menuLabel={`${primaryLabel} ${t('adjustments.color.calibration.hue')}`}
           min={-100}
           max={100}
           step={1}
@@ -451,6 +465,7 @@ const ColorCalibrationPanel = ({ adjustments, setAdjustments, onDragStateChange 
         />
         <Slider
           label={t('adjustments.color.calibration.saturation')}
+          menuLabel={`${primaryLabel} ${t('adjustments.color.calibration.saturation')}`}
           min={-100}
           max={100}
           step={1}
@@ -747,6 +762,8 @@ function ColorPanel({
   const { t } = useTranslation();
   const handleSettingsChange = useSettingsStore((state) => state.handleSettingsChange);
   const [activeColor, setActiveColor] = useState('reds');
+  const addResetOption = useResetOption();
+  const resolveReset = useSliderResetResolver();
   const hiddenTools = getHiddenAdjustmentTools(appSettings?.adjustmentLayout);
   const toolOrder = getAdjustmentToolOrder('color', appSettings?.adjustmentLayout?.toolOrder);
 
@@ -894,11 +911,34 @@ function ColorPanel({
     }));
   };
 
+  const mixerName = (color: string, property: HslMixerProperty) =>
+    `${HSL_COLORS.find(({ name }) => name === color)?.label} ${mixerTabs.find(({ id }) => id === property)?.label}`;
+
+  const handleMixerSwatchContextMenu = (event: MouseEvent, color: string, label: string) => {
+    const channels = mixerTabs.map(({ id }) => {
+      const value = resolveReset?.(`hsl.${color}.${id}`) ?? 0;
+      return {
+        name: mixerName(color, id),
+        isDefault: hsl[color][id] === value,
+        reset: () => handleHslChange(color, id, value),
+      };
+    });
+    addResetOption(event, [
+      ...channels,
+      {
+        name: label,
+        isDefault: channels.every(({ isDefault }) => isDefault),
+        reset: () => channels.forEach(({ reset }) => reset()),
+      },
+    ]);
+  };
+
   const renderMixerSlider = (color: string, property: HslMixerProperty, label: string) => (
     <Slider
       animateValueChanges={!isMixerPickerDragging}
       key={`${color}-${property}`}
       label={label}
+      menuLabel={mixerName(color, property)}
       max={100}
       min={-100}
       onChange={(e: SliderChangeEvent) => handleHslChange(color, property, e.target.value)}
@@ -1142,6 +1182,7 @@ function ColorPanel({
                             key={name}
                             name={name}
                             onClick={setActiveColor}
+                            onContextMenu={(event) => handleMixerSwatchContextMenu(event, name, label)}
                             ariaLabel={t('adjustments.color.ariaSelectColor', { name: label })}
                           />
                         ))}

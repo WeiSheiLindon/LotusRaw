@@ -1,4 +1,14 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, FC } from 'react';
+import {
+  type MouseEvent as ReactMouseEvent,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  FC,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronRight } from 'lucide-react';
@@ -374,8 +384,13 @@ export function ContextMenuProvider({ children }: ContextMenuProviderProps) {
   const [menuId, setMenuId] = useState<number>(0);
   const menuRef = useRef<any>(null);
   const submenuTimeoutRef = useRef<any>(null);
+  const controlOptionsRef = useRef<Array<Option> | null>(null);
 
-  const showContextMenu = useCallback((x: number, y: number, options: Array<Option>) => {
+  const showContextMenu = useCallback((x: number, y: number, menuOptions: Array<Option>) => {
+    const controlOptions = controlOptionsRef.current;
+    controlOptionsRef.current = null;
+    const separator = menuOptions.length > 0 ? [{ type: OPTION_SEPARATOR }] : [];
+    const options = controlOptions ? [...controlOptions, ...separator, ...menuOptions] : menuOptions;
     const menuWidth = 320;
     const menuHeight =
       options.reduce((acc: number, opt: Option) => acc + (opt.type === OPTION_SEPARATOR ? 9 : 32), 0) + 12;
@@ -386,6 +401,21 @@ export function ContextMenuProvider({ children }: ContextMenuProviderProps) {
     setMenuId((id) => id + 1);
     setActiveSubmenu(null);
   }, []);
+
+  // The event bubbles on to the surrounding menu, which shows these options above its own. The innermost
+  // control wins, and without a surrounding menu the options are shown by themselves.
+  const addControlOptions = useCallback(
+    (event: ReactMouseEvent, options: Array<Option>) => {
+      event.preventDefault();
+      if (controlOptionsRef.current) return;
+      controlOptionsRef.current = options;
+      const { clientX, clientY } = event;
+      queueMicrotask(() => {
+        if (controlOptionsRef.current === options) showContextMenu(clientX, clientY, []);
+      });
+    },
+    [showContextMenu],
+  );
 
   const showMenuAt = useCallback((rect: DOMRect, options: Array<Option>, placement: MenuPlacement = 'below-start') => {
     setMenuState({ isVisible: true, x: 0, y: 0, options, anchor: { rect, placement } });
@@ -466,6 +496,7 @@ export function ContextMenuProvider({ children }: ContextMenuProviderProps) {
 
   const value: any = {
     activeSubmenu,
+    addControlOptions,
     cancelCloseSubmenu,
     closeSubmenu,
     hideContextMenu,
