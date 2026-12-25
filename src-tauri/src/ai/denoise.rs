@@ -95,6 +95,12 @@ pub fn blend_strength(adjustments: &serde_json::Value) -> (f32, f32) {
     (amount, detail)
 }
 
+/// Keeps the color of near-black pixels from being amplified when grain brightens them.
+const GRAIN_PEDESTAL: f32 = 1e-4;
+
+/// Luminance noise that is kept scales the denoised pixel, so it keeps the denoised color. Adding it
+/// equally to all channels would shift the color of dark pixels, which looks like color noise. The
+/// part of the original that isn't denoised (`amount` below 1) is added back unchanged.
 pub fn blend_into(out: &mut [f32], denoised: &[f16], (amount, detail): (f32, f32)) {
     let luma_keep = 1.0 - amount * (1.0 - detail);
     let chroma_keep = 1.0 - amount;
@@ -113,8 +119,12 @@ pub fn blend_into(out: &mut [f32], denoised: &[f16], (amount, detail): (f32, f32
             {
                 let r = [px[0] - dn[0], px[1] - dn[1], px[2] - dn[2]];
                 let r_luma = luma_r * r[0] + luma_g * r[1] + luma_b * r[2];
+                let dn_luma = luma_r * dn[0] + luma_g * dn[1] + luma_b * dn[2];
+                let grain = luma_keep * r_luma;
+                let scale = amount / (dn_luma.max(0.0) + GRAIN_PEDESTAL);
                 for c in 0..3 {
-                    px[c] = dn[c] + chroma_keep * (r[c] - r_luma) + luma_keep * r_luma;
+                    let tint = chroma_keep + scale * (dn[c].max(0.0) + GRAIN_PEDESTAL);
+                    px[c] = dn[c] + chroma_keep * (r[c] - r_luma) + grain * tint;
                 }
             }
         });
