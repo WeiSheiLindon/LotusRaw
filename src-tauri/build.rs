@@ -131,7 +131,7 @@ fn runtime_libraries(
             "libonnxruntime.dylib",
             "d306d2bc768540766c7ed8a1e0ff05d2870c77a934ebeee4a7bafa1b732ef299",
         )],
-        // Android takes ONNX Runtime from the QNN build instead, see ensure_android_qnn.
+        // Android takes ONNX Runtime from the QNN build instead, see ensure_android_libraries.
         ("android", "aarch64") => Vec::new(),
         _ => panic!("Unsupported target: {}-{}", target_os, target_arch),
     }
@@ -208,14 +208,17 @@ fn ensure_runtime_library(
     dest_path
 }
 
-type AarLibs = &'static [(&'static str, &'static str)];
+type ArchiveLibs = &'static [(&'static str, &'static str)];
 
-// ONNX Runtime with the QNN execution provider, and the QNN runtime version that release pins.
-// Only the Hexagon v79 (Snapdragon 8 Elite) HTP libraries are shipped; other chips use the CPU.
-const ANDROID_QNN_AARS: &[(&str, &str, AarLibs)] = &[
+// The native libraries AI needs: archive, checksum, the folder inside it and the files to take.
+// - ONNX Runtime with the QNN execution provider, and the QNN runtime version that release pins.
+//   Only the Hexagon v79 (Snapdragon 8 Elite) HTP libraries are shipped.
+// - MNN with its OpenCL backend, for AI denoise on the GPU of other Qualcomm chips.
+const ANDROID_ARCHIVES: &[(&str, &str, &str, ArchiveLibs)] = &[
     (
         "https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android-qnn/1.24.3/onnxruntime-android-qnn-1.24.3.aar",
         "54008718839a66465534b06eb102de58b7278f8c0704c0b14c1b9b1ce3778598",
+        "jni/arm64-v8a",
         &[(
             "libonnxruntime.so",
             "1f00d74df1824e5d3784d8d6e2bd0f11877c83482ad889cf64f808970f5dc913",
@@ -224,6 +227,7 @@ const ANDROID_QNN_AARS: &[(&str, &str, AarLibs)] = &[
     (
         "https://repo1.maven.org/maven2/com/qualcomm/qti/qnn-runtime/2.42.0/qnn-runtime-2.42.0.aar",
         "ecb69bd6a7b1be4717ef10805199fb49ec6b60ca3f481d3068ed9605fba91d5b",
+        "jni/arm64-v8a",
         &[
             (
                 "libQnnHtp.so",
@@ -247,45 +251,108 @@ const ANDROID_QNN_AARS: &[(&str, &str, AarLibs)] = &[
             ),
         ],
     ),
+    (
+        "https://github.com/alibaba/MNN/releases/download/3.6.2/mnn_3.6.2_android_armv7_armv8_cpu_opencl_vulkan.zip",
+        "0b4cc255964de1e3ac8dce75dce316699a0a28b914ecacb7bea8465666858ece",
+        "mnn_3.6.2_android_armv7_armv8_cpu_opencl_vulkan/arm64-v8a",
+        &[
+            (
+                "libMNN.so",
+                "f915474f37c6e04046eae2206ac9de0c1c336f648564f983a640e21021e1bb00",
+            ),
+            (
+                "libMNN_CL.so",
+                "a6bb93f570dfe23407d63a5e12e22b56936dd1be1e7bee2e62c6746ae2d5b244",
+            ),
+            (
+                "libc++_shared.so",
+                "f9992c4ba6b7c5a716e3a202fceb1ce029d6a2b0605838ac6b3219f489dd7970",
+            ),
+        ],
+    ),
 ];
 
-fn ensure_android_qnn(dest_dir: &Path) -> Vec<PathBuf> {
+/// Builds the C interface to MNN as its own library, so MNN is only loaded when it is used.
+fn build_mnn_shim(manifest_dir: &Path, libs_dir: &Path) -> PathBuf {
+    let native = manifest_dir.join("native").join("mnn");
+    println!("cargo:rerun-if-changed={}", native.display());
+    let out = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR not set")).join("libmnn_shim.so");
+    let status = cc::Build::new()
+        .cpp(true)
+        .std("c++17")
+        .get_compiler()
+        .to_command()
+        .args(["-shared", "-fvisibility=hidden", "-s"])
+        .args(["-Wl,-z,max-page-size=16384", "-Wl,-soname,libmnn_shim.so"])
+        .arg("-I")
+        .arg(native.join("include"))
+        .arg(native.join("shim.cpp"))
+        .arg(libs_dir.join("libMNN.so"))
+        .arg("-o")
+        .arg(&out)
+        .status()
+        .expect("failed to run the NDK C++ compiler");
+    assert!(status.success(), "could not build the MNN shim");
+    out
+}
+
+const RAWNIND_MNN: &str = "rawnind_linear_fp16.mnn";
+const RAWNIND_MNN_SHA256: &str = "f5b8a7329f7f9b08b7d92f14797e4755082f7cabc58624712293c74cd1947245";
+
+/// The RawNIND model has no download host yet, so it is built into the app only if a copy of it is in
+/// RAPIDRAW_RUNTIME_DIR.
+fn embed_rawnind_mnn() {
+    println!("cargo:rustc-check-cfg=cfg(rawnind_mnn)");
+    let Some(source) = env::var_os("RAPIDRAW_RUNTIME_DIR")
+        .map(|dir| PathBuf::from(dir).join(RAWNIND_MNN))
+        .filter(|path| path.exists())
+    else {
+        return;
+    };
+    let dest = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR not set")).join(RAWNIND_MNN);
+    if let Err(e) = copy_and_verify(&source, &dest, RAWNIND_MNN_SHA256) {
+        panic!("Failed to embed {}: {}", RAWNIND_MNN, e);
+    }
+    println!("cargo:rustc-cfg=rawnind_mnn");
+}
+
+fn ensure_android_libraries(dest_dir: &Path) -> Vec<PathBuf> {
     let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR not set"));
     let mut paths = Vec::new();
-    for &(url, aar_hash, libs) in ANDROID_QNN_AARS {
+    for &(url, archive_hash, folder, libs) in ANDROID_ARCHIVES {
         let valid =
             |name: &str, hash: &str| verify_sha256(&dest_dir.join(name), hash).unwrap_or(false);
         if !libs.iter().all(|&(name, hash)| valid(name, hash)) {
-            let aar_name = url.rsplit('/').next().unwrap();
-            let aar_dir = out_dir.join("aar");
-            fs::create_dir_all(&aar_dir).unwrap();
-            let aar = aar_dir.join(aar_name);
-            if !verify_sha256(&aar, aar_hash).unwrap_or(false) {
+            let archive_name = url.rsplit('/').next().unwrap();
+            let archive_dir = out_dir.join("archives");
+            fs::create_dir_all(&archive_dir).unwrap();
+            let archive = archive_dir.join(archive_name);
+            if !verify_sha256(&archive, archive_hash).unwrap_or(false) {
                 let local = env::var_os("RAPIDRAW_RUNTIME_DIR")
-                    .map(|dir| PathBuf::from(dir).join(aar_name))
+                    .map(|dir| PathBuf::from(dir).join(archive_name))
                     .filter(|path| path.exists());
                 let result = match local {
-                    Some(local) => copy_and_verify(&local, &aar, aar_hash),
+                    Some(local) => copy_and_verify(&local, &archive, archive_hash),
                     None => {
-                        println!("cargo:warning=Downloading {}...", aar_name);
-                        download_and_verify(url, &aar, aar_hash)
+                        println!("cargo:warning=Downloading {}...", archive_name);
+                        download_and_verify(url, &archive, archive_hash)
                     }
                 };
                 if let Err(e) = result {
-                    panic!("Failed to download and verify {}: {}", aar_name, e);
+                    panic!("Failed to download and verify {}: {}", archive_name, e);
                 }
             }
-            let extract_dir = out_dir.join("aar-extract");
+            let extract_dir = out_dir.join("archive-extract");
             let _ = fs::remove_dir_all(&extract_dir);
             fs::create_dir_all(&extract_dir).unwrap();
             let entries: Vec<String> = libs
                 .iter()
-                .map(|(name, _)| format!("jni/arm64-v8a/{}", name))
+                .map(|(name, _)| format!("{}/{}", folder, name))
                 .collect();
             // bsdtar reads zip archives; GNU tar does not, so fall back to unzip.
             let unpacked = std::process::Command::new("tar")
                 .arg("-xf")
-                .arg(&aar)
+                .arg(&archive)
                 .arg("-C")
                 .arg(&extract_dir)
                 .args(&entries)
@@ -293,7 +360,7 @@ fn ensure_android_qnn(dest_dir: &Path) -> Vec<PathBuf> {
                 .is_ok_and(|s| s.success())
                 || std::process::Command::new("unzip")
                     .args(["-o", "-q"])
-                    .arg(&aar)
+                    .arg(&archive)
                     .args(&entries)
                     .arg("-d")
                     .arg(&extract_dir)
@@ -302,12 +369,12 @@ fn ensure_android_qnn(dest_dir: &Path) -> Vec<PathBuf> {
             assert!(
                 unpacked,
                 "Could not unpack {} (needs bsdtar or unzip)",
-                aar_name
+                archive_name
             );
             for &(name, hash) in libs {
-                let source = extract_dir.join("jni/arm64-v8a").join(name);
+                let source = extract_dir.join(folder).join(name);
                 if let Err(e) = copy_and_verify(&source, &dest_dir.join(name), hash) {
-                    panic!("Failed to unpack {} from {}: {}", name, aar_name, e);
+                    panic!("Failed to unpack {} from {}: {}", name, archive_name, e);
                 }
             }
             let _ = fs::remove_dir_all(&extract_dir);
@@ -466,8 +533,11 @@ fn main() {
         })
         .collect();
     if target_os == "android" {
-        lib_paths.extend(ensure_android_qnn(&dest_dir));
+        lib_paths.extend(ensure_android_libraries(&dest_dir));
+        lib_paths.push(build_mnn_shim(&manifest_dir, &dest_dir));
     }
+
+    embed_rawnind_mnn();
 
     ensure_ffmpeg(&target_os, &target_arch, &dest_dir);
 

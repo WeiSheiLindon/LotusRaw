@@ -1,5 +1,6 @@
 use crate::adjustments::capture_sharpening;
 use crate::ai::base_cache::{BaseCache, CachedBase, HALF_CHUNK, entry_key, source_string};
+use crate::ai::models::{DenoiseDevice, DenoiseModel, DenoiseSession, denoise_device};
 use crate::ai::shake_reduction;
 use crate::app::state::{AppState, LoadedImage};
 use crate::decode::formats::is_raw_file;
@@ -13,7 +14,7 @@ use image::{DynamicImage, GenericImageView, Rgb32FImage, imageops};
 use rayon::prelude::*;
 use std::borrow::Cow;
 use std::path::Path;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use tauri::Manager;
 
 const MODEL_TAG: &str = "nind-v7";
@@ -21,6 +22,7 @@ const MODEL_TAG: &str = "nind-v7";
 const NPU_MODEL_TAG: &str = "nind-v7-qnn";
 const RAWNIND_TAG: &str = "rawnind-linear-v3";
 const RAWNIND_NPU_TAG: &str = "rawnind-linear-v3-qnn";
+const RAWNIND_GPU_TAG: &str = "rawnind-linear-v3-mnn-cl";
 const BM3D_TAG: &str = "bm3d-v4";
 const BM3D_INTENSITY: f32 = 0.15;
 
@@ -65,16 +67,21 @@ impl DenoiseMethod {
 
     pub fn tag(self) -> &'static str {
         match self {
-            Self::Nind if crate::ai::models::denoise_uses_npu() => NPU_MODEL_TAG,
-            Self::Nind => MODEL_TAG,
-            Self::RawNind if crate::ai::models::denoise_uses_npu() => RAWNIND_NPU_TAG,
-            Self::RawNind => RAWNIND_TAG,
+            Self::Nind => match denoise_device(DenoiseModel::Nind) {
+                DenoiseDevice::Npu => NPU_MODEL_TAG,
+                _ => MODEL_TAG,
+            },
+            Self::RawNind => match denoise_device(DenoiseModel::RawNind) {
+                DenoiseDevice::Npu => RAWNIND_NPU_TAG,
+                DenoiseDevice::Gpu => RAWNIND_GPU_TAG,
+                DenoiseDevice::Cpu => RAWNIND_TAG,
+            },
             Self::Bm3d => BM3D_TAG,
         }
     }
 }
 
-type Session = Arc<Mutex<crate::ai::models::ModelSession>>;
+type Session = Arc<DenoiseSession>;
 
 pub fn cache_epoch() -> u64 {
     CACHE.epoch()
@@ -471,36 +478,42 @@ pub(crate) fn add_low_frequencies(
 }
 
 fn run_denoiser(
-    base: &DynamicImage,
+    base: Cow<DynamicImage>,
     session: Option<&Session>,
     method: DenoiseMethod,
     on_progress: &(dyn Fn(f32) -> bool + Sync),
 ) -> Result<Rgb32FImage, String> {
-    let source = base.to_rgb32f();
+    let source = match &*base {
+        DynamicImage::ImageRgb32F(image) => Cow::Borrowed(image),
+        other => Cow::Owned(other.to_rgb32f()),
+    };
+    let (w, h) = (source.width() as usize, source.height() as usize);
+    let means = block_means(&source, w, h);
     let rawnind = method == DenoiseMethod::RawNind;
     let mut output = match session {
-        Some(session) => {
-            let mut output =
-                crate::ai::tiling::run_ai_denoise(&source, session, rawnind, on_progress)
-                    .map_err(|e| e.to_string())?
-                    .into_rgb32f();
-            remove_tile_grid(&mut output, if rawnind { f32::INFINITY } else { 1.0 });
-            output
-        }
+        Some(session) => crate::ai::tiling::run_ai_denoise(&source, session, rawnind, on_progress)
+            .map_err(|e| e.to_string())?,
         None => crate::ai::bm3d::denoise(&source, BM3D_INTENSITY, on_progress)
             .ok_or("Denoise was cancelled")?,
     };
 
     // RawNIND denoises highlights above 1.0 itself. Adding the noisy excess to its output would brighten
-    // them, and `restore_low_frequencies` would then take that color out of the dark areas around them.
-    if !rawnind {
+    // them, and `restore_means` would then take that color out of the dark areas around them.
+    if rawnind {
+        drop(source);
+        drop(base);
+        remove_tile_grid(&mut output, f32::INFINITY);
+    } else {
+        if session.is_some() {
+            remove_tile_grid(&mut output, 1.0);
+        }
         output
             .par_iter_mut()
             .zip(source.as_raw().par_iter())
             .for_each(|(dn, &src)| *dn += (src - 1.0).max(0.0));
     }
 
-    restore_low_frequencies(&mut output, &source);
+    restore_means(&mut output, w, h, means, |_| 1.0);
     Ok(output)
 }
 
@@ -538,14 +551,13 @@ fn denoise(
 ) -> Result<Rgb32FImage, String> {
     if method != DenoiseMethod::RawNind || steady || !is_raw_file(&source_string(path)) {
         let input = capture_sharpening::ai_input(base, path, steady)?;
-        return run_denoiser(&input, session, method, on_progress);
+        return run_denoiser(input, session, method, on_progress);
     }
     if !on_progress(0.0) {
         return Err("Denoise was cancelled".to_string());
     }
     let raw = unprocessed_raw(app_handle, path, base)?;
-    let denoised = run_denoiser(&raw, session, method, on_progress)?;
-    drop(raw);
+    let denoised = run_denoiser(Cow::Owned(raw), session, method, on_progress)?;
     // Sharpen after denoising, so noise isn't sharpened into the model's input.
     let denoised = Cow::Owned(DynamicImage::ImageRgb32F(denoised));
     Ok(capture_sharpening::apply(denoised, path, false)
@@ -558,8 +570,8 @@ async fn load_session(
     method: DenoiseMethod,
 ) -> Result<Option<Session>, String> {
     let model = match method {
-        DenoiseMethod::Nind => crate::ai::models::DenoiseModel::Nind,
-        DenoiseMethod::RawNind => crate::ai::models::DenoiseModel::RawNind,
+        DenoiseMethod::Nind => DenoiseModel::Nind,
+        DenoiseMethod::RawNind => DenoiseModel::RawNind,
         DenoiseMethod::Bm3d => return Ok(None),
     };
     let state = app_handle.state::<AppState>();

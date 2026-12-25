@@ -1,3 +1,4 @@
+use crate::ai::mnn::{self, MnnSession};
 use crate::ai::processing::{CachedDepthMap, Esam3Features, ImageEmbeddings};
 use crate::app::state::AppState;
 use crate::effects::maps::EffectMapKind;
@@ -1538,12 +1539,19 @@ pub enum DenoiseModel {
     RawNind,
 }
 
+/// The two engines AI denoise runs on: ONNX Runtime (NPU, desktop GPUs or CPU), and MNN for RawNIND on
+/// phones without a supported NPU.
+pub enum DenoiseSession {
+    Onnx(Mutex<ModelSession>),
+    Mnn(Mutex<MnnSession>),
+}
+
 pub async fn get_or_init_denoise_model(
     app_handle: &tauri::AppHandle,
     ai_state_mutex: &Mutex<Option<AiState>>,
     ai_init_lock: &TokioMutex<()>,
     model: DenoiseModel,
-) -> Result<Arc<Mutex<ModelSession>>> {
+) -> Result<Arc<DenoiseSession>> {
     let cached = |state: &AiState| {
         state
             .denoise_model
@@ -1560,6 +1568,34 @@ pub async fn get_or_init_denoise_model(
         return Ok(denoise_model);
     }
 
+    // Only one denoise model is kept loaded: drop the other one before building this session.
+    if let Some(state) = ai_state_mutex.lock().unwrap().as_mut() {
+        state.denoise_model = None;
+        state.denoise_model_kind = None;
+    }
+    let session = if uses_mnn(model) {
+        let cache_dir = app_handle.path().app_cache_dir()?.join("mnn");
+        let use_gpu = gpu_acceleration_enabled(app_handle);
+        // Setting the GPU up for the first time takes a while.
+        let session = tokio::task::spawn_blocking(move || MnnSession::new(cache_dir, use_gpu));
+        DenoiseSession::Mnn(Mutex::new(session.await??))
+    } else {
+        DenoiseSession::Onnx(Mutex::new(onnx_denoise_session(app_handle, model).await?))
+    };
+    let denoise_model = Arc::new(session);
+
+    cache_ai_state(ai_state_mutex, CachedModel::Denoise, |state| {
+        state.denoise_model = Some(denoise_model.clone());
+        state.denoise_model_kind = Some(model);
+    });
+
+    Ok(denoise_model)
+}
+
+async fn onnx_denoise_session(
+    app_handle: &tauri::AppHandle,
+    model: DenoiseModel,
+) -> Result<ModelSession> {
     let models_dir = get_models_dir(app_handle)?;
     let (model_path, patch): (PathBuf, Option<ModelPatch>) = match model {
         DenoiseModel::Nind => {
@@ -1571,28 +1607,16 @@ pub async fn get_or_init_denoise_model(
         }
         DenoiseModel::RawNind => (sideload_rawnind_model(&models_dir)?, None),
     };
-    // Only one denoise model is kept loaded: drop the other one before building this session.
-    if let Some(state) = ai_state_mutex.lock().unwrap().as_mut() {
-        state.denoise_model = None;
-        state.denoise_model_kind = None;
-    }
     #[cfg(target_os = "android")]
-    let session = npu::model_session(app_handle, &model_path, patch, model)?;
+    let session = npu::model_session(app_handle, &model_path, patch, model);
     #[cfg(not(target_os = "android"))]
     let session = build_session(
         &model_path,
         SessionKind::Persistent,
         gpu_acceleration_enabled(app_handle),
         patch,
-    )?;
-    let denoise_model = Arc::new(Mutex::new(session));
-
-    cache_ai_state(ai_state_mutex, CachedModel::Denoise, |state| {
-        state.denoise_model = Some(denoise_model.clone());
-        state.denoise_model_kind = Some(model);
-    });
-
-    Ok(denoise_model)
+    );
+    session
 }
 
 /// TESTING ONLY: the RawNIND model has no download host yet. Use it from the models folder, or copy
@@ -1886,7 +1910,7 @@ pub struct Esam3Prompt {
 #[derive(Default)]
 pub struct AiState {
     pub models: Option<Arc<AiModels>>,
-    pub denoise_model: Option<Arc<Mutex<ModelSession>>>,
+    pub denoise_model: Option<Arc<DenoiseSession>>,
     pub denoise_model_kind: Option<DenoiseModel>,
     pub upscale_model: Option<Arc<Mutex<ModelSession>>>,
     pub clip_models: Option<Arc<ClipModels>>,
@@ -1907,7 +1931,7 @@ enum CachedModel {
 
 type ReleasedSessions = (
     Option<Arc<AiModels>>,
-    Option<Shared<ModelSession>>,
+    Option<Arc<DenoiseSession>>,
     Option<Shared<ModelSession>>,
     Option<Arc<ClipModels>>,
 );
@@ -1978,20 +2002,70 @@ fn cache_ai_state(
     reap_idle_sessions();
 }
 
-/// Whether the next AI denoise is expected to run on the NPU, which gives slightly different
-/// (fp16) output than the CPU, so its results are cached under their own tag.
-pub fn denoise_uses_npu() -> bool {
+/// What the next AI denoise is expected to run on. fp16 on the NPU or GPU gives slightly different
+/// output than the CPU, so results are cached under their own tag.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum DenoiseDevice {
+    Cpu,
+    Npu,
+    Gpu,
+}
+
+pub fn denoise_device(model: DenoiseModel) -> DenoiseDevice {
+    let enabled =
+        || crate::render::gpu::context::app_handle().is_some_and(gpu_acceleration_enabled);
+    if uses_mnn(model) {
+        let usable = !mnn::gpu_failed() && mnn::gpu_unavailable_reason().is_none() && enabled();
+        return if usable {
+            DenoiseDevice::Gpu
+        } else {
+            DenoiseDevice::Cpu
+        };
+    }
+    #[cfg(target_os = "android")]
+    if !npu::failed() && npu::unavailable_reason().is_none() && enabled() {
+        return DenoiseDevice::Npu;
+    }
+    DenoiseDevice::Cpu
+}
+
+/// Phones whose NPU can't run fp16 models use the GPU for RawNIND.
+fn uses_mnn(model: DenoiseModel) -> bool {
+    cfg!(target_os = "android")
+        && model == DenoiseModel::RawNind
+        && mnn::has_model()
+        && !supported_npu()
+}
+
+/// The app ships the NPU libraries for Hexagon v79 (Snapdragon 8 Elite) only.
+fn supported_npu() -> bool {
+    static SUPPORTED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *SUPPORTED.get_or_init(|| {
+        system_property("ro.soc.model").is_some_and(|chip| chip.starts_with("SM8750"))
+    })
+}
+
+pub(super) fn system_property(name: &str) -> Option<String> {
     #[cfg(target_os = "android")]
     {
-        crate::render::gpu::context::app_handle().is_some_and(|handle| {
-            gpu_acceleration_enabled(handle)
-                && !npu::failed()
-                && npu::unavailable_reason().is_none()
-        })
+        let name = std::ffi::CString::new(name).ok()?;
+        let mut value = [0u8; libc::PROP_VALUE_MAX as usize];
+        let len = unsafe { libc::__system_property_get(name.as_ptr(), value.as_mut_ptr().cast()) };
+        let value = value.get(..usize::try_from(len).ok()?)?;
+        (!value.is_empty()).then(|| String::from_utf8_lossy(value).into_owned())
     }
     #[cfg(not(target_os = "android"))]
     {
-        false
+        let _ = name;
+        None
+    }
+}
+
+/// Tells the user that AI denoise can't use the NPU or GPU.
+pub(super) fn warn_about_accelerator(message: String) {
+    log::error!("{}", message);
+    if let Some(handle) = crate::render::gpu::context::app_handle() {
+        let _ = handle.emit("ai-accelerator-warning", message);
     }
 }
 
@@ -2027,6 +2101,9 @@ mod npu {
     }
 
     fn check_libraries() -> Option<String> {
+        if !supported_npu() {
+            return Some("this phone's NPU can't run it".to_string());
+        }
         let Some(dir) = native_dir() else {
             return Some("the app's native library folder is unknown".to_string());
         };
@@ -2045,10 +2122,7 @@ mod npu {
 
     pub fn mark_failed(message: String) {
         FAILED.store(true, Ordering::Relaxed);
-        log::error!("{}", message);
-        if let Some(handle) = crate::render::gpu::context::app_handle() {
-            let _ = handle.emit("ai-accelerator-warning", message);
-        }
+        warn_about_accelerator(message);
     }
 
     /// A persistent session for a denoise model on the NPU, or on the CPU (with a visible warning)

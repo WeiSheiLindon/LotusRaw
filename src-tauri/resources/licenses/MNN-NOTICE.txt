@@ -1,0 +1,3 @@
+MNN 3.6.2 (Android build), https://github.com/alibaba/MNN
+Copyright (c) Alibaba Group Holding Limited
+Licensed under the Apache License, Version 2.0. See Apache-2.0.txt.
