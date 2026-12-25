@@ -16,8 +16,8 @@ use tauri::Manager;
 const MODEL_TAG: &str = "nind-v7";
 // fp16 on the Hexagon NPU differs from the CPU by about 1e-5, so cache it separately.
 const NPU_MODEL_TAG: &str = "nind-v7-qnn";
-const NAFNET_TAG: &str = "nafnet-sidd64-v1";
-const NAFNET_NPU_TAG: &str = "nafnet-sidd64-v1-qnn";
+const NAFNET_TAG: &str = "nafnet-sidd64-v2";
+const NAFNET_NPU_TAG: &str = "nafnet-sidd64-v2-qnn";
 const BM3D_TAG: &str = "bm3d-v4";
 const BM3D_INTENSITY: f32 = 0.15;
 

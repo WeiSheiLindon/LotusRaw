@@ -647,6 +647,8 @@ struct CpuFallback {
 pub struct ModelSession {
     session: Session,
     cpu_fallback: Option<CpuFallback>,
+    /// CPU copy of an accelerated session, made on demand to redo single outputs that failed a check.
+    cpu_check: Option<Session>,
     generation: u64,
 }
 
@@ -690,6 +692,43 @@ impl ModelSession {
             self.cpu_fallback = None;
         }
         infer(&mut self.session)
+    }
+
+    /// Whether outputs come from a GPU or NPU session (that can still be checked against the CPU).
+    pub fn is_accelerated(&self) -> bool {
+        self.cpu_fallback
+            .as_ref()
+            .is_some_and(|fallback| !gpu_failed(&fallback.model_path))
+    }
+
+    /// Runs one inference on the CPU, for outputs of an accelerated session that failed a sanity
+    /// check. The CPU session is built on first use and kept.
+    pub fn run_on_cpu<T>(&mut self, infer: impl Fn(&mut Session) -> Result<T>) -> Result<T> {
+        let Some(fallback) = &self.cpu_fallback else {
+            return infer(&mut self.session);
+        };
+        if self.cpu_check.is_none() {
+            self.cpu_check = Some(create_session(
+                &fallback.model_path,
+                fallback.kind,
+                false,
+                fallback.patch,
+                &fallback.fixed_dims,
+            )?);
+        }
+        infer(
+            self.cpu_check
+                .as_mut()
+                .expect("CPU check session was just built"),
+        )
+    }
+}
+
+/// Shows the user a lasting warning about AI acceleration ("ai-accelerator-warning").
+pub fn accelerator_warning(message: String) {
+    log::warn!("{}", message);
+    if let Some(handle) = crate::render::gpu::context::app_handle() {
+        let _ = handle.emit("ai-accelerator-warning", message);
     }
 }
 
@@ -1021,6 +1060,7 @@ fn build_session_with_dims(
                         patch,
                         fixed_dims: fixed_dims.to_vec(),
                     }),
+                    cpu_check: None,
                     generation: SESSION_GENERATION.load(Ordering::Relaxed),
                 });
             }
@@ -1034,6 +1074,7 @@ fn build_session_with_dims(
     Ok(ModelSession {
         session: create_session(model_path, kind, false, patch, fixed_dims)?,
         cpu_fallback: None,
+        cpu_check: None,
         generation: SESSION_GENERATION.load(Ordering::Relaxed),
     })
 }
@@ -2080,6 +2121,7 @@ mod npu {
                             patch,
                             fixed_dims: Vec::new(),
                         }),
+                        cpu_check: None,
                         generation,
                     });
                 }
@@ -2097,6 +2139,7 @@ mod npu {
         Ok(ModelSession {
             session: create_session(model_path, SessionKind::Persistent, false, patch, &[])?,
             cpu_fallback: None,
+            cpu_check: None,
             generation,
         })
     }

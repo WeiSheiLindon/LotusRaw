@@ -2,6 +2,7 @@ use crate::ai::models::{DENOISE_OUTPUT, INVALID_OUTPUT, ModelSession};
 use anyhow::{Result, ensure};
 use image::{DynamicImage, Rgb32FImage};
 use ndarray::Array4;
+use ort::session::Session;
 use ort::session::{OutputSelector, RunOptions};
 use ort::value::Tensor;
 use rayon::prelude::*;
@@ -14,9 +15,16 @@ struct TileParams {
     overlap: usize,
     output: &'static str,
     /// The model expects sRGB-gamma input (trained on sRGB images): encode the linear tile before
-    /// inference and decode the output back to linear.
+    /// inference, with a little dither (see SRGB_DITHER), and decode the output back to linear.
     srgb: bool,
+    /// Check every output tile against its input (see tile_fault) and redo or skip bad tiles.
+    check: bool,
 }
+
+/// NAFNet blows up (outputs of +-hundreds, also in fp32 on the CPU) on smooth, nearly noise-free
+/// areas, e.g. a dark sky: it was only trained on noisy photos. A fixed dither of this standard
+/// deviation (sRGB units) keeps its input in the trained range; the model removes it again.
+const SRGB_DITHER: f32 = 0.01;
 
 const DENOISE_TILE: TileParams = TileParams {
     cs: 504,
@@ -24,6 +32,7 @@ const DENOISE_TILE: TileParams = TileParams {
     overlap: 56,
     output: DENOISE_OUTPUT,
     srgb: false,
+    check: true,
 };
 
 /// NAFNet (SIDD, width 64): spatial size must be a multiple of 16, the ONNX model is fixed at 512.
@@ -35,6 +44,7 @@ const NAFNET_TILE: TileParams = TileParams {
     overlap: 56,
     output: "output",
     srgb: true,
+    check: true,
 };
 
 pub const UPSCALE_TILE_SIZE: usize = 544;
@@ -45,6 +55,7 @@ const UPSCALE_TILE: TileParams = TileParams {
     overlap: 16,
     output: "output",
     srgb: false,
+    check: false,
 };
 
 const SHAKE_REDUCTION_TILE: TileParams = TileParams {
@@ -53,6 +64,7 @@ const SHAKE_REDUCTION_TILE: TileParams = TileParams {
     overlap: 32,
     output: "output",
     srgb: false,
+    check: false,
 };
 
 #[inline]
@@ -138,6 +150,65 @@ fn srgb_decode(v: f32) -> f32 {
     l.copysign(v)
 }
 
+#[inline]
+fn hash32(mut x: u32) -> u32 {
+    x ^= x >> 16;
+    x = x.wrapping_mul(0x7feb_352d);
+    x ^= x >> 15;
+    x = x.wrapping_mul(0x846c_a68b);
+    x ^= x >> 16;
+    x
+}
+
+/// Triangular noise in -1..1 (standard deviation 1/sqrt(6)), fixed per image position and channel
+/// so overlapping tiles see the same input.
+#[inline]
+fn dither(x: i32, y: i32, c: usize) -> f32 {
+    let h = hash32(
+        (y as u32).wrapping_mul(0x9e37_79b9)
+            ^ hash32((x as u32).wrapping_mul(3).wrapping_add(c as u32)),
+    );
+    ((h & 0xffff) as f32 + (h >> 16) as f32) / 65535.0 - 1.0
+}
+
+fn srgb_encode_dithered(tile: &mut Array4<f32>, x0: i32, y0: i32) {
+    let cs = tile.dim().3;
+    let amplitude = SRGB_DITHER * 6f32.sqrt();
+    let data = tile.as_slice_mut().expect("tile buffer is contiguous");
+    let plane = data.len() / 3;
+    data.par_chunks_exact_mut(cs)
+        .enumerate()
+        .for_each(|(row, line)| {
+            let (c, y) = (row * cs / plane, y0 + (row % (plane / cs)) as i32);
+            for (dx, v) in line.iter_mut().enumerate() {
+                *v = srgb_encode(*v) + amplitude * dither(x0 + dx as i32, y, c);
+            }
+        });
+}
+
+/// Mean of each channel over the part of the tile that is kept, clamped like the blended output.
+fn kept_means(tile: &Array4<f32>, margin: usize) -> [f32; 3] {
+    let (h, w) = (tile.dim().2, tile.dim().3);
+    let n = ((h - 2 * margin) * (w - 2 * margin)) as f32;
+    std::array::from_fn(|c| {
+        let plane = tile.slice(ndarray::s![0, c, margin..h - margin, margin..w - margin]);
+        plane.iter().map(|v| v.clamp(0.0, 1.0)).sum::<f32>() / n
+    })
+}
+
+/// A denoised tile must keep the brightness and color of its input. Normal tiles stay within about
+/// 0.005; broken ones (bad accelerator output, or the model blowing up) are off by 0.04 to 0.7.
+fn tile_fault(input: [f32; 3], output: [f32; 3]) -> Option<f32> {
+    let worst = (0..3)
+        .map(|c| (output[c] - input[c]).abs() - (0.03 + 0.15 * input[c]))
+        .fold(f32::MIN, f32::max);
+    (worst > 0.0).then(|| {
+        (0..3)
+            .map(|c| (output[c] - input[c]).abs())
+            .fold(0.0, f32::max)
+    })
+}
+
 fn map_in_place(tile: &mut Array4<f32>, f: fn(f32) -> f32) {
     match tile.as_slice_mut() {
         Some(data) => data.par_iter_mut().for_each(|v| *v = f(*v)),
@@ -177,33 +248,70 @@ fn run_tiled(
         let (sender, receiver) = std::sync::mpsc::sync_channel::<Result<Array4<f32>>>(1);
         let origins_ref = &origins;
         scope.spawn(move || {
+            let mut warned = false;
+            let mut warn_once = |message: String| {
+                if warned {
+                    log::warn!("{}", message);
+                } else {
+                    warned = true;
+                    crate::ai::models::accelerator_warning(message);
+                }
+            };
             for (i, &(y0, x0)) in origins_ref.iter().enumerate() {
                 let tile = (|| -> Result<Array4<f32>> {
                     if !on_progress(i as f32 / total as f32) {
                         return Err(anyhow::anyhow!("Generation was cancelled"));
                     }
-                    let mut crop = extract_tile_mirror(img, x0, y0, params.cs);
+                    let source = extract_tile_mirror(img, x0, y0, params.cs);
+                    let mut crop = source.clone();
                     if params.srgb {
-                        map_in_place(&mut crop, srgb_encode);
+                        srgb_encode_dithered(&mut crop, x0, y0);
                     }
                     let t_input = Tensor::from_array(crop)?;
                     let run_options = RunOptions::new()?
                         .with_outputs(OutputSelector::no_default().with(params.output));
-                    let mut tile = session.lock().unwrap().run(|session| {
+                    let infer = |session: &mut Session| -> Result<Array4<f32>> {
                         let outputs =
                             session.run_with_options(ort::inputs![&t_input], &run_options)?;
                         let output = outputs[0].try_extract_array::<f32>()?;
                         ensure!(output.iter().all(|v| v.is_finite()), INVALID_OUTPUT);
-                        output
+                        let mut tile = output
                             .as_standard_layout()
                             .into_owned()
                             .into_dimensionality::<ndarray::Ix4>()
-                            .map_err(|e| anyhow::anyhow!("Unexpected output shape: {}", e))
-                    })?;
-                    if params.srgb {
-                        map_in_place(&mut tile, srgb_decode);
+                            .map_err(|e| anyhow::anyhow!("Unexpected output shape: {}", e))?;
+                        if params.srgb {
+                            map_in_place(&mut tile, srgb_decode);
+                        }
+                        Ok(tile)
+                    };
+                    let mut session = session.lock().unwrap();
+                    let accelerated = session.is_accelerated();
+                    let tile = session.run(&infer)?;
+                    if !params.check || scale != 1 {
+                        return Ok(tile);
                     }
-                    Ok(tile)
+                    let expected = kept_means(&source, params.margin);
+                    let Some(off) = tile_fault(expected, kept_means(&tile, params.margin)) else {
+                        return Ok(tile);
+                    };
+                    let place = format!("tile {} at ({}, {})", i, x0, y0);
+                    if accelerated {
+                        let redone = session.run_on_cpu(&infer)?;
+                        let off_cpu = tile_fault(expected, kept_means(&redone, params.margin));
+                        if off_cpu.is_none() {
+                            warn_once(format!(
+                                "AI denoise: the accelerator returned a wrong result for {} (off by {:.3}), so it was redone on the CPU.",
+                                place, off
+                            ));
+                            return Ok(redone);
+                        }
+                    }
+                    warn_once(format!(
+                        "AI denoise failed on {} (off by {:.3}); that part of the photo was left without AI denoise.",
+                        place, off
+                    ));
+                    Ok(source)
                 })();
                 let failed = tile.is_err();
                 if sender.send(tile).is_err() || failed {
