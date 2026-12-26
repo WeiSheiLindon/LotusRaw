@@ -58,6 +58,7 @@ export enum Invokes {
   GetLogFilePath = 'get_log_file_path',
   GetOrCreateInternalLibraryRoot = 'get_or_create_internal_library_root',
   PickAndroidFolder = 'pick_android_folder',
+  SetEditorSystemBars = 'set_editor_system_bars',
   GetPendingAiPaths = 'get_pending_ai_paths',
   GetPinnedFolderTrees = 'get_pinned_folder_trees',
   GetSupportedFileTypes = 'get_supported_file_types',

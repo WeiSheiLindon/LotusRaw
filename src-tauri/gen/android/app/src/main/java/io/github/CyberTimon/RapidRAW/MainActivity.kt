@@ -15,6 +15,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 class MainActivity : TauriActivity() {
   private val safeMarginBackgroundColor = Color.rgb(24, 24, 24)
   private var webView: WebView? = null
+  private var editorSystemBars: EditorSystemBarsArgs? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
     // Must be set before QNN opens the DSP: the HTP skel library ships in the app's native lib folder.
@@ -57,23 +58,35 @@ class MainActivity : TauriActivity() {
     }
 
     ViewCompat.requestApplyInsets(rootView)
-    updateStatusBar(resources.configuration)
+    updateSystemBars(resources.configuration)
   }
 
   override fun onConfigurationChanged(newConfig: Configuration) {
     super.onConfigurationChanged(newConfig)
-    updateStatusBar(newConfig)
+    updateSystemBars(newConfig)
   }
 
-  // A phone on its side has no height to spare; a swipe from the edge still shows the status bar.
-  private fun updateStatusBar(configuration: Configuration) {
+  /** The bars to hide while a photo is being edited, or null outside the editor. */
+  fun setEditorSystemBars(bars: EditorSystemBarsArgs?) {
+    editorSystemBars = bars
+    updateSystemBars(resources.configuration)
+  }
+
+  // Hidden bars still appear for a moment after a swipe from the screen edge.
+  private fun updateSystemBars(configuration: Configuration) {
     val controller = WindowInsetsControllerCompat(window, window.decorView)
     controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-    if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE && configuration.smallestScreenWidthDp < 600) {
-      controller.hide(WindowInsetsCompat.Type.statusBars())
-    } else {
-      controller.show(WindowInsetsCompat.Type.statusBars())
-    }
+    // Outside the editor, a phone on its side has no height to spare for the status bar.
+    val isPhoneLandscape =
+      configuration.orientation == Configuration.ORIENTATION_LANDSCAPE && configuration.smallestScreenWidthDp < 600
+    val hideStatusBar = editorSystemBars?.hideStatusBar ?: isPhoneLandscape
+    val hideNavigationBar = editorSystemBars?.hideNavigationBar ?: false
+    setBarHidden(controller, WindowInsetsCompat.Type.statusBars(), hideStatusBar)
+    setBarHidden(controller, WindowInsetsCompat.Type.navigationBars(), hideNavigationBar)
+  }
+
+  private fun setBarHidden(controller: WindowInsetsControllerCompat, bar: Int, hidden: Boolean) {
+    if (hidden) controller.hide(bar) else controller.show(bar)
   }
 
   override fun onWebViewCreate(webView: WebView) {

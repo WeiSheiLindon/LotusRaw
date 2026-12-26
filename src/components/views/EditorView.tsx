@@ -8,8 +8,9 @@ import { useDroppable } from '@dnd-kit/core';
 import Editor from '../panel/Editor';
 import BottomBar from '../panel/BottomBar';
 import Resizer from '../ui/Resizer';
-import { CompactPanelSheet } from '../panel/PanelSwitcher';
+import { CompactPanelSheet, MOBILE_PANELS, panelOption } from '../panel/PanelSwitcher';
 import ClipBar from '../video/ClipBar';
+import { useContextMenu } from '../../context/ContextMenuContext';
 
 import { useEditorStore } from '../../store/useEditorStore';
 import {
@@ -38,6 +39,8 @@ interface EditorViewProps {
   isAndroid: boolean;
   /** Only the photo and its controls: the toolbar goes to `toolbarSlot`, next to the panels. */
   isPhone: boolean;
+  /** A menu button in the toolbar replaces the panel tabs. */
+  usePanelMenu: boolean;
   toolbarSlot: HTMLElement | null;
   setToolbarSlot: (slot: HTMLElement | null) => void;
   compactEditorPanelHeight: number;
@@ -123,6 +126,7 @@ export default function EditorView({
   layoutMode,
   isAndroid,
   isPhone,
+  usePanelMenu,
   toolbarSlot,
   setToolbarSlot,
   compactEditorPanelHeight,
@@ -245,6 +249,18 @@ export default function EditorView({
 
   const canPaste = useEditorStore((state) => state.copiedAdjustments !== null) && isLookEditable;
 
+  const { t } = useTranslation();
+  const { showMenuAt } = useContextMenu();
+  const shownPanel = uiVisibility.rightPanel || layoutMode !== 'compact' ? activePanel : null;
+  const openPanelMenu = (button: HTMLElement) =>
+    showMenuAt(
+      button.getBoundingClientRect(),
+      MOBILE_PANELS.map((panel) => ({
+        ...panelOption(t, panel, () => handlePanelSelect(panel), panel === shownPanel),
+        shortcut: undefined,
+      })),
+    );
+
   const editorNode = (
     <Editor
       onBackToLibrary={handleBackToLibrary}
@@ -254,6 +270,7 @@ export default function EditorView({
       wgpuBackgroundRef={wgpuBackgroundRef}
       isPhone={isPhone}
       toolbarSlot={toolbarSlot}
+      onOpenPanelMenu={usePanelMenu ? openPanelMenu : undefined}
       onCopy={isLookEditable ? handleCopyAdjustments : undefined}
       onCopySettings={() => setUI({ isCopyPasteSettingsModalOpen: true })}
       onPaste={canPaste ? () => handlePasteAdjustments() : undefined}
@@ -342,6 +359,7 @@ export default function EditorView({
         bottomBar={isPhone ? <div ref={setToolbarSlot} className="h-10" /> : editorBottomBarComponent}
         collapsedHeight={compactEditorPanelCollapsedHeight}
         height={compactEditorPanelHeight}
+        hideTabs={usePanelMenu}
         isResizing={isResizing}
         onPanelSelect={handlePanelSelect}
         onResize={createResizeHandler('compact', compactEditorPanelHeight)}

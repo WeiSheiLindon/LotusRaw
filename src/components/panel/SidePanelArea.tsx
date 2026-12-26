@@ -14,7 +14,7 @@ import {
 import { Panel, PanelRegion } from '../../types/ui';
 import { getDropPlacement, LayoutDropData, LayoutSide, SPLIT_BAND_RATIO, SplitSlot } from '../../utils/layoutDrop';
 import PanelSwitcher, { MobilePanelSwitcher, PANEL_ICONS } from './PanelSwitcher';
-import { EXACT_TOUCH_AREA } from '../../utils/touch';
+import { dragOrReset, EXACT_TOUCH_AREA } from '../../utils/touch';
 
 const COLLAPSE_THRESHOLD = 200;
 
@@ -37,6 +37,7 @@ interface SidePanelAreaProps {
   onPanelSelect?: (panel: Panel) => void;
   toolbar?: React.ReactNode;
   showAdditionalTabs?: boolean;
+  hideTabs?: boolean;
   fill?: boolean;
 }
 
@@ -251,6 +252,7 @@ export default function SidePanelArea({
   onPanelSelect,
   toolbar,
   showAdditionalTabs = false,
+  hideTabs = false,
   fill = false,
 }: SidePanelAreaProps) {
   const hasTop = useUIStore((s) => s.panelLayout[topRegion].length > 0);
@@ -327,7 +329,8 @@ export default function SidePanelArea({
   const frameClass = fill
     ? 'flex flex-1 min-w-0 h-full relative overflow-hidden'
     : clsx(
-        'flex shrink-0 h-full relative overflow-hidden',
+        // The clip margin lets the handle's touch area reach over the edge of the photo.
+        'flex shrink-0 h-full relative overflow-hidden phone:overflow-clip phone:[overflow-clip-margin:0.5rem]',
         isFullScreen ? 'w-0 opacity-0 pointer-events-none' : 'opacity-100',
         shouldAnimateWidth && 'transition-all duration-300 ease-in-out',
       );
@@ -337,9 +340,9 @@ export default function SidePanelArea({
       className={clsx(
         'shrink-0 w-2 my-auto h-full cursor-col-resize z-20',
         showAdditionalTabs &&
-          'phone:touch-none phone:relative phone:before:absolute phone:before:inset-y-0 phone:before:left-0 phone:before:-right-1.5 phone:flex phone:items-center phone:justify-center phone:after:h-8 phone:after:w-1 phone:after:rounded-full phone:after:bg-text-secondary/50',
+          'phone:touch-none phone:relative phone:before:absolute phone:before:top-10 phone:before:bottom-0 phone:before:-left-2 phone:before:-right-3 phone:flex phone:items-center phone:justify-center phone:after:h-8 phone:after:w-1 phone:after:rounded-full phone:after:bg-text-secondary/50',
       )}
-      onPointerDown={onWidthChange}
+      onPointerDown={dragOrReset(onWidthChange, onWidthReset)}
       {...EXACT_TOUCH_AREA}
       onDoubleClick={onWidthReset}
     />
@@ -363,23 +366,25 @@ export default function SidePanelArea({
                 <div className="absolute inset-0 overflow-y-auto custom-scrollbar">{renderPanel(activePanel)}</div>
               )}
             </div>
-            <MobilePanelSwitcher
-              activePanel={onPanelSelect && isCollapsed ? null : activePanel}
-              onPanelSelect={(id) => {
-                if (onPanelSelect) {
-                  onPanelSelect(id);
-                  return;
-                }
-                setPanel(id);
-                if (isCollapsed) {
-                  setUI((s) => ({
-                    uiVisibility: { ...s.uiVisibility, rightPanel: true },
-                    rightPanelWidth: getReopenedPanelWidth(s.rightPanelWidth),
-                  }));
-                }
-              }}
-              placement="right"
-            />
+            {!hideTabs && (
+              <MobilePanelSwitcher
+                activePanel={onPanelSelect && isCollapsed ? null : activePanel}
+                onPanelSelect={(id) => {
+                  if (onPanelSelect) {
+                    onPanelSelect(id);
+                    return;
+                  }
+                  setPanel(id);
+                  if (isCollapsed) {
+                    setUI((s) => ({
+                      uiVisibility: { ...s.uiVisibility, rightPanel: true },
+                      rightPanelWidth: getReopenedPanelWidth(s.rightPanelWidth),
+                    }));
+                  }
+                }}
+                placement="right"
+              />
+            )}
           </div>
         </div>
       </div>

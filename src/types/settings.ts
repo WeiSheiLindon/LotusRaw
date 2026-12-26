@@ -80,6 +80,11 @@ export type CompareMode = 'toggle' | Exclude<CompareView, 'off'>;
 
 export type SliderResetTarget = 'neutral' | 'defaults';
 
+/** Android's system bars that stay hidden in the editor. */
+export type HiddenSystemBars = 'both' | 'status' | 'navigation' | 'none';
+
+export const DEFAULT_HIDDEN_SYSTEM_BARS: HiddenSystemBars = 'both';
+
 export interface Camera {
   make: string;
   model: string;
@@ -117,6 +122,8 @@ export interface AppSettings {
   enableZoomHifi?: boolean;
   useFullDpiRendering?: boolean;
   uiScale?: number;
+  editorHiddenSystemBars?: HiddenSystemBars;
+  phonePanelMenu?: boolean;
   highResZoomMultiplier?: number;
   enableLivePreviews?: boolean;
   livePreviewQuality?: string;

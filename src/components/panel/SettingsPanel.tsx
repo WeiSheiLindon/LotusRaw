@@ -44,7 +44,7 @@ import Switch from '../ui/Switch';
 import Input from '../ui/Input';
 import Slider, { SliderChangeEvent } from '../ui/Slider';
 import { ThemeProps, THEMES, DEFAULT_THEME_ID } from '../../utils/themes';
-import { Theme } from '../../types/settings';
+import { DEFAULT_HIDDEN_SYSTEM_BARS, Theme, type HiddenSystemBars } from '../../types/settings';
 import { useTranslation } from 'react-i18next';
 import { Invokes } from '../../types/invokes';
 import {
@@ -852,6 +852,16 @@ export default function SettingsPanel({
     [t],
   );
 
+  const hiddenSystemBarsOptions = useMemo<OptionItem<HiddenSystemBars>[]>(
+    () => [
+      { value: 'both', label: t('settings.general.hideSystemBarsBoth') },
+      { value: 'status', label: t('settings.general.hideSystemBarsStatus') },
+      { value: 'navigation', label: t('settings.general.hideSystemBarsNavigation') },
+      { value: 'none', label: t('settings.general.hideSystemBarsNone') },
+    ],
+    [t],
+  );
+
   const uiScaleOptions = useMemo<OptionItem<number>[]>(() => {
     const presetNames: Record<number, string> = {
       0.8: t('settings.general.uiScaleCompact'),
@@ -1277,6 +1287,36 @@ export default function SettingsPanel({
                           triggerClassName="bg-bg-primary"
                         />
                       </SettingItem>
+
+                      {osPlatform === 'android' && (
+                        <SettingItem
+                          label={t('settings.general.hideSystemBars')}
+                          description={t('settings.general.hideSystemBarsDesc')}
+                        >
+                          <Dropdown
+                            onChange={(value: HiddenSystemBars) =>
+                              onSettingsChange({ ...appSettings, editorHiddenSystemBars: value })
+                            }
+                            options={hiddenSystemBarsOptions}
+                            value={appSettings?.editorHiddenSystemBars ?? DEFAULT_HIDDEN_SYSTEM_BARS}
+                            triggerClassName="bg-bg-primary"
+                          />
+                        </SettingItem>
+                      )}
+
+                      {osPlatform === 'android' && (
+                        <SettingItem
+                          inline
+                          label={t('settings.general.phonePanelMenu')}
+                          description={t('settings.general.phonePanelMenuDesc')}
+                        >
+                          <Switch
+                            checked={appSettings?.phonePanelMenu ?? true}
+                            id="phone-panel-menu-toggle"
+                            onChange={(checked) => onSettingsChange({ ...appSettings, phonePanelMenu: checked })}
+                          />
+                        </SettingItem>
+                      )}
 
                       {osPlatform === 'linux' && (
                         <SettingItem

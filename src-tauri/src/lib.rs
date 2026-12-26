@@ -197,6 +197,7 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(platform::folder_picker::init())
+        .plugin(platform::system_bars::init())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_http::init())
@@ -774,6 +775,7 @@ pub fn run() {
             library::presets::save_presets,
             library::folders::get_or_create_internal_library_root,
             platform::folder_picker::pick_android_folder,
+            platform::system_bars::set_editor_system_bars,
             library::sidecars::reset_adjustments_for_paths,
             library::sidecars::apply_auto_lens_correction_to_paths,
             adjustments::develop_defaults::get_default_adjustments,

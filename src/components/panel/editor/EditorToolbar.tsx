@@ -9,6 +9,7 @@ import {
   Loader2,
   LucideIcon,
   Maximize,
+  Menu,
   Redo,
   SquareSplitHorizontal,
   SquareSplitVertical,
@@ -34,7 +35,7 @@ import { findGroupVariants, getVariantLabel } from '../../../utils/imageGrouping
 import { captureMoment } from '../../../utils/exif';
 
 const TOOLBAR_BUTTON =
-  'bg-surface text-text-primary p-2 phone:p-1.5 rounded-full hover:bg-card-active transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
+  'bg-surface text-text-primary p-2 phone:p-1.5 phone:@max-[17rem]:p-1 rounded-full hover:bg-card-active transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 
 // The phone toolbar is below the panels in portrait and above them in landscape, inside clipped containers.
 const PHONE_MENU =
@@ -69,7 +70,7 @@ function HdrButton({ onKeyDown }: { onKeyDown(e: React.KeyboardEvent<HTMLButtonE
   return (
     <button
       className={clsx(
-        'p-2 phone:p-1.5 rounded-full transition-colors',
+        'p-2 phone:p-1.5 phone:@max-[17rem]:p-1 rounded-full transition-colors',
         isEnabled
           ? 'bg-accent text-button-text hover:bg-accent/90 hover:text-button-text'
           : 'bg-surface hover:bg-card-active text-text-primary',
@@ -99,7 +100,7 @@ function CompareButton({ compareMode, isComparing, onKeyDown, onSelectMode, onTo
     <div className="relative" ref={containerRef}>
       <button
         className={clsx(
-          'p-2 phone:p-1.5 rounded-full transition-colors',
+          'p-2 phone:p-1.5 phone:@max-[17rem]:p-1 rounded-full transition-colors',
           isComparing
             ? 'bg-accent text-button-text hover:bg-accent/90 hover:text-button-text'
             : 'bg-surface hover:bg-card-active text-text-primary',
@@ -158,6 +159,7 @@ interface EditorToolbarProps {
   isPhone: boolean;
   onCopy?(): void;
   onCopySettings(): void;
+  onOpenPanelMenu?(button: HTMLElement): void;
   onPaste?(): void;
 }
 
@@ -183,6 +185,7 @@ const EditorToolbar = memo(
     isPhone,
     onCopy,
     onCopySettings,
+    onOpenPanelMenu,
     onPaste,
   }: EditorToolbarProps) => {
     const { t } = useTranslation();
@@ -428,13 +431,18 @@ const EditorToolbar = memo(
     return (
       <div
         className={clsx(
-          'relative shrink-0 px-3 phone:px-1 h-12 phone:h-10 gap-3 phone:gap-0.5 z-40',
+          'relative shrink-0 px-3 phone:px-1 phone:@container h-12 phone:h-10 gap-3 phone:gap-0.5 z-40',
           inProject ? '@container flex items-center' : 'flex items-center justify-between',
         )}
       >
-        <div className={clsx('flex items-center gap-2 shrink-0 z-40', inProject && 'flex-1 basis-0 min-w-max')}>
+        <div
+          className={clsx(
+            'flex items-center gap-2 phone:gap-0.5 shrink-0 z-40',
+            inProject && 'flex-1 basis-0 min-w-max',
+          )}
+        >
           <button
-            className="bg-surface text-text-primary p-2 phone:p-1.5 rounded-full hover:bg-card-active transition-colors shrink-0"
+            className="bg-surface text-text-primary p-2 phone:p-1.5 phone:@max-[17rem]:p-1 rounded-full hover:bg-card-active transition-colors shrink-0"
             onClick={onBackToLibrary}
             onKeyDown={handleButtonKeyDown}
             data-tooltip={t('editor.toolbar.tooltips.backToLibrary')}
@@ -442,6 +450,16 @@ const EditorToolbar = memo(
           >
             <ArrowLeft size={20} />
           </button>
+          {onOpenPanelMenu && (
+            <button
+              className={TOOLBAR_BUTTON}
+              onClick={(e) => onOpenPanelMenu(e.currentTarget)}
+              onKeyDown={handleButtonKeyDown}
+              aria-label={t('editor.toolbar.tooltips.panelMenu')}
+            >
+              <Menu size={20} />
+            </button>
+          )}
 
           {!inProject && (
             <div className="hidden 2xl:flex items-center gap-2" aria-hidden="true">
@@ -640,7 +658,7 @@ const EditorToolbar = memo(
           )}
           {isHdrAvailable && <HdrButton onKeyDown={handleButtonKeyDown} />}
           <button
-            className="bg-surface text-text-primary p-2 phone:p-1.5 rounded-full hover:bg-card-active transition-colors disabled:opacity-50 disabled:cursor-not-allowed relative"
+            className="bg-surface text-text-primary p-2 phone:p-1.5 phone:@max-[17rem]:p-1 rounded-full hover:bg-card-active transition-colors disabled:opacity-50 disabled:cursor-not-allowed relative"
             onClick={onToggleFullScreen}
             onKeyDown={handleButtonKeyDown}
             data-tooltip={t('editor.toolbar.tooltips.fullscreen')}

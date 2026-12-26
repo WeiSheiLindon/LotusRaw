@@ -1,6 +1,7 @@
-import type { MouseEvent as ReactMouseEvent } from 'react';
+import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react';
 
 const DOUBLE_TAP_MS = 350;
+const DOUBLE_TAP_DISTANCE = 24;
 
 type TouchCapableEvent = UIEvent & {
   pointerType?: string;
@@ -27,6 +28,29 @@ export const resetOnTap = (reset: () => void) => ({
     if (!isFromTouch(event.nativeEvent) || isSecondTap(event.currentTarget)) reset();
   },
 });
+
+let lastPress: { element: Element; time: number; x: number; y: number } | null = null;
+
+/** Starts a drag, or resets on a double tap: browsers send no `dblclick` for touches a drag handler has taken over. */
+export const dragOrReset =
+  <T extends Element>(startDrag: (event: ReactPointerEvent<T>) => void, reset?: () => void) =>
+  (event: ReactPointerEvent<T>) => {
+    if (reset && event.pointerType === 'touch') {
+      const press = { element: event.currentTarget, time: Date.now(), x: event.clientX, y: event.clientY };
+      const isSecondPress =
+        lastPress?.element === press.element &&
+        press.time - lastPress.time < DOUBLE_TAP_MS &&
+        Math.hypot(press.x - lastPress.x, press.y - lastPress.y) < DOUBLE_TAP_DISTANCE;
+      lastPress = isSecondPress ? null : press;
+      if (isSecondPress) {
+        event.preventDefault();
+        event.stopPropagation();
+        reset();
+        return;
+      }
+    }
+    startDrag(event);
+  };
 
 /** Marks the area where taps only count for the element that is really under the finger. */
 export const EXACT_TOUCH_AREA = { 'data-exact-touch': '' };

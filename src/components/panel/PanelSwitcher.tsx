@@ -344,7 +344,7 @@ function PanelSwitcher({
 
 export default memo(PanelSwitcher);
 
-const MOBILE_PANELS = [
+export const MOBILE_PANELS = [
   Panel.FolderTree,
   Panel.Metadata,
   Panel.Adjustments,
@@ -376,7 +376,7 @@ export function MobilePanelSwitcher({
       className={clsx(
         'flex items-center p-1.5 gap-1 phone:p-0.5 phone:gap-0 phone:justify-between shrink-0 custom-scrollbar',
         isVertical
-          ? 'flex-col overflow-y-auto h-full border-l border-surface'
+          ? 'flex-col overflow-y-auto overflow-x-hidden h-full border-l border-surface'
           : 'flex-row overflow-x-auto w-full border-t border-surface',
       )}
     >
@@ -408,6 +408,7 @@ export function CompactPanelSheet({
   bottomBar,
   collapsedHeight,
   height,
+  hideTabs = false,
   isResizing,
   onClose,
   onPanelSelect,
@@ -420,6 +421,7 @@ export function CompactPanelSheet({
   bottomBar: ReactNode;
   collapsedHeight: number;
   height: number;
+  hideTabs?: boolean;
   isResizing: boolean;
   onClose?: () => void;
   onPanelSelect: (id: Panel) => void;
@@ -434,7 +436,7 @@ export function CompactPanelSheet({
   return (
     <div
       className={clsx(
-        'flex overflow-hidden shrink-0 flex-col bg-bg-secondary rounded-lg phone:rounded-none',
+        'flex overflow-hidden phone:overflow-clip phone:[overflow-clip-margin:0.5rem] shrink-0 flex-col bg-bg-secondary rounded-lg phone:rounded-none',
         !isResizing && !isInstantTransition && 'transition-all duration-300 ease-in-out',
       )}
       style={{
@@ -461,11 +463,13 @@ export function CompactPanelSheet({
           )}
         </AnimatePresence>
       </div>
-      <MobilePanelSwitcher
-        activePanel={activePanel}
-        onPanelSelect={(id) => (id === activePanel && onClose ? onClose() : onPanelSelect(id))}
-        panels={panels}
-      />
+      {!hideTabs && (
+        <MobilePanelSwitcher
+          activePanel={activePanel}
+          onPanelSelect={(id) => (id === activePanel && onClose ? onClose() : onPanelSelect(id))}
+          panels={panels}
+        />
+      )}
       <div className="shrink-0 border-t border-surface">{bottomBar}</div>
     </div>
   );

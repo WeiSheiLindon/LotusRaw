@@ -209,6 +209,7 @@ interface EditorProps {
   toolbarSlot: HTMLElement | null;
   onCopy?(): void;
   onCopySettings(): void;
+  onOpenPanelMenu?(button: HTMLElement): void;
   onPaste?(): void;
 }
 
@@ -222,6 +223,7 @@ export default function Editor({
   toolbarSlot,
   onCopy,
   onCopySettings,
+  onOpenPanelMenu,
   onPaste,
 }: EditorProps) {
   const appSettings = useSettingsStore((s) => s.appSettings);
@@ -2798,6 +2800,7 @@ export default function Editor({
       isPhone={isPhone}
       onCopy={onCopy}
       onCopySettings={onCopySettings}
+      onOpenPanelMenu={onOpenPanelMenu}
       onPaste={onPaste}
     />
   );
