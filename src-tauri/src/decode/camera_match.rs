@@ -22,7 +22,6 @@ const WHITE_SHARE: f32 = 0.99;
 
 const PROXY_SHORT_SIDE: usize = 112;
 const SQUARE: std::ops::Range<f64> = 0.9..1.1;
-const CERTAIN_QUALITY: f64 = 0.6;
 const MARGIN: f64 = 0.12;
 const CLIPPED: f32 = 0.97;
 const MAX_CLIPPED_SHARE: f32 = 0.01;
@@ -314,6 +313,7 @@ fn may_cover(scene: &Raster, preview: &Raster) -> bool {
     SQUARE.contains(&scene) || SQUARE.contains(&preview) || (scene > 1.0) == (preview > 1.0)
 }
 
+/// Tries every turn that fits: an upside-down preview can score almost as high as an upright one.
 fn align(scene: &Raster, mut preview: Raster) -> Option<Aligned> {
     let mut best: Option<Aligned> = None;
     for _ in 0..4 {
@@ -323,11 +323,7 @@ fn align(scene: &Raster, mut preview: Raster) -> Option<Aligned> {
                 .as_ref()
                 .is_none_or(|best| aligned.quality > best.quality)
         {
-            let is_certain = aligned.quality >= CERTAIN_QUALITY;
             best = Some(aligned);
-            if is_certain {
-                break;
-            }
         }
         preview = quarter_turn(&preview);
     }
@@ -516,4 +512,35 @@ pub fn fit(scene: &Raster, preview: &DynamicImage) -> Option<CameraMatch> {
         agx: color(agx, agx_exposure),
         curve,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_nearly_symmetric_preview_is_not_matched_upside_down() {
+        let level = |x: usize, y: usize| {
+            let (u, v) = (x as f32 / 167.0 - 0.5, y as f32 / 111.0 - 0.5);
+            let symmetric = (u * 9.0).cos() * (v * 6.3).cos() + (u * v * 27.0).cos();
+            0.3 + 0.1 * symmetric + 0.03 * (u * 9.0 + v * 5.0).sin()
+        };
+        let mut scene = Raster::new(168, 112, 4);
+        let mut preview = Raster::new(168, 112, 3);
+        for y in 0..112 {
+            for x in 0..168 {
+                let at = y * 168 + x;
+                scene.data[at * 4..at * 4 + 3].fill(level(x, y));
+                preview.data[at * 3..at * 3 + 3].fill(level(x, y));
+            }
+        }
+        let upside_down = quarter_turn(&quarter_turn(&preview));
+        let wrong = Aligned::new(&scene, &upside_down).unwrap().quality;
+        assert!(wrong > 0.6, "the wrong turn is not tempting: {wrong}");
+        for _ in 0..4 {
+            let aligned = align(&scene, preview.clone()).unwrap();
+            assert!(aligned.quality > 0.95, "quality {}", aligned.quality);
+            preview = quarter_turn(&preview);
+        }
+    }
 }
