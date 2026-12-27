@@ -17,7 +17,8 @@ const BACKEND_ORDER: &[&str] = if cfg!(target_os = "windows") {
 } else if cfg!(any(target_os = "macos", target_os = "ios")) {
     &["metal"]
 } else if cfg!(target_os = "android") {
-    &["gl", "vulkan"]
+    // Vulkan crashes Qualcomm's driver.
+    &["gl"]
 } else {
     &["vulkan", "gl"]
 };
@@ -158,7 +159,7 @@ pub fn choose_backend(setting: Option<&str>) -> Option<String> {
         );
     }
     let Some((failed, using)) = fallback_for(&record, crashed.as_deref(), BACKEND_ORDER) else {
-        // Left to itself, wgpu picks Vulkan, which crashes Qualcomm's driver.
+        // Left to itself, wgpu picks Vulkan.
         return cfg!(target_os = "android").then(|| BACKEND_ORDER[0].to_string());
     };
     log::info!(

@@ -1,4 +1,5 @@
 import type { ParseKeys } from 'i18next';
+import { HAS_VIDEO } from './platform';
 
 export type KeybindContext = 'photo' | 'video' | 'media';
 
@@ -22,13 +23,13 @@ export interface KeybindDefinition {
   descriptionValues?: Record<string, string | number>;
 }
 
-export interface KeybindSection {
+interface KeybindSection {
   id: KeybindDefinition['section'];
   label: string;
   tooltip?: ParseKeys;
 }
 
-export const KEYBIND_SECTIONS: KeybindSection[] = [
+const ALL_KEYBIND_SECTIONS: KeybindSection[] = [
   { id: 'library', label: 'settings.keybinds.sections.library' },
   { id: 'editing', label: 'settings.keybinds.sections.editing' },
   { id: 'view', label: 'settings.keybinds.sections.view' },
@@ -39,6 +40,11 @@ export const KEYBIND_SECTIONS: KeybindSection[] = [
   { id: 'videoTimeline', label: 'settings.keybinds.sections.videoTimeline' },
   { id: 'videoPanels', label: 'settings.keybinds.sections.videoPanels' },
 ];
+
+export const KEYBIND_SECTIONS = ALL_KEYBIND_SECTIONS.filter(({ id }) => HAS_VIDEO || !id.startsWith('video'));
+
+const isVideoKeybind = ({ action, section }: KeybindDefinition) =>
+  section.startsWith('video') || action === 'new_video_project' || action === 'open_recent_project';
 
 const videoKeybind = (
   action: string,
@@ -53,7 +59,7 @@ const videoKeybind = (
   context,
 });
 
-export const KEYBIND_DEFINITIONS: KeybindDefinition[] = [
+const ALL_KEYBIND_DEFINITIONS: KeybindDefinition[] = [
   {
     action: 'open_image',
     description: 'settings.keybinds.actions.open_image',
@@ -489,6 +495,8 @@ export const KEYBIND_DEFINITIONS: KeybindDefinition[] = [
   videoKeybind('video_panel_effects', ['shift', 'Digit4'], 'videoPanels'),
   videoKeybind('video_panel_mixer', ['shift', 'Digit5'], 'videoPanels'),
 ];
+
+export const KEYBIND_DEFINITIONS = ALL_KEYBIND_DEFINITIONS.filter((def) => HAS_VIDEO || !isVideoKeybind(def));
 
 const symMap: Record<string, string> = {
   Space: 'Space',

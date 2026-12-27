@@ -34,6 +34,8 @@ mod metadata;
 mod platform;
 mod render;
 mod retouch;
+// Photo code shares a few parts of the video engine; the rest is unused on Android.
+#[cfg_attr(target_os = "android", allow(dead_code))]
 mod video;
 
 use std::collections::HashMap;
@@ -115,6 +117,91 @@ fn force_c_numeric_locale() {
             std::env::remove_var("LC_ALL");
         }
         std::env::set_var("LC_NUMERIC", "C");
+    }
+}
+
+type CommandHandler = fn(tauri::ipc::Invoke<tauri::Wry>) -> bool;
+
+#[cfg(target_os = "android")]
+fn with_video_commands(photo: CommandHandler) -> CommandHandler {
+    photo
+}
+
+#[cfg(not(target_os = "android"))]
+fn with_video_commands(
+    photo: CommandHandler,
+) -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync + 'static {
+    let video: CommandHandler = tauri::generate_handler![
+        video::commands::video_ffmpeg_version,
+        video::encoders::video_encoders,
+        video::commands::video_probe,
+        video::commands::video_existing_files,
+        video::commands::video_seek,
+        video::commands::video_filmstrip,
+        video::commands::video_waveform,
+        video::commands::video_cancel_strip,
+        video::beats::video_beats,
+        video::audio::video_audio_chunk,
+        video::audio::video_duck_curves,
+        video::audio::video_item_loudness,
+        video::separation::video_separate,
+        video::separation::video_separation_status,
+        video::captions::video_transcribe,
+        video::captions::video_cancel_transcription,
+        video::captions::video_speech_model_ready,
+        video::captions::video_read_subtitles,
+        video::captions::video_write_subtitles,
+        video::project_files::video_save_project,
+        video::project_files::video_project_saved,
+        video::history::video_history_load,
+        video::history::video_history_save,
+        video::project_files::video_load_project,
+        video::project_files::video_recent_projects,
+        video::project_files::video_remove_recent_project,
+        video::project_files::video_new_project_path,
+        video::project_files::video_project_thumbnail_path,
+        video::project_files::video_rename_project,
+        video::revisions::video_set_project,
+        video::playback::video_play,
+        video::playback::video_stop,
+        video::playback::video_release,
+        video::playback::video_update_playback,
+        video::playback::video_render_frame,
+        video::playback::video_prepare,
+        video::playback::video_install_frame,
+        video::playback::video_export_frame,
+        video::playback::video_sequence_filmstrip,
+        video::engine::titles::video_upload_title,
+        video::engine::titles::video_missing_titles,
+        video::export::video_export,
+        video::export::video_cancel_export,
+        video::jobs::video_jobs,
+        video::jobs::video_cancel_job,
+        video::proxy::video_proxy_status,
+        video::proxy::video_create_proxies,
+        video::proxy::video_clear_cache,
+        video::stabilization::video_stabilize,
+        video::reframe::video_reframe_analyze,
+        video::reframe::video_reframe_status,
+        video::reframe::video_reframe_path,
+        video::reverse::video_reverse,
+        video::reverse::video_reverse_status,
+        video::timelapse::video_timelapse_prepare,
+        video::timelapse::video_timelapse_status,
+        video::tracking::video_track,
+        video::tracking::video_track_corners,
+        video::geometry::video_geometry,
+        video::tracking::video_cancel_track,
+        video::ai_masks::video_ai_mask_sequence,
+        video::ai_masks::video_ai_masks_ready,
+        video::ai_maps::video_clip_maps,
+        video::ai_maps::video_clip_maps_stop,
+        video::ai_maps::video_prepare_scene,
+        video::ai_maps::video_depth_preview,
+    ];
+    move |invoke| match invoke.message.command().starts_with("video_") {
+        true => video(invoke),
+        false => photo(invoke),
     }
 }
 
@@ -655,7 +742,7 @@ pub fn run() {
         })
         .manage(video::VideoState::default())
         .manage(crate::video::jobs::JobManager::default())
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler(with_video_commands(tauri::generate_handler![
             render::gpu::fallback::get_gpu_fallbacks,
             render::gpu::fallback::reset_gpu_fallback,
             render::commands::apply_adjustments,
@@ -879,73 +966,7 @@ pub fn run() {
             integrations::immich::commands::immich_media_refs,
             integrations::immich::commands::immich_link_media,
             integrations::immich::commands::immich_cancel_download,
-            video::commands::video_ffmpeg_version,
-            video::encoders::video_encoders,
-            video::commands::video_probe,
-            video::commands::video_existing_files,
-            video::commands::video_seek,
-            video::commands::video_filmstrip,
-            video::commands::video_waveform,
-            video::commands::video_cancel_strip,
-            video::beats::video_beats,
-            video::audio::video_audio_chunk,
-            video::audio::video_duck_curves,
-            video::audio::video_item_loudness,
-            video::separation::video_separate,
-            video::separation::video_separation_status,
-            video::captions::video_transcribe,
-            video::captions::video_cancel_transcription,
-            video::captions::video_speech_model_ready,
-            video::captions::video_read_subtitles,
-            video::captions::video_write_subtitles,
-            video::project_files::video_save_project,
-            video::project_files::video_project_saved,
-            video::history::video_history_load,
-            video::history::video_history_save,
-            video::project_files::video_load_project,
-            video::project_files::video_recent_projects,
-            video::project_files::video_remove_recent_project,
-            video::project_files::video_new_project_path,
-            video::project_files::video_project_thumbnail_path,
-            video::project_files::video_rename_project,
-            video::revisions::video_set_project,
-            video::playback::video_play,
-            video::playback::video_stop,
-            video::playback::video_release,
-            video::playback::video_update_playback,
-            video::playback::video_render_frame,
-            video::playback::video_prepare,
-            video::playback::video_install_frame,
-            video::playback::video_export_frame,
-            video::playback::video_sequence_filmstrip,
-            video::engine::titles::video_upload_title,
-            video::engine::titles::video_missing_titles,
-            video::export::video_export,
-            video::export::video_cancel_export,
-            video::jobs::video_jobs,
-            video::jobs::video_cancel_job,
-            video::proxy::video_proxy_status,
-            video::proxy::video_create_proxies,
-            video::proxy::video_clear_cache,
-            video::stabilization::video_stabilize,
-            video::reframe::video_reframe_analyze,
-            video::reframe::video_reframe_status,
-            video::reframe::video_reframe_path,
-            video::reverse::video_reverse,
-            video::reverse::video_reverse_status,
-            video::timelapse::video_timelapse_prepare,
-            video::timelapse::video_timelapse_status,
-            video::tracking::video_track,
-            video::tracking::video_track_corners,
-            video::geometry::video_geometry,
-            video::tracking::video_cancel_track,
-            video::ai_masks::video_ai_mask_sequence,
-            video::ai_masks::video_ai_masks_ready,
-            video::ai_maps::video_clip_maps,
-            video::ai_maps::video_clip_maps_stop,
-            video::ai_maps::video_prepare_scene,
-            video::ai_maps::video_depth_preview,
-        ])
+        ]))
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(#[allow(unused_variables)] |app_handle, event| {

@@ -75,6 +75,7 @@ import LibrarySettings, { KeywordListSettings } from './settings/LibrarySettings
 import SettingItem, { SettingsSection, settingTitle, TooltipLabel } from './settings/SettingItem';
 import { applyUiScale, clampUiScale, getDevicePixelRatio, UI_SCALE_PRESETS } from '../../utils/displayScale';
 import type { ParseKeys } from 'i18next';
+import { IS_ANDROID } from '../../utils/platform';
 
 interface ConfirmModalState {
   confirmText: string;
@@ -1930,75 +1931,79 @@ export default function SettingsPanel({
                         />
                       </SettingItem>
 
-                      <SettingItem
-                        label={t('settings.processing.backend')}
-                        description={t('settings.processing.backendDesc')}
-                        status={
-                          backendFallback &&
-                          (backendFallback.retryPending
-                            ? t('settings.processing.backendFallbackRetryPending', {
-                                failed: backendName(backendFallback.failed),
-                              })
-                            : t('settings.processing.backendFallback', {
-                                failed: backendName(backendFallback.failed),
-                                using: backendName(backendFallback.using),
-                              }))
-                        }
-                        statusAction={
-                          backendFallback && !backendFallback.retryPending
-                            ? {
-                                label: t('settings.processing.backendFallbackRetry', {
-                                  failed: backendName(backendFallback.failed),
-                                }),
-                                onClick: () => resetGpuFallback('backend'),
+                      {!IS_ANDROID && (
+                        <>
+                          <SettingItem
+                            label={t('settings.processing.backend')}
+                            description={t('settings.processing.backendDesc')}
+                            status={
+                              backendFallback &&
+                              (backendFallback.retryPending
+                                ? t('settings.processing.backendFallbackRetryPending', {
+                                    failed: backendName(backendFallback.failed),
+                                  })
+                                : t('settings.processing.backendFallback', {
+                                    failed: backendName(backendFallback.failed),
+                                    using: backendName(backendFallback.using),
+                                  }))
+                            }
+                            statusAction={
+                              backendFallback && !backendFallback.retryPending
+                                ? {
+                                    label: t('settings.processing.backendFallbackRetry', {
+                                      failed: backendName(backendFallback.failed),
+                                    }),
+                                    onClick: () => resetGpuFallback('backend'),
+                                  }
+                                : null
+                            }
+                          >
+                            <Dropdown
+                              onChange={(value: any) => handleProcessingSettingChange('processingBackend', value)}
+                              options={filteredBackendOptions}
+                              value={
+                                filteredBackendOptions.some(
+                                  (option) => option.value === processingSettings.processingBackend,
+                                )
+                                  ? processingSettings.processingBackend
+                                  : 'auto'
                               }
-                            : null
-                        }
-                      >
-                        <Dropdown
-                          onChange={(value: any) => handleProcessingSettingChange('processingBackend', value)}
-                          options={filteredBackendOptions}
-                          value={
-                            filteredBackendOptions.some(
-                              (option) => option.value === processingSettings.processingBackend,
-                            )
-                              ? processingSettings.processingBackend
-                              : 'auto'
-                          }
-                          triggerClassName="bg-bg-primary"
-                        />
-                      </SettingItem>
+                              triggerClassName="bg-bg-primary"
+                            />
+                          </SettingItem>
 
-                      <FfmpegSetting />
+                          <FfmpegSetting />
 
-                      <SettingItem
-                        label={t('settings.processing.rawDecoding')}
-                        description={t('settings.processing.rawDecodingDesc')}
-                        status={
-                          rawDecodingUnavailable
-                            ? t('settings.processing.rawDecodingUnavailable')
-                            : rawDecodingMegapixels
-                              ? t('settings.processing.rawDecodingFallback', {
-                                  megapixels: Math.round(rawDecodingMegapixels),
-                                })
-                              : null
-                        }
-                        statusAction={
-                          rawDecodingMegapixels
-                            ? {
-                                label: t('settings.processing.rawDecodingFallbackRetry'),
-                                onClick: () => resetGpuFallback('rawDecoding'),
-                              }
-                            : null
-                        }
-                      >
-                        <Dropdown
-                          onChange={(value: string) => onSettingsChange({ ...appSettings, rawDecoding: value })}
-                          options={rawDecodingOptions}
-                          value={appSettings?.rawDecoding ?? 'auto'}
-                          triggerClassName="bg-bg-primary"
-                        />
-                      </SettingItem>
+                          <SettingItem
+                            label={t('settings.processing.rawDecoding')}
+                            description={t('settings.processing.rawDecodingDesc')}
+                            status={
+                              rawDecodingUnavailable
+                                ? t('settings.processing.rawDecodingUnavailable')
+                                : rawDecodingMegapixels
+                                  ? t('settings.processing.rawDecodingFallback', {
+                                      megapixels: Math.round(rawDecodingMegapixels),
+                                    })
+                                  : null
+                            }
+                            statusAction={
+                              rawDecodingMegapixels
+                                ? {
+                                    label: t('settings.processing.rawDecodingFallbackRetry'),
+                                    onClick: () => resetGpuFallback('rawDecoding'),
+                                  }
+                                : null
+                            }
+                          >
+                            <Dropdown
+                              onChange={(value: string) => onSettingsChange({ ...appSettings, rawDecoding: value })}
+                              options={rawDecodingOptions}
+                              value={appSettings?.rawDecoding ?? 'auto'}
+                              triggerClassName="bg-bg-primary"
+                            />
+                          </SettingItem>
+                        </>
+                      )}
 
                       {osPlatform !== 'macos' && osPlatform !== 'windows' && (
                         <SettingItem

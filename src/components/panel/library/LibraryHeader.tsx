@@ -25,7 +25,7 @@ import { useSettingsStore } from '../../../store/useSettingsStore';
 import { useUIStore } from '../../../store/useUIStore';
 import { keywordValue } from '../../../utils/keywords';
 import { splitPills } from '../../../utils/libraryFilter';
-import { RULE_FIELDS, RuleCondition, conditionQuery, newCondition } from '../../../utils/smartRules';
+import { PICKABLE_FIELDS, RuleCondition, conditionQuery, newCondition } from '../../../utils/smartRules';
 import { useShortcut } from '../../../hooks/useShortcuts';
 import { Invokes } from '../../../types/invokes';
 import { CompletionItem } from '../../../types/organize';
@@ -102,7 +102,7 @@ const BOOLEAN_COMPLETIONS: Record<string, Array<{ value: string; detail: ParseKe
 const COMPLETION_TOKEN = /(^|\s)(-?)([a-z]+):([^\s"]*)$/i;
 const COMPLETION_DELAY_MS = 120;
 const MAX_COMPLETIONS = 8;
-const FILTER_FIELDS = RULE_FIELDS.map((field) => field.id).filter((id) => id !== 'text');
+const FILTER_FIELDS = PICKABLE_FIELDS.map((field) => field.id).filter((id) => id !== 'text');
 
 const completionValue = (field: string, item: CompletionItem) => {
   const value =

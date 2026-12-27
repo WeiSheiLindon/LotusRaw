@@ -55,6 +55,10 @@ static GAVE_UP: AtomicBool = AtomicBool::new(false);
 static LOADING: Mutex<()> = Mutex::new(());
 
 pub fn get() -> Option<&'static Libav> {
+    // The Android app is built without FFmpeg and the video editor.
+    if cfg!(target_os = "android") {
+        return None;
+    }
     if let Some(libav) = LIBAV.get() {
         return Some(libav);
     }

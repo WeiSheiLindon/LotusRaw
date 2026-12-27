@@ -15,7 +15,7 @@ import { useOrganizeStore } from '../../store/useOrganizeStore';
 import { createAlbum, editSmartAlbum } from '../../utils/libraryOps';
 import { keywordLabel, keywordLeaf, keywordValue, parseKeywordValue } from '../../utils/keywords';
 import {
-  RULE_FIELDS,
+  PICKABLE_FIELDS,
   RuleCondition,
   RuleGroup,
   RuleMatch,
@@ -159,7 +159,10 @@ export function ConditionRow({
   const def = ruleField(condition.field);
   const fieldOptions = useMemo(
     () =>
-      RULE_FIELDS.map((field) => ({ value: field.id, label: t(`library.smartAlbum.fields.${field.id}` as ParseKeys) })),
+      PICKABLE_FIELDS.map((field) => ({
+        value: field.id,
+        label: t(`library.smartAlbum.fields.${field.id}` as ParseKeys),
+      })),
     [t],
   );
 

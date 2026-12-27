@@ -1,3 +1,5 @@
+import { HAS_VIDEO } from './platform';
+
 export type RuleMatch = 'all' | 'any' | 'none';
 
 export type RuleOp =
@@ -38,14 +40,14 @@ export interface RuleGroup {
 
 export type RuleNode = RuleCondition | RuleGroup;
 
-export interface RuleFieldDef {
+interface RuleFieldDef {
   id: string;
   ops: Array<RuleOp>;
   kind: 'text' | 'number' | 'date' | 'keyword' | 'choice';
   choices?: Array<string>;
 }
 
-export const RULE_FIELDS: Array<RuleFieldDef> = [
+const RULE_FIELDS: Array<RuleFieldDef> = [
   { id: 'rating', ops: ['is', 'isNot', 'atLeast', 'atMost'], kind: 'choice', choices: ['0', '1', '2', '3', '4', '5'] },
   { id: 'flag', ops: ['is', 'isNot'], kind: 'choice', choices: ['pick', 'reject', 'none'] },
   {
@@ -64,7 +66,12 @@ export const RULE_FIELDS: Array<RuleFieldDef> = [
   { id: 'aperture', ops: ['is', 'atLeast', 'atMost', 'above', 'below', 'between'], kind: 'number' },
   { id: 'shutter', ops: ['is', 'atLeast', 'atMost', 'above', 'below', 'between'], kind: 'text' },
   { id: 'focal', ops: ['is', 'atLeast', 'atMost', 'above', 'below', 'between'], kind: 'number' },
-  { id: 'type', ops: ['is', 'isNot'], kind: 'choice', choices: ['raw', 'jpeg', 'photo', 'video', 'project'] },
+  {
+    id: 'type',
+    ops: ['is', 'isNot'],
+    kind: 'choice',
+    choices: ['raw', 'jpeg', 'photo', ...(HAS_VIDEO ? ['video', 'project'] : [])],
+  },
   { id: 'ext', ops: ['is', 'isNot'], kind: 'text' },
   { id: 'name', ops: ['contains', 'notContains'], kind: 'text' },
   { id: 'folder', ops: ['contains', 'notContains'], kind: 'text' },
@@ -77,6 +84,8 @@ export const RULE_FIELDS: Array<RuleFieldDef> = [
   { id: 'country', ops: ['is', 'isNot', 'isEmpty', 'isNotEmpty'], kind: 'text' },
   { id: 'dup', ops: ['is'], kind: 'choice', choices: ['no', 'yes'] },
 ];
+
+export const PICKABLE_FIELDS = RULE_FIELDS.filter(({ id }) => HAS_VIDEO || !['dur', 'fps'].includes(id));
 
 const FIELD_ALIASES: Record<string, string> = {
   f: 'aperture',

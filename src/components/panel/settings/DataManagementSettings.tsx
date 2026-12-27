@@ -14,6 +14,7 @@ import { forgetThumbnails } from '../../../utils/thumbnails';
 import { DEFAULT_IMMICH_SETTINGS } from '../../../utils/immichApi';
 import { useImmichStore } from '../../../store/useImmichStore';
 import { VideoCachePart, restoreAfterCacheClear } from '../../../store/videoIntegration';
+import { HAS_VIDEO } from '../../../utils/platform';
 
 interface StorageUsage {
   thumbnails: number;
@@ -118,7 +119,7 @@ const storageEntries: Array<StorageItem | StorageGroup> = [
       }),
     },
   },
-  videoCache,
+  ...(HAS_VIDEO ? [videoCache] : []),
   { key: 'metadata', color: 'bg-[#8aa3a4]' },
   { key: 'logs', color: 'bg-[#8e8e8e]' },
 ];

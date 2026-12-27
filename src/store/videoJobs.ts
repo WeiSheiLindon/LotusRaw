@@ -15,6 +15,7 @@ import {
   separatedPaths,
 } from './videoMotion';
 import { requestProgramFrame } from './videoView';
+import { HAS_VIDEO } from '../utils/platform';
 
 export type JobState = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
 
@@ -121,7 +122,7 @@ const proxyImmichMedia = ({ session, project, media }: ReturnType<typeof getVide
 };
 
 export const watchVideoJobs = () => {
-  if (listening) return;
+  if (listening || !HAS_VIDEO) return;
   listening = true;
   void listen<Array<VideoJob>>('video-jobs', (event) => {
     const refresh = finishedRefresh(useVideoJobs.getState().jobs, event.payload);

@@ -160,6 +160,7 @@ import { nextLibraryRedo, nextLibraryUndo, redoLibraryChange, undoLibraryChange 
 import { canGoToFolder, goToFolder, openSmartAlbumEditor } from '../store/useOrganizeStore';
 import { findDuplicates } from '../store/useReviewStore';
 import type { ParseKeys, TFunction } from 'i18next';
+import { HAS_VIDEO } from '../utils/platform';
 
 const FILE_LABELS = {
   copy: [
@@ -972,7 +973,7 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
         shortcut: keysActOnSelection && (inLibrary || videoKind() !== 'project') ? 'new_video_project' : undefined,
         onClick: () => newVideoProjectFrom(finalSelection),
       };
-      const addToProjects = projectsToAddTo().map((recent) => ({
+      const addToProjects = (HAS_VIDEO ? projectsToAddTo() : []).map((recent) => ({
         icon: ListPlus,
         label: t('contextMenus.thumbnail.addToNamedProject', { name: recent.name }),
         onClick: () => void addToProjectFile(recent.path, finalSelection),
@@ -1199,24 +1200,28 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
             },
           ],
         },
-        addToProjects.length > 0 || finalSelection.some(isPhotoFile)
-          ? {
-              label: t('contextMenus.thumbnail.videoProject'),
-              icon: Clapperboard,
-              submenu: [
-                newProjectOption,
-                {
-                  photoOnly: true,
-                  icon: Timer,
-                  label: t('video.timelapse.create'),
-                  disabled: timelapsePhotos(finalSelection).length < 2,
-                  onClick: () => openTimelapseDialog(finalSelection),
-                },
-                { type: OPTION_SEPARATOR },
-                ...addToProjects,
-              ],
-            }
-          : newProjectOption,
+        ...(HAS_VIDEO
+          ? [
+              addToProjects.length > 0 || finalSelection.some(isPhotoFile)
+                ? {
+                    label: t('contextMenus.thumbnail.videoProject'),
+                    icon: Clapperboard,
+                    submenu: [
+                      newProjectOption,
+                      {
+                        photoOnly: true,
+                        icon: Timer,
+                        label: t('video.timelapse.create'),
+                        disabled: timelapsePhotos(finalSelection).length < 2,
+                        onClick: () => openTimelapseDialog(finalSelection),
+                      },
+                      { type: OPTION_SEPARATOR },
+                      ...addToProjects,
+                    ],
+                  }
+                : newProjectOption,
+            ]
+          : []),
         { type: OPTION_SEPARATOR },
         {
           label: copyLabel,
@@ -1853,13 +1858,17 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
           onClick: () => props.handleImportClick(currentFolderPath as string),
           disabled: !currentFolderPath || isAlbumView,
         },
-        {
-          icon: Clapperboard,
-          label: t('contextMenus.library.newVideoProject'),
-          disabled: !canCreateFrom(useLibraryStore.getState().multiSelectedPaths),
-          shortcut: 'new_video_project',
-          onClick: newVideoProject,
-        },
+        ...(HAS_VIDEO
+          ? [
+              {
+                icon: Clapperboard,
+                label: t('contextMenus.library.newVideoProject'),
+                disabled: !canCreateFrom(useLibraryStore.getState().multiSelectedPaths),
+                shortcut: 'new_video_project',
+                onClick: newVideoProject,
+              },
+            ]
+          : []),
         { type: OPTION_SEPARATOR },
         {
           icon: Trash2,

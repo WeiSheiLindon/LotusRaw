@@ -65,6 +65,9 @@ fn memory() -> MutexGuard<'static, Memory> {
 }
 
 fn raw_decoding() -> String {
+    if cfg!(target_os = "android") {
+        return "cpu".to_string();
+    }
     app_handle()
         .and_then(|handle| load_settings(handle.clone()).ok())
         .and_then(|settings| settings.raw_decoding)

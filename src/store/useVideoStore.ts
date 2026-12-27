@@ -98,6 +98,7 @@ import {
   showsFramePanels,
 } from './videoView';
 import { releasePreviewUrl } from '../utils/ImageLRUCache';
+import { HAS_VIDEO } from '../utils/platform';
 
 const MAX_UNDO = 100;
 const MERGE_WINDOW_MS = 800;
@@ -258,7 +259,7 @@ export const notifyFrameError = (error: unknown) => {
 };
 
 const gpuRendererOf = (state: ReturnType<typeof useSettingsStore.getState>) =>
-  state.appSettings?.useWgpuRenderer !== false;
+  HAS_VIDEO && state.appSettings?.useWgpuRenderer !== false;
 
 const hasGpuRenderer = () => gpuRendererOf(useSettingsStore.getState());
 

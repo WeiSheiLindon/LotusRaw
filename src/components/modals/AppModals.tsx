@@ -18,6 +18,7 @@ import { ProjectSwitcher, TimelapseModal } from '../../store/videoIntegration';
 import { AppSettings } from '../../types/settings';
 import { AlbumItem, AlbumGroup, MergeSettings } from '../../types/library';
 import { CopyPasteSettings } from '../../utils/adjustments';
+import { HAS_VIDEO } from '../../utils/platform';
 
 export interface AppModalsProps {
   handleImageSelect: (path: string) => void;
@@ -190,8 +191,8 @@ export default function AppModals(props: AppModalsProps) {
         onSave={props.handleSaveCollage}
         sourceImages={collageModalState.sourceImages}
       />
-      <TimelapseModal />
-      <ProjectSwitcher />
+      {HAS_VIDEO && <TimelapseModal />}
+      {HAS_VIDEO && <ProjectSwitcher />}
       <OrganizeModals />
     </>
   );
