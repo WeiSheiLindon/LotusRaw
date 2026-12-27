@@ -175,6 +175,21 @@ const ORIGIN_STEP = 'origin';
 const storedHistories = new Map<string, StoredHistory>();
 const loadingSteps = new Set<string>();
 let historyPath: string | null = null;
+
+let openingPath: string | null = null;
+
+/** Notes which photo was asked for: the store switches to it a moment later. */
+export const setOpeningPhoto = (path: string | null) => {
+  openingPath = path;
+};
+
+/** While a photo opens, the store can still hold the previous photo or its adjustments. */
+export const isAwaitingAdjustments = () => {
+  const { selectedImage } = useEditorStore.getState();
+  if (!selectedImage) return false;
+  if (openingPath !== null && openingPath !== selectedImage.path) return true;
+  return !selectedImage.isReady && historyPath !== selectedImage.path;
+};
 let historyGeneration = 0;
 let pendingStep: string | null = null;
 

@@ -43,6 +43,8 @@ interface SliderProps {
   markers?: Array<SliderMarker>;
   max: number;
   menuLabel?: string;
+  /** Replaces setting the default value, for a slider whose reset also affects another one. */
+  onReset?(): void;
   min: number;
   minLabel?: string;
   onChange(event: SliderChangeEvent): void;
@@ -87,6 +89,7 @@ const Slider = ({
   markers,
   max,
   menuLabel,
+  onReset,
   min,
   minLabel,
   onChange,
@@ -480,12 +483,11 @@ const Slider = ({
     if (disabled) return;
 
     setInputValue(String(resetValue));
-    const syntheticEvent = {
-      target: {
-        value: resetValue,
-      },
-    };
-    onChange(syntheticEvent);
+    if (onReset) {
+      onReset();
+    } else {
+      onChange({ target: { value: resetValue } });
+    }
     onPointerUp?.();
   };
 

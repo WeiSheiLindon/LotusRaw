@@ -8,6 +8,7 @@ import { useEditorStore } from '../store/useEditorStore';
 import { useLibraryStore } from '../store/useLibraryStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { Invokes } from '../types/invokes';
+import type { Adjustments } from '../utils/adjustments';
 
 export function notifyEmbeddedPreview(loadImageResult: any) {
   if (loadImageResult?.is_embedded_preview) {
@@ -15,7 +16,10 @@ export function notifyEmbeddedPreview(loadImageResult: any) {
   }
 }
 
-export function useImageLoader(cachedEditStateRef: React.RefObject<any>) {
+export function useImageLoader(
+  cachedEditStateRef: React.RefObject<any>,
+  prevAdjustmentsRef: React.RefObject<{ path: string; adjustments: Adjustments } | null>,
+) {
   const selectedImage = useEditorStore((s) => s.selectedImage);
   const adjustments = useEditorStore((s) => s.adjustments);
   const histogram = useEditorStore((s) => s.histogram);
@@ -54,18 +58,22 @@ export function useImageLoader(cachedEditStateRef: React.RefObject<any>) {
       let isEffectActive = true;
 
       const loadMetadataEarly = async () => {
+        const showAdjustments = (adjustments: Adjustments) => {
+          setEditor({ adjustments });
+          resetHistory(adjustments, selectedImage.path, true);
+          // Changes made from here on are saved, even before the photo itself has loaded.
+          prevAdjustmentsRef.current = { path: selectedImage.path, adjustments };
+        };
         try {
           await clearSessionCaches().catch((e) => console.warn('Cache clear failed:', e));
 
           const metadata: any = await invoke(Invokes.LoadMetadata, { path: selectedImage.path, reconcile: true });
           if (!isEffectActive) return;
 
-          const initialAdjusts = adjustmentsFromMetadata(metadata.adjustments);
-
-          setEditor({ adjustments: initialAdjusts });
-          resetHistory(initialAdjusts, selectedImage.path, true);
+          showAdjustments(adjustmentsFromMetadata(metadata.adjustments));
         } catch (err) {
           console.error('Failed to load metadata early:', err);
+          if (isEffectActive) showAdjustments(adjustmentsFromMetadata(null));
         }
       };
 

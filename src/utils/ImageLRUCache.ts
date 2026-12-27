@@ -32,6 +32,11 @@ class ImageLRUCache {
     return entry;
   }
 
+  /** Reads an entry without marking it as used. */
+  peek(key: string): ImageCacheEntry | undefined {
+    return this.cache.get(key);
+  }
+
   set(key: string, entry: ImageCacheEntry): void {
     if (this.cache.has(key)) {
       this.cleanupEntry(this.cache.get(key)!, entry);

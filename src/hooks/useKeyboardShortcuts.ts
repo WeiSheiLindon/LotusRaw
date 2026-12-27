@@ -22,7 +22,6 @@ import { useLibraryActions } from './useLibraryActions';
 import { getDevicePixelRatio } from '../utils/displayScale';
 import {
   blocksPhotoAction,
-  canOpenInEditor,
   newVideoProject,
   openProjectSwitcher,
   photoEditHistory,
@@ -35,6 +34,7 @@ import {
 import { deleteActivePenPoint, hasActivePenPoint } from '../components/panel/editor/overlays/ShapeMaskOverlay';
 import { shortcutTargets, toggleSetKeyword } from '../store/useOrganizeStore';
 import { isPathsViewId, targetAlbumId } from '../store/useNavigatorStore';
+import { adjacentImagePath } from '../utils/adjacentImage';
 import { addToAlbum } from '../utils/libraryOps';
 import { isImmichAlbumId } from '../utils/immichApi';
 
@@ -149,15 +149,8 @@ export const useKeyboardShortcuts = ({
       s.ui.activeView === 'editor' ? matchVideoShortcut(e) : null;
 
     const selectAdjacentImage = (s: ShortcutState, direction: number) => {
-      const list = sortedListRef.current;
-      const listIndex = list.findIndex((img) => img.path === s.editor.selectedImage!.path);
-      const currentIndex = listIndex === -1 && direction < 0 ? 0 : listIndex;
-      for (let step = 1; step < list.length; step++) {
-        const { path } = list[(currentIndex + direction * step + list.length * step) % list.length];
-        if (!canOpenInEditor(path)) continue;
-        handleImageSelect(path, true);
-        return;
-      }
+      const path = adjacentImagePath(sortedListRef.current, s.editor.selectedImage!.path, direction, true);
+      if (path) handleImageSelect(path, true);
     };
 
     const getImagePathsForCopy = (s: any): Array<string> => {

@@ -114,6 +114,8 @@ import { Panel, PanelRegion } from './types/ui';
 
 import ImageProcessingManager from './components/managers/ImageProcessingManager';
 import ImageLoaderManager from './components/managers/ImageLoaderManager';
+import { getCroppedDimensions } from './utils/cropUtils';
+import { isTextInput } from './utils/textInput';
 import { isImmichAlbumId } from './utils/immichApi';
 import { guardWindowClose, watchWindowClose } from './utils/windowClose';
 import { loadFolderChildren } from './utils/libraryOps';
@@ -327,6 +329,11 @@ function App() {
     };
   });
 
+  // The size without the on-screen keyboard. It picks the layout: switching between portrait and landscape rebuilds the
+  // panels, which would remove the focused text field and close the keyboard again.
+  const [layoutSize, setLayoutSize] = useState(viewportSize);
+  const isKeyboardOpenRef = useRef(false);
+
   const isBackendReadyRef = useRef(true);
   const previewJobIdRef = useRef<number>(0);
   const latestRenderedJobIdRef = useRef<number>(0);
@@ -360,6 +367,18 @@ function App() {
   useEditorSystemBars();
 
   const isAndroid = osPlatform === 'android';
+
+  const PANEL_RESIZE_MS = 350;
+  // The keyboard can cover the field that opened it once the panels have adapted to the smaller screen.
+  const isKeyboardOpen = isAndroid && viewportSize.height < layoutSize.height;
+  useEffect(() => {
+    if (!isKeyboardOpen) return;
+    const timer = setTimeout(() => {
+      if (isTextInput(document.activeElement)) document.activeElement?.scrollIntoView({ block: 'nearest' });
+    }, PANEL_RESIZE_MS);
+    return () => clearTimeout(timer);
+  }, [isKeyboardOpen, viewportSize.height]);
+
   const COMPACT_EDITOR_MAX_WIDTH = 900;
   const ANDROID_COMPACT_MAX_WIDTH = 600;
   const ANDROID_FULL_MIN_WIDTH = 1000;
@@ -367,9 +386,9 @@ function App() {
   const PHONE_MIN_PANEL_WIDTH = 258; // The narrowest that fits the toolbar.
   const PHONE_MIN_TABBED_PANEL_WIDTH = 300;
 
-  const isPortraitViewport = viewportSize.width > 0 && viewportSize.height > viewportSize.width;
+  const isPortraitViewport = layoutSize.width > 0 && layoutSize.height > layoutSize.width;
 
-  const isPhone = isAndroid && Math.min(viewportSize.width, viewportSize.height) < ANDROID_COMPACT_MAX_WIDTH;
+  const isPhone = isAndroid && Math.min(layoutSize.width, layoutSize.height) < ANDROID_COMPACT_MAX_WIDTH;
   useLayoutEffect(() => {
     document.documentElement.toggleAttribute('data-phone', isPhone);
   }, [isPhone]);
@@ -407,12 +426,21 @@ function App() {
     ) {
       return null;
     }
-    if (adjustments?.aspectRatio && adjustments.aspectRatio > 0) return adjustments.aspectRatio;
-    const ratio = originalSize.width / originalSize.height;
-    return (adjustments?.orientationSteps || 0) % 2 !== 0 ? 1 / ratio : ratio;
+    // The crop tool shows the whole photo.
+    const crop = activePanel === Panel.Crop ? null : adjustments?.crop;
+    const { width, height } = getCroppedDimensions(
+      originalSize.width,
+      originalSize.height,
+      adjustments?.orientationSteps || 0,
+      crop,
+    );
+    return width / height;
   });
   // Most photos are 3:2, so the panel rarely moves when the real size is known.
-  const phoneImageRatio = imageRatio ?? 1.5;
+  const loadingImageRatio = useProcessStore((state) =>
+    selectedImage && imageRatio === null ? state.thumbnailRatios[selectedImage.path] : undefined,
+  );
+  const phoneImageRatio = imageRatio ?? loadingImageRatio ?? 1.5;
 
   const getDynamicCompactPanelHeight = () => {
     const halfScreenHeight = viewportSize.height > 0 ? Math.round(viewportSize.height * 0.5) : 340;
@@ -616,6 +644,17 @@ function App() {
       setViewportSize((prev) =>
         prev.width === nextViewportSize.width && prev.height === nextViewportSize.height ? prev : nextViewportSize,
       );
+      setLayoutSize((prev) => {
+        const isShorter = nextViewportSize.width === prev.width && nextViewportSize.height < prev.height;
+        if (isShorter && (isKeyboardOpenRef.current || isTextInput(document.activeElement))) {
+          isKeyboardOpenRef.current = true;
+          return prev;
+        }
+        isKeyboardOpenRef.current = false;
+        return prev.width === nextViewportSize.width && prev.height === nextViewportSize.height
+          ? prev
+          : nextViewportSize;
+      });
     };
 
     updateViewportSize();
@@ -1186,7 +1225,7 @@ function App() {
         latestRenderedJobIdRef={latestRenderedJobIdRef}
         currentResRef={currentResRef}
       />
-      <ImageLoaderManager cachedEditStateRef={cachedEditStateRef} />
+      <ImageLoaderManager cachedEditStateRef={cachedEditStateRef} prevAdjustmentsRef={prevAdjustmentsRef} />
       <div
         id={MODAL_ROOT_ID}
         className={clsx(

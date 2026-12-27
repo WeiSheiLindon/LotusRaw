@@ -25,6 +25,7 @@ import {
 import { useLibraryStore } from '../../store/useLibraryStore';
 import { useProcessStore } from '../../store/useProcessStore';
 import { useLookEditable, useVideoKind } from '../../store/videoIntegration';
+import { adjacentImagePath } from '../../utils/adjacentImage';
 import { getImageFlag } from '../../utils/imageFlags';
 
 import { ImageFile } from '../../types/library';
@@ -261,6 +262,9 @@ export default function EditorView({
       })),
     );
 
+  const getAdjacentPhoto = (path: string, direction: number) =>
+    adjacentImagePath(sortedImageList, path, direction, false);
+
   const editorNode = (
     <Editor
       onBackToLibrary={handleBackToLibrary}
@@ -274,6 +278,7 @@ export default function EditorView({
       onCopy={isLookEditable ? handleCopyAdjustments : undefined}
       onCopySettings={() => setUI({ isCopyPasteSettingsModalOpen: true })}
       onPaste={canPaste ? () => handlePasteAdjustments() : undefined}
+      getAdjacentPhoto={videoKind === 'none' ? getAdjacentPhoto : undefined}
     />
   );
 

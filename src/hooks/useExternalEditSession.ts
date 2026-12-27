@@ -5,7 +5,7 @@ import i18n from 'i18next';
 import { toast } from 'react-toastify';
 
 import { useProcessStore } from '../store/useProcessStore';
-import { useEditorStore } from '../store/useEditorStore';
+import { isAwaitingAdjustments, useEditorStore } from '../store/useEditorStore';
 import { useLibraryStore } from '../store/useLibraryStore';
 import { confirmProjectLeave, isProjectPath } from '../store/videoIntegration';
 import { Invokes } from '../types/invokes';
@@ -134,8 +134,8 @@ export function useExternalEditSession(
         baseOriginFolders: [],
         exportSettings,
         outputFormat: session.format,
-        currentEditPath: selectedImage.path,
-        currentEditAdjustments: adjustments || null,
+        currentEditPath: isAwaitingAdjustments() ? null : selectedImage.path,
+        currentEditAdjustments: isAwaitingAdjustments() ? null : adjustments || null,
       });
     } catch (error) {
       setIsFinishing(false);

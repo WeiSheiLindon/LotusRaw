@@ -46,7 +46,7 @@ import { useDisplayStatus } from '../../../hooks/useDisplayStatus';
 import Text from '../../ui/Text';
 import PanelHeader from '../../ui/PanelHeader';
 import { TextColors, TextVariants, TextWeights } from '../../../types/typography';
-import { useEditorStore } from '../../../store/useEditorStore';
+import { isAwaitingAdjustments, useEditorStore } from '../../../store/useEditorStore';
 import { useUIStore } from '../../../store/useUIStore';
 import { isVideoPath, photoEditorImage, useVideoKind } from '../../../store/videoIntegration';
 import {
@@ -629,8 +629,12 @@ export default function ExportPanel({
           baseOriginFolders: rootPaths,
           exportSettings,
           outputFormat: selectedFormat.extensions[0],
-          currentEditPath: photoEditorImage()?.path || null,
-          currentEditAdjustments: adjustmentsRef.current || null,
+          ...(isAwaitingAdjustments()
+            ? { currentEditPath: null, currentEditAdjustments: null }
+            : {
+                currentEditPath: photoEditorImage()?.path || null,
+                currentEditAdjustments: useEditorStore.getState().adjustments || null,
+              }),
         });
       }
     } catch (error) {

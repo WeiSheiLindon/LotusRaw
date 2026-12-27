@@ -6,7 +6,7 @@ import { toast } from 'react-toastify';
 import i18n from 'i18next';
 import { findImage } from '../utils/imageFlags';
 import { findAlbum, selectionWith, useLibraryStore } from '../store/useLibraryStore';
-import { canvasToolState, useEditorStore } from '../store/useEditorStore';
+import { canvasToolState, setOpeningPhoto, useEditorStore } from '../store/useEditorStore';
 import { useUIStore } from '../store/useUIStore';
 import { useProcessStore } from '../store/useProcessStore';
 import { useSettingsStore } from '../store/useSettingsStore';
@@ -193,8 +193,12 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
         setUI({ activeView: 'editor' });
       }
 
-      if (selectedImage?.path === path) return;
+      if (selectedImage?.path === path) {
+        setOpeningPhoto(null);
+        return;
+      }
 
+      setOpeningPhoto(path);
       debouncedSave.flush();
 
       if (selectedImage?.path && cachedEditStateRef.current) {
@@ -224,6 +228,7 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
         setEditor({ wgpuPhase: 'hidden' });
       }
 
+      setOpeningPhoto(null);
       stashHistory();
       selectedImagePathRef.current = path;
 
@@ -247,6 +252,7 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
       setUI({
         isLibraryExportPanelVisible: false,
         compactEditorPanelHeightOverride: null,
+        phonePanelWidthOverride: null,
       });
 
       if (isFrontendCached && cached) {
@@ -291,7 +297,8 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
           .then((metadata: any) => {
             if (selectedImagePathRef.current !== path) return;
             const freshAdjustments = adjustmentsFromMetadata(metadata.adjustments);
-            if (!isSliderDragging && !isSameValue(cached.adjustments, freshAdjustments)) {
+            const isEdited = useEditorStore.getState().adjustments !== cached.adjustments;
+            if (!isSliderDragging && !isEdited && !isSameValue(cached.adjustments, freshAdjustments)) {
               setEditor({ adjustments: freshAdjustments });
               resetHistory(freshAdjustments, path, true);
               prevAdjustmentsRef.current = { path, adjustments: freshAdjustments };

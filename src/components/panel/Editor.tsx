@@ -62,11 +62,14 @@ import {
   useProgramCanvas,
   useVideoPlaying,
 } from '../../store/videoIntegration';
+import PhotoPages from './editor/PhotoPages';
 import ViewerModePill from '../video/ViewerModePill';
 import { useAiMasking } from '../../hooks/useAiMasking';
+import { usePhotoPager } from '../../hooks/usePhotoPager';
 import { useMaskAnchoring } from '../../hooks/useMaskAnchoring';
 import { useEditorActions, withRotation } from '../../hooks/useEditorActions';
 import { clickZoomTarget, interpretWheel, movedBeyondClick } from '../../utils/canvasControls';
+import { isTextInput } from '../../utils/textInput';
 import { getVisibleImageRegion } from '../../utils/previewResolution';
 import { getDevicePixelRatio } from '../../utils/displayScale';
 
@@ -211,7 +214,12 @@ interface EditorProps {
   onCopySettings(): void;
   onOpenPanelMenu?(button: HTMLElement): void;
   onPaste?(): void;
+  /** The next (1) or previous (-1) photo to swipe to. */
+  getAdjacentPhoto?(path: string, direction: number): string | null;
 }
+
+const noAdjacentPhoto = () => null;
+const openPhoto = (path: string) => useUIStore.getState().imageSelectHandler?.(path, true);
 
 export default function Editor({
   onBackToLibrary,
@@ -225,6 +233,7 @@ export default function Editor({
   onCopySettings,
   onOpenPanelMenu,
   onPaste,
+  getAdjacentPhoto,
 }: EditorProps) {
   const appSettings = useSettingsStore((s) => s.appSettings);
   const osPlatform = useSettingsStore((s) => s.osPlatform);
@@ -1119,9 +1128,27 @@ export default function Editor({
     setAdjustments,
   ]);
 
+  const trackRef = useRef<HTMLDivElement>(null);
+  const pager = usePhotoPager({
+    path: selectedImage?.path ?? null,
+    previewUrl: selectedImage?.isReady ? finalPreviewUrl : null,
+    isEnabled: isAndroid && !!getAdjacentPhoto && !isPanningDisabled && !activeSubMask && compareView === 'off',
+    trackRef,
+    getAdjacentPhoto: getAdjacentPhoto ?? noAdjacentPhoto,
+    onOpenPhoto: openPhoto,
+  });
+  const { start: startPaging, drag: dragPage, end: endPaging, isPaging, shouldSuppressClick, uncover } = pager;
+
+  useEffect(() => {
+    if (transformScale !== 1 || isPanningDisabled) uncover();
+  }, [transformScale, isPanningDisabled, uncover]);
+
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       if ((e.target as HTMLElement).closest('[data-split-divider]')) return;
+      // Applies a typed value to this photo, before a swipe can open another one.
+      if (e.pointerType === 'touch' && isTextInput(document.activeElement))
+        (document.activeElement as HTMLElement).blur();
       wasPanningDisabledOnDown.current = isPanningDisabled;
       suppressContextMenuRef.current = false;
 
@@ -1186,6 +1213,12 @@ export default function Editor({
         isMiddleMousePanning.current = true;
       }
 
+      if (e.pointerType === 'touch') {
+        // Only the photo at its full, unzoomed size can be swiped away.
+        startPaging(e, Math.abs(transformStateRef.current.scale - 1) < 0.01);
+        if (isPaging() && activePointers.current.size > 0) return;
+      }
+
       if (animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
       if (physicsFrameId.current) cancelAnimationFrame(physicsFrameId.current);
 
@@ -1207,7 +1240,7 @@ export default function Editor({
 
       if (e.pointerType === 'mouse') e.currentTarget.setPointerCapture(e.pointerId);
     },
-    [isPanningDisabled, isBrushActive, isCropping, getEffectiveCrop],
+    [isPanningDisabled, isBrushActive, isCropping, getEffectiveCrop, startPaging, isPaging],
   );
 
   useEffect(() => {
@@ -1269,6 +1302,10 @@ export default function Editor({
 
       if (!activePointers.current.has(e.pointerId)) return;
       activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (dragPage(e)) {
+        lastPanPos.current = { x: e.clientX, y: e.clientY };
+        return;
+      }
 
       const canPan = !isPanningDisabled || isMiddleMousePanning.current;
 
@@ -1322,6 +1359,7 @@ export default function Editor({
     [
       applyTransform,
       clampToBounds,
+      dragPage,
       getTransformBounds,
       isPanningDisabled,
       isPanningState,
@@ -1369,6 +1407,7 @@ export default function Editor({
         return;
       }
 
+      const isPagingGesture = endPaging(e);
       activePointers.current.delete(e.pointerId);
 
       if (e.currentTarget.hasPointerCapture(e.pointerId)) {
@@ -1384,6 +1423,8 @@ export default function Editor({
         lastPinch.current = null;
         setIsPanningState(false);
         isMiddleMousePanning.current = false;
+
+        if (isPagingGesture) return;
 
         let vx = 0,
           vy = 0;
@@ -1408,7 +1449,7 @@ export default function Editor({
         }
       }
     },
-    [getTransformBounds, startPhysicsLoop, handleStraighten],
+    [getTransformBounds, startPhysicsLoop, handleStraighten, endPaging],
   );
 
   const handleContextMenu = useCallback(
@@ -1439,7 +1480,7 @@ export default function Editor({
         (e.target as HTMLElement).closest('[data-split-divider]')
       )
         return;
-      if (isPanningDisabled || wasPanningDisabledOnDown.current) return;
+      if (isPanningDisabled || wasPanningDisabledOnDown.current || shouldSuppressClick()) return;
 
       if (mouseDownPos.current && movedBeyondClick(mouseDownPos.current, e.clientX, e.clientY)) return;
 
@@ -1488,7 +1529,7 @@ export default function Editor({
         animateTransform(newPositionX, newPositionY, zoomTarget, clickAnimationTime);
       }
     },
-    [isPanningDisabled, animateTransform, straightenDragLine, appSettings?.zoomPhotoToPixelClick],
+    [isPanningDisabled, shouldSuppressClick, animateTransform, straightenDragLine, appSettings?.zoomPhotoToPixelClick],
   );
 
   useEffect(() => {
@@ -2864,87 +2905,96 @@ export default function Editor({
           onPointerCancel={handlePointerUp}
           onClick={handleClick}
         >
-          {showSpinner && (
-            <div
-              className={clsx(
-                'absolute inset-0 bg-bg-secondary/80 flex items-center justify-center z-50 transition-opacity duration-300',
-                isLoaderVisible ? 'opacity-100' : 'opacity-0 pointer-events-none',
-              )}
-            >
-              <Loader2 size={48} className="animate-spin text-accent" />
-            </div>
-          )}
+          <div ref={trackRef} className="absolute inset-0">
+            {showSpinner && (
+              <div
+                className={clsx(
+                  'absolute inset-0 bg-bg-secondary/80 flex items-center justify-center z-50 transition-opacity duration-300',
+                  isLoaderVisible ? 'opacity-100' : 'opacity-0 pointer-events-none',
+                )}
+              >
+                <Loader2 size={48} className="animate-spin text-accent" />
+              </div>
+            )}
 
-          <div
-            ref={contentRef}
-            className="w-full h-full flex items-center justify-center origin-top-left"
-            style={{ transform: contentTransform }}
-          >
-            <ImageCanvas
-              appSettings={appSettings}
-              activeAiPatchContainerId={activeAiPatchContainerId}
-              activeAiSubMaskId={activeAiSubMaskId}
-              activeMaskContainerId={activeMaskContainerId}
-              activeMaskId={activeMaskId}
-              adjustments={adjustments}
-              brushSettings={brushSettings}
-              crop={crop}
-              finalPreviewUrl={finalPreviewUrl}
-              handleCropComplete={handleCropComplete}
-              imageRenderSize={imageRenderSize}
-              isAiEditing={isAiEditing}
-              isCropping={isCropping}
-              isMaskControlHovered={isMaskControlHovered}
-              isMasking={isMasking}
-              isStraightenActive={isStraightenActive}
-              isRotationActive={isRotationActive}
-              isSliderDragging={isSliderDragging}
-              maskOverlay={maskOverlay}
-              onGenerateAiMask={handleGenerateAiMask}
-              onSelectAiPatchContainer={handleSelectAiPatchContainer}
-              onSelectMaskContainer={handleSelectMaskContainer}
-              onLiveMaskPreview={handleLiveMaskPreview}
-              onStampSource={handleStampSource}
-              onQuickErase={handleQuickErase}
-              onSelectAiSubMask={handleSelectAiSubMask}
-              onSelectMask={handleSelectMask}
-              onStraighten={handleStraighten}
-              selectedImage={selectedImage}
-              setCrop={handleCropChange}
-              setIsMaskHovered={setIsMaskHovered}
-              setIsMaskTouchInteracting={setIsMaskTouchInteracting}
-              showOriginal={showOriginal}
-              uncroppedAdjustedPreviewUrl={uncroppedAdjustedPreviewUrl}
-              updateSubMask={updateSubMaskLocal}
-              isWbPickerActive={isWbPickerActive}
-              onWbPicked={handleWbPicked}
-              setAdjustments={setAdjustments}
-              overlayRotation={overlayRotation}
-              overlayMode={overlayMode}
-              cursorStyle={cursorStyle}
-              isMaxZoom={isMaxZoom}
-              liveRotation={liveRotation}
-              transformScale={transformScale}
-              wgpuPhase={wgpuPhase}
-              overlayRoot={overlayRoot}
-              subscribeViewTransform={subscribeViewTransform}
+            <div
+              ref={contentRef}
+              className="w-full h-full flex items-center justify-center origin-top-left"
+              style={{ transform: contentTransform }}
+            >
+              <ImageCanvas
+                appSettings={appSettings}
+                activeAiPatchContainerId={activeAiPatchContainerId}
+                activeAiSubMaskId={activeAiSubMaskId}
+                activeMaskContainerId={activeMaskContainerId}
+                activeMaskId={activeMaskId}
+                adjustments={adjustments}
+                brushSettings={brushSettings}
+                crop={crop}
+                finalPreviewUrl={finalPreviewUrl}
+                handleCropComplete={handleCropComplete}
+                imageRenderSize={imageRenderSize}
+                isAiEditing={isAiEditing}
+                isCropping={isCropping}
+                isMaskControlHovered={isMaskControlHovered}
+                isMasking={isMasking}
+                isStraightenActive={isStraightenActive}
+                isRotationActive={isRotationActive}
+                isSliderDragging={isSliderDragging}
+                maskOverlay={maskOverlay}
+                onGenerateAiMask={handleGenerateAiMask}
+                onSelectAiPatchContainer={handleSelectAiPatchContainer}
+                onSelectMaskContainer={handleSelectMaskContainer}
+                onLiveMaskPreview={handleLiveMaskPreview}
+                onStampSource={handleStampSource}
+                onQuickErase={handleQuickErase}
+                onSelectAiSubMask={handleSelectAiSubMask}
+                onSelectMask={handleSelectMask}
+                onStraighten={handleStraighten}
+                selectedImage={selectedImage}
+                setCrop={handleCropChange}
+                setIsMaskHovered={setIsMaskHovered}
+                setIsMaskTouchInteracting={setIsMaskTouchInteracting}
+                showOriginal={showOriginal}
+                uncroppedAdjustedPreviewUrl={uncroppedAdjustedPreviewUrl}
+                updateSubMask={updateSubMaskLocal}
+                isWbPickerActive={isWbPickerActive}
+                onWbPicked={handleWbPicked}
+                setAdjustments={setAdjustments}
+                overlayRotation={overlayRotation}
+                overlayMode={overlayMode}
+                cursorStyle={cursorStyle}
+                isMaxZoom={isMaxZoom}
+                liveRotation={liveRotation}
+                transformScale={transformScale}
+                wgpuPhase={wgpuPhase}
+                overlayRoot={overlayRoot}
+                subscribeViewTransform={subscribeViewTransform}
+              />
+            </div>
+            <div ref={setOverlayRoot} className="absolute inset-0 overflow-hidden pointer-events-none" />
+            {isSplitActive && (
+              <>
+                <div ref={originalClipRef} className="absolute inset-0 pointer-events-none">
+                  {originalLayer}
+                </div>
+                <SplitDivider
+                  boundsRef={splitBoundsRef}
+                  isVertical={activeCompareView === 'vertical'}
+                  position={splitPosition}
+                  onPositionChange={handleSplitPositionChange}
+                />
+              </>
+            )}
+            {straightenOverlay}
+            <PhotoPages
+              coverPath={pager.coverPath}
+              isCoverFading={pager.isCoverFading}
+              previousPath={pager.previousPath}
+              nextPath={pager.nextPath}
+              backgroundClassName={appSettings?.editorNeutralGreyBg ? 'bg-[#808080]' : 'bg-bg-secondary'}
             />
           </div>
-          <div ref={setOverlayRoot} className="absolute inset-0 overflow-hidden pointer-events-none" />
-          {isSplitActive && (
-            <>
-              <div ref={originalClipRef} className="absolute inset-0 pointer-events-none">
-                {originalLayer}
-              </div>
-              <SplitDivider
-                boundsRef={splitBoundsRef}
-                isVertical={activeCompareView === 'vertical'}
-                position={splitPosition}
-                onPositionChange={handleSplitPositionChange}
-              />
-            </>
-          )}
-          {straightenOverlay}
         </div>
         <WatermarkCanvasOverlay
           imageRenderSize={imageRenderSize}

@@ -151,6 +151,13 @@ const ColorWheel = ({
     onChange(newValues);
   };
 
+  // Without saturation the hue has no effect, and the wheel's pointer goes back to the center.
+  const withDefaultHue = (from: HueSatLum) => ({
+    ...from,
+    hue: defaultValue.hue,
+    saturation: defaultValue.saturation,
+  });
+
   const handleHueChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     onChange({ ...effectiveValue, hue: parseFloat(e.target.value) });
   };
@@ -183,8 +190,9 @@ const ColorWheel = ({
     addResetOption(e, [
       ...channels.map(({ key, name }) => ({
         name: `${label} ${name}`,
-        isDefault: current[key] === defaultValue[key],
-        reset: () => onChange({ ...current, [key]: defaultValue[key] }),
+        isDefault:
+          current[key] === defaultValue[key] && (key !== 'hue' || current.saturation === defaultValue.saturation),
+        reset: () => onChange(key === 'hue' ? withDefaultHue(current) : { ...current, [key]: defaultValue[key] }),
       })),
       {
         name: label,
@@ -316,6 +324,7 @@ const ColorWheel = ({
                 max={360}
                 min={0}
                 onChange={handleHueChange}
+                onReset={() => onChange(withDefaultHue(effectiveValue))}
                 onDragStateChange={setIsSliderDragging}
                 animateValueChanges={liveHue === undefined}
                 step={1}
