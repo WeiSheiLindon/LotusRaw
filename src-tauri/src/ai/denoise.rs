@@ -97,6 +97,16 @@ pub fn full_strength(path: &str, method: DenoiseMethod, steady: bool) -> Option<
     CACHE.load(&key(&source, method, steady), &source)
 }
 
+/// Whether `apply_ai_denoise` would leave the image unchanged because its result can't be read.
+pub fn is_result_missing(path: &str, adjustments: &serde_json::Value) -> bool {
+    if !is_enabled(adjustments) || blend_strength(adjustments).0 <= 0.0 {
+        return false;
+    }
+    let steady = shake_reduction::is_enabled(adjustments);
+    (steady && shake_reduction::full_strength(path).is_none())
+        || full_strength(path, DenoiseMethod::from_adjustments(adjustments), steady).is_none()
+}
+
 pub fn blend_strength(adjustments: &serde_json::Value) -> (f32, f32) {
     let amount =
         (adjustments["aiDenoiseAmount"].as_f64().unwrap_or(100.0) as f32 / 100.0).clamp(0.0, 1.0);

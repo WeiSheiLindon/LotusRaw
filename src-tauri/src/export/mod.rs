@@ -645,6 +645,20 @@ pub(crate) async fn export_images_impl(
                         &cancellation_token_clone,
                     )
                     .map_err(|e| format!("Failed to generate AI results for export: {}", e))?;
+
+                    // Defaults for photos that were never edited aren't in the sidecar.
+                    let sidecar = crate::metadata::sidecar::load_sidecar(&sidecar_path);
+                    if let Cow::Owned(mut defaults) =
+                        develop_defaults::resolve(&sidecar.adjustments, &source_path)
+                    {
+                        crate::ai::jobs::resolve_detached(
+                            &app_handle_clone,
+                            &image_path_str,
+                            &mut defaults,
+                            &cancellation_token_clone,
+                        )
+                        .map_err(|e| format!("Failed to generate AI results for export: {}", e))?;
+                    }
                     loaded = None;
                 }
 
@@ -741,6 +755,13 @@ pub(crate) async fn export_images_impl(
                             &js_adjustments,
                             &cancellation_token_clone,
                         )?;
+                    }
+
+                    // Never export without the noise reduction that was asked for.
+                    if crate::ai::denoise::is_result_missing(source_image_path, &js_adjustments) {
+                        return Err("AI Denoise is on, but its result could not be read. \
+                                    Clear the AI denoise cache and export again."
+                            .to_string());
                     }
 
                     let cached_base = loaded_image.as_ref().and_then(|loaded_image| {

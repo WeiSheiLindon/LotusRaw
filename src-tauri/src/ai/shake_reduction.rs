@@ -65,7 +65,7 @@ fn key(path: &str) -> String {
     entry_key(&source_string(path), MODEL_TAG)
 }
 
-fn full_strength(path: &str) -> Option<Arc<CachedBase>> {
+pub fn full_strength(path: &str) -> Option<Arc<CachedBase>> {
     CACHE.load(&key(path), &source_string(path))
 }
 
