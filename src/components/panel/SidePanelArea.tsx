@@ -35,6 +35,7 @@ interface SidePanelAreaProps {
   onWidthReset: () => void;
   isResizing: boolean;
   onPanelSelect?: (panel: Panel) => void;
+  onOpenFolder?: () => void;
   toolbar?: React.ReactNode;
   showAdditionalTabs?: boolean;
   hideTabs?: boolean;
@@ -250,6 +251,7 @@ export default function SidePanelArea({
   onWidthReset,
   isResizing,
   onPanelSelect,
+  onOpenFolder,
   toolbar,
   showAdditionalTabs = false,
   hideTabs = false,
@@ -382,6 +384,7 @@ export default function SidePanelArea({
                     }));
                   }
                 }}
+                onOpenFolder={onOpenFolder}
                 placement="right"
               />
             )}

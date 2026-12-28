@@ -150,9 +150,6 @@
     "details": {
       "aiDenoise": "AI Denoise",
       "aiDenoiseDetail": "Detail",
-      "aiDenoiseRawNind": "RawNIND (more detail)",
-      "aiDenoiseRawNindTooltip": "Denoise model trained on raw photos: keeps more fine detail and truer colors.",
-      "aiDenoiseStandard": "Standard",
       "aiUpscale": "RapidRes 2x",
       "aiUpscaleDetail": "Detail",
       "blueYellow": "Blue/Yellow",
@@ -583,6 +580,7 @@
       },
       "createNewTitle": "Create New Generative Edit",
       "createNewTooltip": "Create New {{name}} Edit",
+      "denoiseRetry": "AI Denoise failed. Tap to try again.",
       "denoising": "Running AI Denoise...",
       "dropzoneText": "Drop here to create a new edit",
       "editSettingsTitle": "Edit Settings",
@@ -1211,6 +1209,16 @@
       "weight": "Weight",
       "color": "Color"
     }
+  },
+  "exportHistory": {
+    "clear": "Clear",
+    "close": "Close",
+    "denoised": "AI Denoise on",
+    "denoiseTime": "NR {{time}}",
+    "empty": "Nothing exported yet.",
+    "failed": "Export failed",
+    "notDenoised": "AI Denoise off",
+    "title": "Export History"
   },
   "immich": {
     "close": {
@@ -2000,6 +2008,14 @@
     }
   },
   "modals": {
+    "npuDownload": {
+      "title": "Faster AI Denoise",
+      "message": "Your phone's AI chip ({{chip}}) can run AI Denoise. This needs {{megabytes}} MB of Qualcomm's libraries, downloaded once from Qualcomm's public package.",
+      "gpu": "Without them, the GPU does it: the result is the same, but it takes longer.",
+      "license": "The libraries aren't open source. By downloading them, you accept Qualcomm's license:",
+      "accept": "Accept and Download",
+      "decline": "Use the GPU"
+    },
     "collage": {
       "aspectRatio": "Aspect Ratio",
       "background": "Background",
@@ -2486,6 +2502,8 @@
       "nativeTitlebarDesc": "Uses the system window titlebar instead of RapidRAW's own.",
       "neutralGreyCanvas": "Neutral Grey Canvas",
       "neutralGreyCanvasDesc": "Shows photos on neutral grey for judging color and exposure, whatever the theme.",
+      "npuDenoise": "AI Denoise on the NPU",
+      "npuDenoiseDesc": "The fastest way on this phone ({{chip}}). Needs a one-time download of Qualcomm's libraries. When off, the GPU does it.",
       "phonePanelMenu": "Panel Menu While Editing",
       "phonePanelMenuDesc": "Replaces the row of panel tabs with a menu button in the toolbar, on phones.",
       "poppins": "Poppins",

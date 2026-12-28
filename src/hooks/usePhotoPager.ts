@@ -1,21 +1,24 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { createStore, useStore, type StoreApi } from 'zustand';
 import { setOpeningPhoto } from '../store/useEditorStore';
 import { decodeImage } from '../utils/decodeImage';
+import { afterShownFrame, setSwiping } from '../utils/swiping';
 
 type PageStep = -1 | 0 | 1;
 
 interface PhotoPagerOptions {
   /** The photo open in the editor. */
   path: string | null;
-  /** Its rendered preview, once there is one. */
-  previewUrl: string | null;
   isEnabled: boolean;
   /** Holds the open photo with its neighbors on either side, each as wide as the track. */
   trackRef: RefObject<HTMLDivElement | null>;
   getAdjacentPhoto(path: string, direction: number): string | null;
   onOpenPhoto(path: string): void;
 }
+
+/** The photo paged to, which covers the editor until that has rendered it. */
+export type PhotoCover = StoreApi<{ path: string | null; isFading: boolean }>;
 
 interface Drag {
   pointerId: number;
@@ -43,21 +46,17 @@ const addSample = (samples: Drag['samples'], event: React.PointerEvent) => {
 
 /**
  * Pages through photos like a gallery: the photo follows the finger with the next one attached to its edge. The photo
- * paged to (`coverPath`) stays on top until the editor has rendered it, so paging never waits for a photo to load.
+ * paged to (the cover) stays on top until the editor has rendered it, so paging never waits for a photo to load.
  */
 export const usePhotoPager = (options: PhotoPagerOptions) => {
-  const { path, previewUrl, isEnabled, trackRef, getAdjacentPhoto } = options;
-  const [coverPath, setCoverPath] = useState<string | null>(null);
-  const [isCoverFading, setIsCoverFading] = useState(false);
+  const { trackRef } = options;
+  // Not subscribed to here: only the pages have to change when a page lands, not the whole editor.
+  const [cover] = useState<PhotoCover>(() => createStore(() => ({ path: null, isFading: false })));
 
-  const centerPath = coverPath ?? path;
-  const previousPath = isEnabled && centerPath ? getAdjacentPhoto(centerPath, -1) : null;
-  const nextPath = isEnabled && centerPath ? getAdjacentPhoto(centerPath, 1) : null;
+  const latest = useRef(options);
+  latest.current = options;
 
-  // The pointer handlers need the pages of the last render, also right after `flushSync`.
-  const latest = useRef({ ...options, centerPath, previousPath, nextPath });
-  latest.current = { ...options, centerPath, previousPath, nextPath };
-
+  const cancelOpeningRef = useRef<(() => void) | null>(null);
   const dragRef = useRef<Drag | null>(null);
   const settleRef = useRef<{ step: PageStep; timer: ReturnType<typeof setTimeout> } | null>(null);
   const suppressClickRef = useRef(false);
@@ -72,18 +71,32 @@ export const usePhotoPager = (options: PhotoPagerOptions) => {
     [trackRef],
   );
 
-  const neighbor = (step: PageStep) =>
-    step === 1 ? latest.current.nextPath : step === -1 ? latest.current.previousPath : null;
+  const getCenter = useCallback(() => cover.getState().path ?? latest.current.path, [cover]);
+
+  const neighbor = useCallback(
+    (step: PageStep) => {
+      const center = getCenter();
+      return step !== 0 && center && latest.current.isEnabled ? latest.current.getAdjacentPhoto(center, step) : null;
+    },
+    [getCenter],
+  );
 
   /** Makes a neighbor the center page. The caller moves the track in the same frame, so nothing jumps. */
-  const turnPage = useCallback((step: PageStep) => {
-    const target = neighbor(step);
-    if (!target) return;
-    flushSync(() => {
-      setIsCoverFading(false);
-      setCoverPath(target);
-    });
-  }, []);
+  const turnPage = useCallback(
+    (step: PageStep) => {
+      const target = neighbor(step);
+      if (!target) return;
+      flushSync(() => cover.setState({ path: target, isFading: false }));
+    },
+    [cover, neighbor],
+  );
+
+  const openCenter = useCallback(() => {
+    cancelOpeningRef.current = null;
+    setOpeningPhoto(null);
+    const center = getCenter();
+    if (center && center !== latest.current.path) latest.current.onOpenPhoto(center);
+  }, [getCenter]);
 
   const settle = useCallback(
     (offset: number, step: PageStep, speed: number) => {
@@ -93,19 +106,20 @@ export const usePhotoPager = (options: PhotoPagerOptions) => {
       const duration = Math.min(MAX_SETTLE_MS, Math.max(MIN_SETTLE_MS, (2 * distance) / Math.max(speed, 0.01)));
       move(target, duration);
       // Edits made while the page still turns must not reach the photo being left.
-      const turningTo = neighbor(step) ?? latest.current.centerPath;
+      const turningTo = neighbor(step) ?? getCenter();
       if (turningTo !== latest.current.path) setOpeningPhoto(turningTo);
       const timer = setTimeout(() => {
         settleRef.current = null;
         turnPage(step);
         move(0);
-        const { centerPath: center, path: open, onOpenPhoto } = latest.current;
-        setOpeningPhoto(null);
-        if (center && center !== open) onOpenPhoto(center);
+        // Opening a photo is a lot of work, so the landed page is shown first. Another swipe starting by then
+        // postpones it until that one lands.
+        cancelOpeningRef.current = afterShownFrame(openCenter);
+        setSwiping(false);
       }, duration + 16);
       settleRef.current = { step, timer };
     },
-    [move, trackRef, turnPage],
+    [getCenter, move, neighbor, openCenter, trackRef, turnPage],
   );
 
   /** `canPage` is false when a drag should pan the photo instead. */
@@ -155,6 +169,9 @@ export const usePhotoPager = (options: PhotoPagerOptions) => {
           return false;
         }
         current.isPaging = true;
+        cancelOpeningRef.current?.();
+        cancelOpeningRef.current = null;
+        setSwiping(true);
         // Only the slop is left out: a quick flick can arrive as a single large movement.
         current.startX += Math.sign(event.clientX - current.startX) * DRAG_SLOP_PX;
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -173,7 +190,7 @@ export const usePhotoPager = (options: PhotoPagerOptions) => {
       move(neighbor(offset < 0 ? 1 : -1) ? offset : offset * EDGE_RESISTANCE);
       return true;
     },
-    [move, trackRef, turnPage],
+    [move, neighbor, trackRef, turnPage],
   );
 
   /** Returns whether the pager used this gesture. */
@@ -204,56 +221,29 @@ export const usePhotoPager = (options: PhotoPagerOptions) => {
       settle(shownOffset, canTurn ? step : 0, Math.abs(velocity) || 1.5);
       return true;
     },
-    [settle, trackRef],
+    [neighbor, settle, trackRef],
   );
 
   const isPaging = useCallback(() => !!dragRef.current?.isPaging, []);
   const shouldSuppressClick = useCallback(() => suppressClickRef.current, []);
 
-  const isOpen = coverPath !== null && coverPath === path;
-  useEffect(() => {
-    if (!isOpen || !previewUrl) return;
-    const timers: Array<ReturnType<typeof setTimeout>> = [];
-    let isCurrent = true;
-    void decodeImage(previewUrl).then(() => {
-      if (!isCurrent) return;
-      // The editor fades its own preview in under the cover first.
-      timers.push(setTimeout(() => setIsCoverFading(true), 2 * PREVIEW_FADE_MS));
-      timers.push(setTimeout(() => setCoverPath(null), 3 * PREVIEW_FADE_MS));
-    });
-    return () => {
-      isCurrent = false;
-      timers.forEach(clearTimeout);
-      setIsCoverFading(false);
-    };
-  }, [isOpen, previewUrl]);
-
-  // The photo paged to couldn't be opened, or another one was opened in some other way.
-  const openedCoverRef = useRef<string | null>(null);
-  useEffect(() => {
-    const wasOpen = coverPath !== null && openedCoverRef.current === coverPath;
-    openedCoverRef.current = isOpen ? coverPath : null;
-    if (coverPath === null || isOpen) return;
-    const timer = setTimeout(() => setCoverPath(null), wasOpen ? 0 : OPEN_TIMEOUT_MS);
-    return () => clearTimeout(timer);
-  }, [coverPath, isOpen]);
-
   useEffect(
     () => () => {
-      if (!settleRef.current && !dragRef.current?.isPaging) return;
+      if (!settleRef.current && !dragRef.current?.isPaging && !cancelOpeningRef.current) return;
       if (settleRef.current) clearTimeout(settleRef.current.timer);
+      cancelOpeningRef.current?.();
+      setSwiping(false);
       setOpeningPhoto(null);
     },
     [],
   );
 
-  const uncover = useCallback(() => setCoverPath((cover) => (cover === latest.current.path ? null : cover)), []);
+  const uncover = useCallback(() => {
+    if (cover.getState().path === latest.current.path) cover.setState({ path: null });
+  }, [cover]);
 
   return {
-    coverPath,
-    isCoverFading,
-    previousPath,
-    nextPath,
+    cover,
     start,
     drag,
     end,
@@ -261,4 +251,39 @@ export const usePhotoPager = (options: PhotoPagerOptions) => {
     shouldSuppressClick,
     uncover,
   };
+};
+
+/** Takes the cover away once the editor shows the same photo. `previewUrl` is its rendered preview, once there is one. */
+export const usePhotoCover = (cover: PhotoCover, path: string | null, previewUrl: string | null) => {
+  const { path: coverPath, isFading } = useStore(cover);
+  const isOpen = coverPath !== null && coverPath === path;
+
+  useEffect(() => {
+    if (!isOpen || !previewUrl) return;
+    const timers: Array<ReturnType<typeof setTimeout>> = [];
+    let isCurrent = true;
+    void decodeImage(previewUrl).then(() => {
+      if (!isCurrent) return;
+      // The editor fades its own preview in under the cover first.
+      timers.push(setTimeout(() => cover.setState({ isFading: true }), 2 * PREVIEW_FADE_MS));
+      timers.push(setTimeout(() => cover.setState({ path: null }), 3 * PREVIEW_FADE_MS));
+    });
+    return () => {
+      isCurrent = false;
+      timers.forEach(clearTimeout);
+      cover.setState({ isFading: false });
+    };
+  }, [cover, isOpen, previewUrl]);
+
+  // The photo paged to couldn't be opened, or another one was opened in some other way.
+  const openedCoverRef = useRef<string | null>(null);
+  useEffect(() => {
+    const wasOpen = coverPath !== null && openedCoverRef.current === coverPath;
+    openedCoverRef.current = isOpen ? coverPath : null;
+    if (coverPath === null || isOpen) return;
+    const timer = setTimeout(() => cover.setState({ path: null }), wasOpen ? 0 : OPEN_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [cover, coverPath, isOpen]);
+
+  return { coverPath, isFading };
 };

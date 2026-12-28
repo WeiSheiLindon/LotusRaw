@@ -1,3 +1,4 @@
+use crate::ai::denoise_engine::DenoiseDevice;
 use crate::app::state::{AppState, LoadedImage};
 use crate::library::sidecars::parse_virtual_path;
 use half::f16;
@@ -7,7 +8,7 @@ use rayon::prelude::*;
 use std::collections::HashMap;
 use std::fs::{self, File};
 use std::future::Future;
-use std::io::{BufReader, BufWriter, Read, Write};
+use std::io::{BufReader, BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
@@ -125,6 +126,52 @@ fn decode_bands(payload: &[u8], width: usize, len: usize) -> Option<Vec<f16>> {
         .then_some(data)
 }
 
+/// How a result was made. It is saved behind the image data, where readers that don't know it ignore it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RunInfo {
+    pub device: DenoiseDevice,
+    pub seconds: f32,
+}
+
+impl RunInfo {
+    const MAGIC: &[u8; 8] = b"RRRUN001";
+    const LEN: usize = 13;
+
+    fn to_bytes(self) -> Vec<u8> {
+        let mut bytes = Self::MAGIC.to_vec();
+        bytes.push(self.device.to_byte());
+        bytes.extend(self.seconds.to_le_bytes());
+        bytes
+    }
+
+    fn from_tail(file: &[u8]) -> Option<Self> {
+        let tail = file.last_chunk::<{ Self::LEN }>()?;
+        let (magic, rest) = tail.split_first_chunk::<8>()?;
+        let (device, seconds) = rest.split_first()?;
+        (magic == Self::MAGIC).then_some(Self {
+            device: DenoiseDevice::from_byte(*device)?,
+            seconds: f32::from_le_bytes(seconds.try_into().ok()?),
+        })
+    }
+}
+
+/// What a run returns. `key` says which of the job's keys the result belongs to; the first by default.
+pub struct Generated {
+    pub image: Rgb32FImage,
+    pub key: Option<String>,
+    pub run: Option<RunInfo>,
+}
+
+impl From<Rgb32FImage> for Generated {
+    fn from(image: Rgb32FImage) -> Self {
+        Self {
+            image,
+            key: None,
+            run: None,
+        }
+    }
+}
+
 pub struct CachedBase {
     key: String,
     source: String,
@@ -132,6 +179,7 @@ pub struct CachedBase {
     pub width: u32,
     pub height: u32,
     pub data: Vec<f16>,
+    pub run: Option<RunInfo>,
 }
 
 impl CachedBase {
@@ -239,7 +287,8 @@ pub fn base_fingerprints(base: &DynamicImage) -> [u64; 2] {
 }
 
 pub struct Job {
-    pub key: String,
+    /// Any of these is a result for this job. The first one identifies it while it runs.
+    pub keys: Vec<String>,
     pub source: String,
     pub fingerprint: u64,
 }
@@ -339,12 +388,13 @@ impl BaseCache {
         }
 
         let len = header.width as usize * header.height as usize * 3;
+        let mut run = None;
         let data = if header.compressed {
             let mut payload = Vec::new();
-            reader
-                .read_to_end(&mut payload)
-                .ok()
-                .and_then(|_| decode_bands(&payload, header.width as usize, len))
+            reader.read_to_end(&mut payload).ok().and_then(|_| {
+                run = RunInfo::from_tail(&payload);
+                decode_bands(&payload, header.width as usize, len)
+            })
         } else {
             let mut data = vec![f16::ZERO; len];
             reader
@@ -369,6 +419,7 @@ impl BaseCache {
             width: header.width,
             height: header.height,
             data,
+            run,
         })
     }
 
@@ -400,6 +451,9 @@ impl BaseCache {
             }
             for band in &bands {
                 file.write_all(band)?;
+            }
+            if let Some(run) = entry.run {
+                file.write_all(&run.to_bytes())?;
             }
             file.flush()
         };
@@ -470,6 +524,17 @@ impl BaseCache {
                 .is_some_and(|h| h.source == source)
     }
 
+    pub fn run_info(&self, key: &str) -> Option<RunInfo> {
+        if let Some(entry) = self.state().get(key) {
+            return entry.run;
+        }
+        let mut file = File::open(self.entry_path(key)?).ok()?;
+        file.seek(SeekFrom::End(-(RunInfo::LEN as i64))).ok()?;
+        let mut tail = [0u8; RunInfo::LEN];
+        file.read_exact(&mut tail).ok()?;
+        RunInfo::from_tail(&tail)
+    }
+
     pub fn is_pending(&self, key: &str) -> bool {
         self.state().pending.contains_key(key)
     }
@@ -514,24 +579,34 @@ impl BaseCache {
         }
     }
 
-    fn store(&self, job: Job, image: Rgb32FImage) {
+    fn store(&self, job: Job, generated: Generated) {
+        let Generated { image, key, run } = generated;
+        let key = key.unwrap_or_else(|| job.keys[0].clone());
         let (width, height) = image.dimensions();
         let data: Vec<f16> = image.as_raw().par_iter().map(|&v| quantize(v)).collect();
         drop(image);
 
         let entry = Arc::new(CachedBase {
-            key: job.key,
+            key,
             source: job.source,
             fingerprint: job.fingerprint,
             width,
             height,
             data,
+            run,
         });
         if let Err(e) = self.write_to_disk(&entry) {
             log::warn!("Failed to persist {} cache: {}", self.label, e);
         }
 
+        // A result under another key was made from an older version of the image.
+        let outdated: Vec<_> = job.keys.iter().filter(|key| **key != entry.key).collect();
+        for path in outdated.iter().filter_map(|key| self.entry_path(key)) {
+            let _ = fs::remove_file(path);
+        }
+
         let mut state = self.state();
+        state.entries.retain(|e| !outdated.contains(&&e.key));
         state.insert(entry);
         state.epoch += 1;
     }
@@ -562,19 +637,27 @@ impl BaseCache {
         }
     }
 
-    pub fn job(&self, key: String, base: &DynamicImage, source: String) -> Option<Job> {
-        if self.is_pending(&key) || self.is_ready(&key, &source, base_fingerprints(base)) {
+    fn is_any_ready(&self, keys: &[String], source: &str, fingerprints: [u64; 2]) -> bool {
+        keys.iter()
+            .any(|key| self.is_ready(key, source, fingerprints))
+    }
+
+    pub fn job(&self, keys: Vec<String>, base: &DynamicImage, source: String) -> Option<Job> {
+        if self.is_pending(&keys[0]) {
             return None;
         }
-        let [fingerprint, _] = base_fingerprints(base);
+        let fingerprints = base_fingerprints(base);
+        if self.is_any_ready(&keys, &source, fingerprints) {
+            return None;
+        }
         Some(Job {
-            key,
+            keys,
             source,
-            fingerprint,
+            fingerprint: fingerprints[0],
         })
     }
 
-    pub fn spawn<S, L, R>(
+    pub fn spawn<S, L, R, G>(
         &'static self,
         app_handle: &tauri::AppHandle,
         loaded_image: &LoadedImage,
@@ -585,11 +668,12 @@ impl BaseCache {
     ) where
         S: Send + 'static,
         L: Future<Output = Result<S, String>> + Send + 'static,
-        R: FnOnce(S, &DynamicImage, &(dyn Fn(f32) -> bool + Sync)) -> Result<Rgb32FImage, String>
+        R: FnOnce(S, &DynamicImage, &(dyn Fn(f32) -> bool + Sync)) -> Result<G, String>
             + Send
             + 'static,
+        G: Into<Generated>,
     {
-        if !self.begin(&job.key, &loaded_image.path, true) {
+        if !self.begin(&job.keys[0], &loaded_image.path, true) {
             return;
         }
 
@@ -599,7 +683,7 @@ impl BaseCache {
         self.emit_progress(&app_handle, &path, 0.0);
 
         tauri::async_runtime::spawn(async move {
-            let key = job.key.clone();
+            let key = job.keys[0].clone();
             let result = self
                 .generate(&app_handle, loaded_image, job, refresh_thumbnail, load, run)
                 .await;
@@ -612,7 +696,7 @@ impl BaseCache {
         });
     }
 
-    async fn generate<S, L, R>(
+    async fn generate<S, L, R, G>(
         &'static self,
         app_handle: &tauri::AppHandle,
         loaded_image: LoadedImage,
@@ -624,9 +708,10 @@ impl BaseCache {
     where
         S: Send + 'static,
         L: Future<Output = Result<S, String>> + Send + 'static,
-        R: FnOnce(S, &DynamicImage, &(dyn Fn(f32) -> bool + Sync)) -> Result<Rgb32FImage, String>
+        R: FnOnce(S, &DynamicImage, &(dyn Fn(f32) -> bool + Sync)) -> Result<G, String>
             + Send
             + 'static,
+        G: Into<Generated>,
     {
         let state = app_handle.state::<AppState>();
         let session = load.await?;
@@ -636,12 +721,12 @@ impl BaseCache {
         let generated = tokio::task::spawn_blocking(move || {
             let image = run(session, &loaded_image.image, &|progress| {
                 self.emit_progress(&progress_handle, &loaded_image.path, progress);
-                !self.is_cancelled(&job.key)
+                !self.is_cancelled(&job.keys[0])
             });
-            if self.is_cancelled(&job.key) {
+            if self.is_cancelled(&job.keys[0]) {
                 return Ok(false);
             }
-            self.store(job, image?);
+            self.store(job, image?.into());
             Ok::<bool, String>(true)
         })
         .await
@@ -671,33 +756,35 @@ impl BaseCache {
         Ok(generated)
     }
 
-    pub fn generate_blocking<S, L, R>(
+    pub fn generate_blocking<S, L, R, G>(
         &self,
         app_handle: &tauri::AppHandle,
         path: &str,
         base: &DynamicImage,
-        key: String,
+        keys: Vec<String>,
         load: L,
         run: R,
     ) -> Result<bool, String>
     where
         L: Future<Output = Result<S, String>>,
-        R: FnOnce(S, &DynamicImage, &(dyn Fn(f32) -> bool + Sync)) -> Result<Rgb32FImage, String>,
+        R: FnOnce(S, &DynamicImage, &(dyn Fn(f32) -> bool + Sync)) -> Result<G, String>,
+        G: Into<Generated>,
     {
         let source = source_string(path);
+        let key = keys[0].clone();
         if !self.begin(&key, path, false) {
             return Ok(false);
         }
 
         let fingerprints = base_fingerprints(base);
-        if self.is_ready(&key, &source, fingerprints) {
+        if self.is_any_ready(&keys, &source, fingerprints) {
             self.state().pending.remove(&key);
             return Ok(true);
         }
 
         self.emit_progress(app_handle, path, 0.0);
         let job = Job {
-            key: key.clone(),
+            keys,
             source,
             fingerprint: fingerprints[0],
         };
@@ -709,7 +796,7 @@ impl BaseCache {
             if self.is_cancelled(&key) {
                 return Ok(false);
             }
-            self.store(job, image?);
+            self.store(job, image?.into());
             Ok(true)
         });
 

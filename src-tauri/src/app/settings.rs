@@ -767,6 +767,9 @@ pub struct AppSettings {
     pub editor_hidden_system_bars: Option<String>,
     #[serde(default)]
     pub phone_panel_menu: Option<bool>,
+    /// Whether AI denoise may download Qualcomm's libraries and use the NPU. Not set until the user is asked.
+    #[serde(default)]
+    pub npu_denoise: Option<bool>,
     #[serde(default)]
     pub zoom_speed_multiplier: Option<f32>,
     #[serde(default)]
@@ -1058,6 +1061,7 @@ impl Default for AppSettings {
             ui_scale: Some(1.0),
             editor_hidden_system_bars: Some("both".to_string()),
             phone_panel_menu: Some(true),
+            npu_denoise: None,
             zoom_speed_multiplier: Some(1.0),
             zoom_photo_to_pixel_click: Some(false),
             keybinds: HashMap::new(),

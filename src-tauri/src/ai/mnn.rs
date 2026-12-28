@@ -1,5 +1,5 @@
 //! RawNIND through MNN: on the phone's GPU (OpenCL) for Qualcomm chips whose NPU can't run fp16
-//! models, and on the CPU if the GPU can't be used. The user is told when that happens.
+//! models, and as the fallback for those whose NPU fails. The CPU only checks the GPU's results.
 //!
 //! The model is a plain U-Net of 3x3 convolutions, so a phone GPU runs out of arithmetic long before
 //! memory bandwidth. MNN's Winograd kernels trade one for the other, and run in fp16.
@@ -52,7 +52,8 @@ const MAX_TILE_SECONDS: f32 = 2.5;
 /// Left free for the rest of the app and the system.
 const MEMORY_RESERVE: u64 = 700 << 20;
 
-/// After this many crashes in a row while starting the GPU, it isn't used for a day.
+/// After this many crashes in a row while starting the GPU, or when no way to run the model on it gives
+/// correct results, it isn't used for a day.
 const MAX_ATTEMPTS: u32 = 2;
 const RETRY_AFTER_SECONDS: u64 = 24 * 60 * 60;
 
@@ -137,6 +138,14 @@ struct Record {
     attempts: u32,
     attempted: u64,
     setup: Option<GpuSetup>,
+    #[serde(default)]
+    failure: Option<Failure>,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+struct Failure {
+    reason: String,
+    at: u64,
 }
 
 fn now() -> u64 {
@@ -157,15 +166,26 @@ fn record() -> Record {
         })
 }
 
+static STARTING: AtomicBool = AtomicBool::new(false);
+
 /// Notes that the GPU is about to be started, so a driver crash is known the next time.
 fn begin_attempt() {
+    STARTING.store(true, Ordering::Relaxed);
     let mut record = record();
     record.attempts += 1;
     record.attempted = now();
     store_record(RECORD_FILE, Some(&record));
 }
 
+/// Closing the app while the GPU starts isn't a crash.
+pub fn abandon_attempt() {
+    if STARTING.load(Ordering::Relaxed) {
+        end_attempt();
+    }
+}
+
 fn end_attempt() {
+    STARTING.store(false, Ordering::Relaxed);
     let mut record = record();
     if record.attempts > 0 {
         record.attempts = 0;
@@ -173,32 +193,33 @@ fn end_attempt() {
     }
 }
 
-static FAILED: AtomicBool = AtomicBool::new(false);
-
 pub fn has_model() -> bool {
     !MODEL.is_empty()
 }
 
-pub fn gpu_failed() -> bool {
-    FAILED.load(Ordering::Relaxed)
+pub fn gpu_unavailable_reason() -> Option<String> {
+    if cfg!(target_os = "android") && !DRIVERS.iter().any(|path| Path::new(path).exists()) {
+        return Some("this device has no OpenCL driver".to_string());
+    }
+    let is_recent = |at: u64| now().saturating_sub(at) < RETRY_AFTER_SECONDS;
+    let record = record();
+    if record.attempts >= MAX_ATTEMPTS && is_recent(record.attempted) {
+        return Some("the app closed while starting it twice in a row".to_string());
+    }
+    record
+        .failure
+        .filter(|failure| is_recent(failure.at))
+        .map(|failure| failure.reason)
 }
 
-pub fn gpu_unavailable_reason() -> Option<&'static str> {
-    static REASON: OnceLock<Option<&'static str>> = OnceLock::new();
-    *REASON.get_or_init(|| {
-        if cfg!(target_os = "android") && !DRIVERS.iter().any(|path| Path::new(path).exists()) {
-            return Some("this device has no OpenCL driver");
-        }
-        let record = record();
-        (record.attempts >= MAX_ATTEMPTS
-            && now().saturating_sub(record.attempted) < RETRY_AFTER_SECONDS)
-            .then_some("the app closed while starting the GPU twice in a row; it is tried again after a day")
-    })
-}
-
-fn mark_gpu_failed(message: String) {
-    FAILED.store(true, Ordering::Relaxed);
-    super::models::warn_about_accelerator(message);
+/// Lets the GPU be tried again before the day is over.
+pub fn forget_failure() {
+    let mut record = record();
+    if record.attempts > 0 || record.failure.is_some() {
+        record.attempts = 0;
+        record.failure = None;
+        store_record(RECORD_FILE, Some(&record));
+    }
 }
 
 struct Network {
@@ -345,7 +366,15 @@ fn test_tile() -> Vec<f32> {
     tile
 }
 
-fn accurate(output: &[f32], reference: &[f32]) -> bool {
+/// The test tile and what the model makes of it on the CPU.
+pub fn reference_run() -> Result<(Vec<f32>, Vec<f32>)> {
+    ensure!(has_model(), "this build can't check its results");
+    let input = test_tile();
+    let reference = Network::new(None, Path::new(""), (BASE_TILE, BASE_TILE))?.run(&input)?;
+    Ok((input, reference))
+}
+
+pub fn accurate(engine: &str, output: &[f32], reference: &[f32]) -> bool {
     let (mut bias, mut error, mut worst) = (0.0f64, 0.0f64, 0.0f32);
     for (a, b) in output.iter().zip(reference) {
         bias += f64::from(a - b);
@@ -355,7 +384,8 @@ fn accurate(output: &[f32], reference: &[f32]) -> bool {
     let count = reference.len() as f64;
     let (bias, error) = (bias / count, error / count);
     log::info!(
-        "GPU denoise check: average error {:.5}, bias {:.5}, largest error {:.4}",
+        "{} denoise check: average error {:.5}, bias {:.5}, largest error {:.4}",
+        engine,
         error,
         bias,
         worst
@@ -369,8 +399,7 @@ fn calibrate(cache_dir: &Path) -> Result<GpuSetup> {
     let _ = fs::remove_dir_all(cache_dir);
     fs::create_dir_all(cache_dir)?;
     let size = (BASE_TILE, BASE_TILE);
-    let input = test_tile();
-    let reference = Network::new(None, cache_dir, size)?.run(&input)?;
+    let (input, reference) = reference_run()?;
     let mut problem = anyhow!("its results are wrong");
     for fp16 in [true, false] {
         let mut best: Option<(f32, GpuSetup)> = None;
@@ -386,7 +415,7 @@ fn calibrate(cache_dir: &Path) -> Result<GpuSetup> {
                 let started = Instant::now();
                 let output = network.run(&input)?;
                 setup.seconds = started.elapsed().as_secs_f32();
-                Ok(accurate(&output, &reference))
+                Ok(accurate("GPU", &output, &reference))
             };
             match measure() {
                 Ok(true) => {
@@ -412,7 +441,7 @@ fn calibrate(cache_dir: &Path) -> Result<GpuSetup> {
 }
 
 pub struct MnnSession {
-    gpu: Option<GpuSetup>,
+    gpu: GpuSetup,
     cache_dir: PathBuf,
     /// Only exists while a photo is denoised, because it holds hundreds of MB.
     network: Option<Network>,
@@ -421,121 +450,81 @@ pub struct MnnSession {
 }
 
 impl MnnSession {
-    pub fn new(cache_dir: PathBuf, use_gpu: bool) -> Result<Self> {
+    pub fn new(cache_dir: PathBuf) -> Result<Self> {
         api()?;
-        let mut session = Self {
-            gpu: None,
+        if let Some(reason) = gpu_unavailable_reason() {
+            return Err(anyhow!("{}", reason));
+        }
+        let gpu = match record().setup {
+            Some(setup) => setup,
+            None => {
+                let started = Instant::now();
+                begin_attempt();
+                let setup = calibrate(&cache_dir);
+                let mut record = record();
+                STARTING.store(false, Ordering::Relaxed);
+                record.attempts = 0;
+                record.setup = setup.as_ref().ok().copied();
+                record.failure = setup.as_ref().err().map(|e| Failure {
+                    reason: e.to_string(),
+                    at: now(),
+                });
+                store_record(RECORD_FILE, Some(&record));
+                log::info!("Set the GPU up for AI denoise in {:.1?}", started.elapsed());
+                setup?
+            }
+        };
+        log::info!("RawNIND runs on the GPU (OpenCL): {:?}", gpu);
+        Ok(Self {
+            gpu,
             cache_dir,
             network: None,
             starting: false,
-        };
-        if !use_gpu || gpu_failed() {
-            log::info!("RawNIND runs on the CPU (AI GPU acceleration is off or not available)");
-            return Ok(session);
-        }
-        let setup = match (gpu_unavailable_reason(), record().setup) {
-            (Some(reason), _) => Err(anyhow!("{}", reason)),
-            (None, Some(setup)) => Ok(setup),
-            (None, None) => {
-                let started = Instant::now();
-                begin_attempt();
-                let setup = calibrate(&session.cache_dir);
-                let mut record = record();
-                record.attempts = 0;
-                record.setup = setup.as_ref().ok().copied();
-                store_record(RECORD_FILE, Some(&record));
-                log::info!("Set the GPU up for AI denoise in {:.1?}", started.elapsed());
-                setup
-            }
-        };
-        match setup {
-            Ok(setup) => {
-                log::info!("RawNIND runs on the GPU (OpenCL): {:?}", setup);
-                session.gpu = Some(setup);
-            }
-            Err(e) => mark_gpu_failed(format!(
-                "AI denoise can't use the GPU, so it runs on the CPU (much slower): {}",
-                e
-            )),
-        }
-        Ok(session)
+        })
     }
 
     /// Gets ready for a photo of this size and returns the tile size to use.
     pub fn prepare(&mut self, width: usize, height: usize) -> Result<(usize, usize)> {
         self.finish();
         let started = Instant::now();
-        while let Some(setup) = self.gpu {
-            let mut pixels = pixels_that_fit(width, height, setup.fp16);
-            if !self.starting {
-                begin_attempt();
-                self.starting = true;
-            }
-            loop {
-                let tile = setup.tile(width, height, pixels);
-                match Network::new(Some(&setup), &self.cache_dir, tile) {
-                    Ok(network) => {
-                        self.network = Some(network);
-                        log::info!(
-                            "GPU denoise: {}x{} px tiles, ready in {:.1?}",
-                            tile.0,
-                            tile.1,
-                            started.elapsed()
-                        );
-                        return Ok(tile);
-                    }
-                    Err(e) if tile.0 * tile.1 > BASE_TILE * BASE_TILE => {
-                        log::warn!("A {}x{} px tile doesn't work: {}", tile.0, tile.1, e);
-                        pixels = tile.0 * tile.1 / 2;
-                    }
-                    Err(e) => {
-                        self.use_cpu(e);
-                        break;
-                    }
+        let mut pixels = pixels_that_fit(width, height, self.gpu.fp16);
+        begin_attempt();
+        self.starting = true;
+        loop {
+            let tile = self.gpu.tile(width, height, pixels);
+            match Network::new(Some(&self.gpu), &self.cache_dir, tile) {
+                Ok(network) => {
+                    self.network = Some(network);
+                    log::info!(
+                        "GPU denoise: {}x{} px tiles, ready in {:.1?}",
+                        tile.0,
+                        tile.1,
+                        started.elapsed()
+                    );
+                    return Ok(tile);
+                }
+                Err(e) if tile.0 * tile.1 > BASE_TILE * BASE_TILE => {
+                    log::warn!("A {}x{} px tile doesn't work: {}", tile.0, tile.1, e);
+                    pixels = tile.0 * tile.1 / 2;
+                }
+                Err(e) => {
+                    self.finish();
+                    return Err(e);
                 }
             }
         }
-        let tile = plan_tile(
-            width,
-            height,
-            pixels_that_fit(width, height, false) / 2,
-            1024,
-        );
-        self.network = Some(Network::new(None, &self.cache_dir, tile)?);
-        Ok(tile)
-    }
-
-    fn use_cpu(&mut self, error: anyhow::Error) {
-        self.finish();
-        self.gpu = None;
-        mark_gpu_failed(format!(
-            "The GPU failed during AI denoise, so it continues on the CPU (much slower): {}",
-            error
-        ));
     }
 
     pub fn run(&mut self, input: &[f32]) -> Result<Vec<f32>> {
-        let network = self
+        let output = self
             .network
             .as_mut()
-            .ok_or_else(|| anyhow!("AI denoise isn't ready"))?;
-        let size = (network.width, network.height);
-        match network.run(input) {
-            Ok(output) => {
-                if std::mem::take(&mut self.starting) {
-                    end_attempt();
-                }
-                Ok(output)
-            }
-            Err(e) if self.gpu.is_some() => {
-                self.use_cpu(e);
-                let mut network = Network::new(None, &self.cache_dir, size)?;
-                let output = network.run(input);
-                self.network = Some(network);
-                output
-            }
-            Err(e) => Err(e),
+            .ok_or_else(|| anyhow!("AI denoise isn't ready"))?
+            .run(input)?;
+        if std::mem::take(&mut self.starting) {
+            end_attempt();
         }
+        Ok(output)
     }
 
     /// Gives the memory back. The compiled kernels are cached, so the next photo starts quickly.

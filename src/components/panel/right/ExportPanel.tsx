@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { save, open } from '@tauri-apps/plugin-dialog';
 import { invoke } from '@tauri-apps/api/core';
-import { FileInput, ChevronDown, ChevronLeft, ChevronRight, Film, Settings } from 'lucide-react';
+import { History, FileInput, ChevronDown, ChevronLeft, ChevronRight, Film, Settings } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
@@ -665,7 +665,18 @@ export default function ExportPanel({
   const itemLabel = isLut ? t('export.labels.lut') : t('export.labels.image');
   const itemLabelPlural = isLut ? t('export.labels.lut_plural') : t('export.labels.image_plural');
   const panelClassName = onClose ? 'h-full bg-bg-secondary rounded-lg flex flex-col' : 'flex flex-col h-full';
-  const panelHeader = <PanelHeader title={t('export.title')} />;
+  const panelHeader = (
+    <PanelHeader title={t('export.title')}>
+      <button
+        className="p-1.5 rounded-md text-text-secondary hover:text-text-primary hover:bg-card-active transition-colors"
+        onClick={() => useUIStore.getState().setUI({ isExportHistoryOpen: true })}
+        aria-label={t('exportHistory.title')}
+        data-tooltip={t('exportHistory.title')}
+      >
+        <History size={18} />
+      </button>
+    </PanelHeader>
+  );
 
   if (videoTarget) {
     const videoType = usableDestination(videoOutput.destinationType);

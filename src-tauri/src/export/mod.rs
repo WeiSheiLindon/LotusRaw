@@ -1,6 +1,7 @@
 pub mod encode;
 pub mod gain_map;
 pub mod geometry;
+pub mod history;
 pub mod masks;
 pub mod original;
 pub mod records;
@@ -551,6 +552,7 @@ pub(crate) async fn export_images_impl(
                     used.insert(output_path.clone());
                 }
                 drop(path_turn);
+                let timer = history::ExportTimer::start();
                 let outputs_exist = output_path.exists()
                     && (!export_original || original_output_path(&output_path).exists());
 
@@ -590,15 +592,18 @@ pub(crate) async fn export_images_impl(
                         },
                         ExportAdjustmentsMode::GlobalOverride(adj) => {
                             let mut adj = adj.clone();
-                            crate::ai::jobs::resolve_detached(
-                                &app_handle_clone,
-                                &image_path_str,
-                                &mut adj,
-                                &cancellation_token_clone,
-                            )
-                            .map_err(|e| {
-                                format!("Failed to generate AI results for export: {}", e)
-                            })?;
+                            timer
+                                .generate(|| {
+                                    crate::ai::jobs::resolve_detached(
+                                        &app_handle_clone,
+                                        &image_path_str,
+                                        &mut adj,
+                                        &cancellation_token_clone,
+                                    )
+                                })
+                                .map_err(|e| {
+                                    format!("Failed to generate AI results for export: {}", e)
+                                })?;
                             adj
                         }
                     };
@@ -639,25 +644,39 @@ pub(crate) async fn export_images_impl(
                 if !is_current_edit
                     && matches!(adjustments_mode, ExportAdjustmentsMode::UseSidecars { .. })
                 {
-                    crate::ai::jobs::ensure_ready(
-                        &app_handle_clone,
-                        &image_path_str,
-                        &cancellation_token_clone,
-                    )
-                    .map_err(|e| format!("Failed to generate AI results for export: {}", e))?;
-
-                    // Defaults for photos that were never edited aren't in the sidecar.
-                    let sidecar = crate::metadata::sidecar::load_sidecar(&sidecar_path);
-                    if let Cow::Owned(mut defaults) =
-                        develop_defaults::resolve(&sidecar.adjustments, &source_path)
-                    {
-                        crate::ai::jobs::resolve_detached(
+                    let generated = timer.generate(|| {
+                        crate::ai::jobs::ensure_ready(
                             &app_handle_clone,
                             &image_path_str,
-                            &mut defaults,
                             &cancellation_token_clone,
-                        )
-                        .map_err(|e| format!("Failed to generate AI results for export: {}", e))?;
+                        )?;
+
+                        // Defaults for photos that were never edited aren't in the sidecar.
+                        let sidecar = crate::metadata::sidecar::load_sidecar(&sidecar_path);
+                        match develop_defaults::resolve(&sidecar.adjustments, &source_path) {
+                            Cow::Owned(mut defaults) => crate::ai::jobs::resolve_detached(
+                                &app_handle_clone,
+                                &image_path_str,
+                                &mut defaults,
+                                &cancellation_token_clone,
+                            ),
+                            Cow::Borrowed(_) => Ok(()),
+                        }
+                    });
+                    if let Err(e) = generated {
+                        let error = format!("Failed to generate AI results for export: {}", e);
+                        if !cancellation_token_clone.load(Ordering::SeqCst) {
+                            let sidecar = crate::metadata::sidecar::load_sidecar(&sidecar_path);
+                            history::record(
+                                &app_handle_clone,
+                                &timer,
+                                &image_path_str,
+                                &output_path,
+                                &develop_defaults::resolve(&sidecar.adjustments, &source_path),
+                                &Err(error.clone()),
+                            );
+                        }
+                        return Err(error);
                     }
                     loaded = None;
                 }
@@ -726,15 +745,16 @@ pub(crate) async fn export_images_impl(
                         &output_format,
                         export_settings.jpeg_quality,
                     );
-                    let Some(_export_reservation) =
+                    let Some(_export_reservation) = timer.queue(|| {
                         memory_budget.reserve(estimated_memory, Some(&cancellation_token_clone))
-                    else {
+                    }) else {
                         return Err("Export cancelled".to_string());
                     };
-                    let Some(_app_reservation) = state
-                        .memory_budget
-                        .reserve(estimated_memory, Some(&cancellation_token_clone))
-                    else {
+                    let Some(_app_reservation) = timer.queue(|| {
+                        state
+                            .memory_budget
+                            .reserve(estimated_memory, Some(&cancellation_token_clone))
+                    }) else {
                         return Err("Export cancelled".to_string());
                     };
 
@@ -748,13 +768,15 @@ pub(crate) async fn export_images_impl(
                         ),
                     };
                     if is_current_edit {
-                        wait_for_ai_bases(
-                            &app_handle_clone,
-                            &image_path_str,
-                            &source_image,
-                            &js_adjustments,
-                            &cancellation_token_clone,
-                        )?;
+                        timer.generate(|| {
+                            wait_for_ai_bases(
+                                &app_handle_clone,
+                                &image_path_str,
+                                &source_image,
+                                &js_adjustments,
+                                &cancellation_token_clone,
+                            )
+                        })?;
                     }
 
                     // Never export without the noise reduction that was asked for.
@@ -890,6 +912,16 @@ pub(crate) async fn export_images_impl(
                     }
                 } else if primary_write_started {
                     export_records.forget(&output_path);
+                }
+                if extension != "cube" && !cancellation_token_clone.load(Ordering::SeqCst) {
+                    history::record(
+                        &app_handle_clone,
+                        &timer,
+                        &image_path_str,
+                        &output_path,
+                        &js_adjustments,
+                        &result,
+                    );
                 }
                 report_progress();
 

@@ -1,5 +1,5 @@
 use crate::ai::mnn;
-use crate::ai::models::{DENOISE_OUTPUT, DenoiseSession, INVALID_OUTPUT, ModelSession};
+use crate::ai::models::{DenoiseSession, INVALID_OUTPUT, ModelSession};
 use anyhow::{Result, ensure};
 use image::Rgb32FImage;
 use ort::session::{OutputSelector, RunOptions};
@@ -16,15 +16,6 @@ struct TileParams {
     output: &'static str,
     max: f32,
 }
-
-const DENOISE_TILE: TileParams = TileParams {
-    width: 504,
-    height: 504,
-    margin: 40,
-    overlap: 56,
-    output: DENOISE_OUTPUT,
-    max: 1.0,
-};
 
 /// RawNIND: takes and returns linear Rec.2020 (the working space). The ONNX model is fixed at 512; MNN
 /// chooses the tile size.
@@ -181,6 +172,11 @@ fn run_onnx(
     })
 }
 
+/// One tile through RawNIND's ONNX model, to check the engine.
+pub fn run_rawnind_tile(session: &Mutex<ModelSession>, tile: Vec<f32>) -> Result<Vec<f32>> {
+    run_onnx(session, tile, RAWNIND_TILE, 1)
+}
+
 /// Runs `infer` on overlapping tiles and blends the results. `infer` takes and returns planar RGB.
 fn run_tiled(
     img: &Rgb32FImage,
@@ -208,7 +204,7 @@ fn run_tiled(
                 let tile = if on_progress(i as f32 / total as f32) {
                     infer(extract_tile_mirror(img, x0, y0, params))
                 } else {
-                    Err(anyhow::anyhow!("Generation was cancelled"))
+                    Err(anyhow::anyhow!(GENERATION_CANCELLED))
                 };
                 let failed = tile.is_err();
                 if sender.send(tile).is_err() || failed {
@@ -252,22 +248,24 @@ fn run_tiled(
         .ok_or_else(|| anyhow::anyhow!("Tiled output does not match its dimensions"))
 }
 
+pub const GENERATION_CANCELLED: &str = "Generation was cancelled";
+
 pub fn run_ai_denoise(
     rgb_img: &Rgb32FImage,
     session: &DenoiseSession,
-    rawnind: bool,
     on_progress: &(dyn Fn(f32) -> bool + Sync),
 ) -> Result<Rgb32FImage> {
     match session {
         DenoiseSession::Onnx(session) => {
-            let params = if rawnind { RAWNIND_TILE } else { DENOISE_TILE };
-            let infer = |crop| run_onnx(session, crop, params, 1);
-            run_tiled(rgb_img, infer, params, 1, on_progress)
+            let infer = |crop| run_onnx(session, crop, RAWNIND_TILE, 1);
+            run_tiled(rgb_img, infer, RAWNIND_TILE, 1, on_progress)
         }
         DenoiseSession::Mnn(session) => {
             // Locked for the whole photo, because the session is set up for its tile size.
             let mut session = session.lock().unwrap_or_else(|e| e.into_inner());
             let session = &mut *session;
+            // The photo may have been left while another one was denoised.
+            ensure!(on_progress(0.0), GENERATION_CANCELLED);
             let (width, height) =
                 session.prepare(rgb_img.width() as usize, rgb_img.height() as usize)?;
             let params = TileParams {

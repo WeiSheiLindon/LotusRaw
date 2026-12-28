@@ -660,6 +660,11 @@ export default function SettingsPanel({
     useShallow((s) => ({ authStatus: s.authStatus, clerk: s.clerk, user: s.user, initAuth: s.initAuth })),
   );
   const { t } = useTranslation();
+  const [npuChip, setNpuChip] = useState<string | null>(null);
+  useEffect(() => {
+    void invoke<string | null>(Invokes.NpuChip).then(setNpuChip);
+  }, []);
+
   const [confirmModalState, setConfirmModalState] = useState<ConfirmModalState>({
     confirmText: t('settings.data.modals.confirmClear'),
     confirmVariant: 'primary',
@@ -1319,6 +1324,25 @@ export default function SettingsPanel({
                         </SettingItem>
                       )}
 
+                      {npuChip && (
+                        <SettingItem
+                          inline
+                          label={t('settings.general.npuDenoise')}
+                          description={t('settings.general.npuDenoiseDesc', { chip: npuChip })}
+                        >
+                          <Switch
+                            checked={appSettings?.npuDenoise !== false}
+                            id="npu-denoise-toggle"
+                            onChange={(checked) => {
+                              // Turned on again, the next denoise asks before it downloads.
+                              const npuDenoise = checked ? null : false;
+                              onSettingsChange({ ...appSettings, npuDenoise });
+                              void invoke(Invokes.AnswerNpuDownload, { accepted: npuDenoise });
+                            }}
+                          />
+                        </SettingItem>
+                      )}
+
                       {osPlatform === 'linux' && (
                         <SettingItem
                           inline
@@ -1453,7 +1477,7 @@ export default function SettingsPanel({
                               label={t('settings.processing.ai.cpu.title')}
                               description={t('settings.processing.ai.cpu.description')}
                             />
-                            {['windows', 'macos', 'linux', 'android'].includes(osPlatform) && (
+                            {['windows', 'macos', 'linux'].includes(osPlatform) && (
                               <div className="mt-8">
                                 <SettingItem
                                   inline

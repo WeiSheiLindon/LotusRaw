@@ -44,7 +44,6 @@ use std::sync::atomic::Ordering;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize};
 
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 use tauri::Manager;
 use tokio::sync::Mutex as TokioMutex;
@@ -212,6 +211,7 @@ pub fn run() {
 
     let _ = rayon::ThreadPoolBuilder::new()
         .stack_size(8 * 1024 * 1024)
+        .start_handler(|_| decode::swipe::register_worker())
         .build_global();
 
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -606,7 +606,7 @@ pub fn run() {
 
                 tauri::async_runtime::spawn(async move {
                     loop {
-                        tokio::time::sleep(Duration::from_millis(500)).await;
+                        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
 
                         let state_to_save = {
                             let mut lock = pending_state_for_saver.lock().unwrap();
@@ -800,6 +800,9 @@ pub fn run() {
             ai::commands::generate_relight_normal_map,
             ai::commands::get_depth_preview,
             ai::denoise::clear_ai_denoise_cache,
+            ai::denoise::retry_ai_denoise,
+            ai::npu_libraries::answer_npu_download,
+            ai::npu_libraries::npu_chip,
             ai::upscale::clear_ai_upscale_cache,
             ai::shake_reduction::clear_ai_shake_reduction_cache,
             ai::jobs::get_ai_jobs_status,
@@ -815,9 +818,12 @@ pub fn run() {
             decode::image_loader::load_image,
             decode::image_loader::is_image_cached,
             decode::image_preload::preload_images,
+            decode::swipe::set_swiping,
             export::export_images,
             export::resolve_export_file_stem,
             export::tasks::cancel_export,
+            export::history::get_export_history,
+            export::history::clear_export_history,
             export::size_estimate::estimate_export_sizes,
             export::watermark::load_watermark_preview,
             render::text::system_fonts,
@@ -990,11 +996,14 @@ pub fn run() {
                     metadata::exif_cache::flush_all_dirty_caches();
                     let code = resolve_exit_code(code, process_exit_code());
                     render::gpu::fallback::abandon_attempt();
+                    ai::mnn::abandon_attempt();
+                    ai::npu_libraries::abandon_attempt();
 
-                    #[cfg(target_os = "macos")]
+                    // Ends at once, also while AI models or the GPU are busy.
+                    #[cfg(any(target_os = "macos", target_os = "android"))]
                     unsafe { libc::_exit(code); }
 
-                    #[cfg(not(target_os = "macos"))]
+                    #[cfg(not(any(target_os = "macos", target_os = "android")))]
                     std::process::exit(code);
                 }
                 tauri::RunEvent::Exit => {
@@ -1005,11 +1014,14 @@ pub fn run() {
                     metadata::exif_cache::flush_all_dirty_caches();
                     let code = process_exit_code();
                     render::gpu::fallback::abandon_attempt();
+                    ai::mnn::abandon_attempt();
+                    ai::npu_libraries::abandon_attempt();
 
-                    #[cfg(target_os = "macos")]
+                    // Ends at once, also while AI models or the GPU are busy.
+                    #[cfg(any(target_os = "macos", target_os = "android"))]
                     unsafe { libc::_exit(code); }
 
-                    #[cfg(not(target_os = "macos"))]
+                    #[cfg(not(any(target_os = "macos", target_os = "android")))]
                     std::process::exit(code);
                 }
                 _ => {}

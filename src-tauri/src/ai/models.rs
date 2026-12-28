@@ -1,4 +1,5 @@
-use crate::ai::mnn::{self, MnnSession};
+use crate::ai::denoise_engine::DenoiseDevice;
+use crate::ai::mnn::MnnSession;
 use crate::ai::processing::{CachedDepthMap, Esam3Features, ImageEmbeddings};
 use crate::app::state::AppState;
 use crate::effects::maps::EffectMapKind;
@@ -7,13 +8,11 @@ use crate::render::gpu::context::get_or_init_gpu_context;
 use anyhow::Result;
 use ndarray::{Array, IxDyn};
 use once_cell::sync::OnceCell;
-use ort::editor::{Graph, Model, Node, ONNX_DOMAIN, Opset};
 use ort::environment::Environment;
 use ort::ep::CPU;
-use ort::memory::Allocator;
 use ort::session::Session;
 use ort::session::builder::{AutoDevicePolicy, GraphOptimizationLevel, SessionBuilder};
-use ort::value::{Outlet, Shape, SymbolicDimensions, Tensor, TensorElementType, ValueType};
+use ort::value::Tensor;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
@@ -113,15 +112,10 @@ const CLIP_TOKENIZER_FILENAME: &str = "clip_tokenizer.json";
 
 const CLIP_MODEL_SHA256: &str = "57879bb1c23cdeb350d23569dd251ed4b740a96d747c529e94a2bb8040ac5d00";
 
-const DENOISE_URL: &str = "https://huggingface.co/CyberTimon/RapidRAW-Models/resolve/main/nind_denoise_utnet_684.onnx?download=true";
-
-const DENOISE_FILENAME: &str = "nind_denoise_utnet_684.onnx";
-
-const DENOISE_SHA256: &str = "ee3586279d514df557ff3f7dec6df37fafc51ba5d3a3435b2cc9ac2d9017e7fe";
-
 // RawNIND linear Rec.2020 UtNet2 (trougnouf/rawnind_jddc, GPL-3.0; ONNX from darktable-ai 5.8.0), 512x512 input.
 // The layers are rescaled so activations fit fp16 and the output has the brightness of the input; same function.
-// Not hosted yet: it is sideloaded for testing, see sideload_rawnind_model.
+const RAWNIND_URL: &str = "https://github.com/WeiSheiLindon391/LotusRaw/releases/download/models-v1/rawnind_linear_fp16safe_512.onnx";
+
 const RAWNIND_FILENAME: &str = "rawnind_linear_fp16safe_512.onnx";
 
 const RAWNIND_SHA256: &str = "5a3f493326014b8532ae43a8f1ac701c0ec9809f89a7bdb4baf136e274025e32";
@@ -320,11 +314,11 @@ const CLIP_TOKENIZER_ASSET: ModelAsset = ModelAsset {
     name: "CLIP Tokenizer",
 };
 
-const DENOISE_ASSET: ModelAsset = ModelAsset {
-    filename: DENOISE_FILENAME,
-    url: DENOISE_URL,
-    sha256: Some(DENOISE_SHA256),
-    name: "NIND Denoise Model",
+const RAWNIND_ASSET: ModelAsset = ModelAsset {
+    filename: RAWNIND_FILENAME,
+    url: RAWNIND_URL,
+    sha256: Some(RAWNIND_SHA256),
+    name: "RawNIND Denoise Model",
 };
 
 const UPSCALE_ASSET: ModelAsset = ModelAsset {
@@ -535,7 +529,6 @@ impl AiModels {
             &self.models_dir.join(DEPTH_FILENAME),
             SessionKind::Persistent,
             self.use_gpu,
-            None,
         )
     }
 
@@ -642,7 +635,6 @@ enum SessionKind {
 struct CpuFallback {
     model_path: PathBuf,
     kind: SessionKind,
-    patch: Option<ModelPatch>,
     fixed_dims: Vec<(&'static str, i64)>,
 }
 
@@ -661,6 +653,12 @@ fn gpu_failed(model_path: &Path) -> bool {
 }
 
 impl ModelSession {
+    pub fn uses_gpu(&self) -> bool {
+        self.cpu_fallback
+            .as_ref()
+            .is_some_and(|fallback| !gpu_failed(&fallback.model_path))
+    }
+
     pub fn run<T>(&mut self, infer: impl Fn(&mut Session) -> Result<T>) -> Result<T> {
         if let Some(fallback) = &self.cpu_fallback {
             if !gpu_failed(&fallback.model_path) {
@@ -673,11 +671,6 @@ impl ModelSession {
                             fallback.model_path.display(),
                             e
                         );
-                        #[cfg(target_os = "android")]
-                        npu::mark_failed(format!(
-                            "The NPU failed during AI denoise, so it continues on the CPU (much slower): {}",
-                            e
-                        ));
                         GPU_FAILED.lock().unwrap().push(fallback.model_path.clone());
                     }
                 }
@@ -686,7 +679,6 @@ impl ModelSession {
                 &fallback.model_path,
                 fallback.kind,
                 false,
-                fallback.patch,
                 &fallback.fixed_dims,
             )?;
             self.cpu_fallback = None;
@@ -828,7 +820,7 @@ fn compile_in_background(model_path: PathBuf) {
         return;
     }
     std::thread::spawn(move || {
-        if let Err(e) = create_session(&model_path, SessionKind::OneShot, true, None, &[]) {
+        if let Err(e) = create_session(&model_path, SessionKind::OneShot, true, &[]) {
             log::warn!(
                 "GPU acceleration unavailable for {}: {}",
                 model_path.display(),
@@ -843,7 +835,6 @@ fn cpu_session(model_path: &Path) -> Result<Session> {
         model_path,
         SessionKind::OneShot,
         false,
-        None,
         &[],
     )?)
 }
@@ -853,7 +844,7 @@ pub fn prepared_session(model_path: &Path, use_gpu: bool) -> Result<ModelSession
     if use_gpu && !compiled {
         compile_in_background(model_path.to_path_buf());
     }
-    build_session(model_path, SessionKind::OneShot, compiled, None)
+    build_session(model_path, SessionKind::OneShot, compiled)
 }
 
 #[cfg(target_os = "linux")]
@@ -946,19 +937,10 @@ fn webgpu_half_precision(app_handle: &tauri::AppHandle) -> bool {
         )
 }
 
-type ModelPatch = fn() -> ort::Result<Model>;
-
-fn i64_initializer(values: &[i64]) -> ort::Result<Tensor<i64>> {
-    let mut tensor = Tensor::<i64>::new(&Allocator::default(), [values.len()])?;
-    tensor.extract_tensor_mut().1.copy_from_slice(values);
-    Ok(tensor)
-}
-
 fn create_session(
     model_path: &Path,
     kind: SessionKind,
     use_gpu: bool,
-    patch: Option<ModelPatch>,
     fixed_dims: &[(&str, i64)],
 ) -> ort::Result<Session> {
     #[cfg(target_os = "macos")]
@@ -980,15 +962,7 @@ fn create_session(
         .with_arena_allocator(kind == SessionKind::Persistent)
         .build();
     let mut builder = builder.with_execution_providers([cpu])?;
-    let session = match patch {
-        Some(patch) => {
-            let model = patch()?;
-            let mut session = builder.edit_from_file(model_path)?;
-            session.apply_model(&model)?;
-            session.into_session()
-        }
-        None => builder.commit_from_file(model_path),
-    }?;
+    let session = builder.commit_from_file(model_path)?;
     #[cfg(target_os = "macos")]
     if use_gpu && let Some(dir) = coreml_cache_dir(model_path) {
         let _ = fs::write(dir.join(COREML_READY), []);
@@ -996,31 +970,24 @@ fn create_session(
     Ok(session)
 }
 
-fn build_session(
-    model_path: &Path,
-    kind: SessionKind,
-    use_gpu: bool,
-    patch: Option<ModelPatch>,
-) -> Result<ModelSession> {
-    build_session_with_dims(model_path, kind, use_gpu, patch, &[])
+fn build_session(model_path: &Path, kind: SessionKind, use_gpu: bool) -> Result<ModelSession> {
+    build_session_with_dims(model_path, kind, use_gpu, &[])
 }
 
 fn build_session_with_dims(
     model_path: &Path,
     kind: SessionKind,
     use_gpu: bool,
-    patch: Option<ModelPatch>,
     fixed_dims: &[(&'static str, i64)],
 ) -> Result<ModelSession> {
     if use_gpu && !gpu_failed(model_path) && gpu_provider_available() {
-        match create_session(model_path, kind, true, patch, fixed_dims) {
+        match create_session(model_path, kind, true, fixed_dims) {
             Ok(session) => {
                 return Ok(ModelSession {
                     session,
                     cpu_fallback: Some(CpuFallback {
                         model_path: model_path.to_path_buf(),
                         kind,
-                        patch,
                         fixed_dims: fixed_dims.to_vec(),
                     }),
                     generation: SESSION_GENERATION.load(Ordering::Relaxed),
@@ -1034,7 +1001,7 @@ fn build_session_with_dims(
         }
     }
     Ok(ModelSession {
-        session: create_session(model_path, kind, false, patch, fixed_dims)?,
+        session: create_session(model_path, kind, false, fixed_dims)?,
         cpu_fallback: None,
         generation: SESSION_GENERATION.load(Ordering::Relaxed),
     })
@@ -1164,7 +1131,7 @@ struct VerifiedModel {
     modified: u128,
 }
 
-fn verify_sha256(path: &Path, expected_hash: &str) -> Result<bool> {
+pub(super) fn verify_sha256(path: &Path, expected_hash: &str) -> Result<bool> {
     let Some((size, modified)) = file_stamp(path) else {
         return Ok(false);
     };
@@ -1452,7 +1419,7 @@ impl RemovalModels {
         let gpu = half_precision_gpu() || webgpu_half_precision(app_handle);
         let session = |model: ParkedModel, filename: &str| match take_parked_session(model) {
             Some(session) => Ok(session),
-            None => build_session(&dir.join(filename), SessionKind::OneShot, gpu, None),
+            None => build_session(&dir.join(filename), SessionKind::OneShot, gpu),
         };
         Ok(Self {
             encoder: session(ParkedModel::RemovalEncoder, "osor_sdxl_encoder_fp16.onnx")?,
@@ -1533,14 +1500,8 @@ pub async fn get_or_download_stems_model(
     .await
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum DenoiseModel {
-    Nind,
-    RawNind,
-}
-
 /// The two engines AI denoise runs on: ONNX Runtime (NPU, desktop GPUs or CPU), and MNN for RawNIND on
-/// phones without a supported NPU.
+/// a phone's GPU.
 pub enum DenoiseSession {
     Onnx(Mutex<ModelSession>),
     Mnn(Mutex<MnnSession>),
@@ -1550,13 +1511,13 @@ pub async fn get_or_init_denoise_model(
     app_handle: &tauri::AppHandle,
     ai_state_mutex: &Mutex<Option<AiState>>,
     ai_init_lock: &TokioMutex<()>,
-    model: DenoiseModel,
+    device: DenoiseDevice,
 ) -> Result<Arc<DenoiseSession>> {
     let cached = |state: &AiState| {
         state
             .denoise_model
             .clone()
-            .filter(|_| state.denoise_model_kind == Some(model))
+            .filter(|_| state.denoise_device == Some(device))
     };
     if let Some(denoise_model) = cached_ai_state(ai_state_mutex, CachedModel::Denoise, cached) {
         return Ok(denoise_model);
@@ -1569,89 +1530,63 @@ pub async fn get_or_init_denoise_model(
     }
 
     // Only one denoise model is kept loaded: drop the other one before building this session.
-    if let Some(state) = ai_state_mutex.lock().unwrap().as_mut() {
-        state.denoise_model = None;
-        state.denoise_model_kind = None;
-    }
-    let session = if uses_mnn(model) {
+    drop_denoise_model(ai_state_mutex);
+    let session = if device == DenoiseDevice::Gpu {
         let cache_dir = app_handle.path().app_cache_dir()?.join("mnn");
-        let use_gpu = gpu_acceleration_enabled(app_handle);
         // Setting the GPU up for the first time takes a while.
-        let session = tokio::task::spawn_blocking(move || MnnSession::new(cache_dir, use_gpu));
+        let session = tokio::task::spawn_blocking(move || MnnSession::new(cache_dir));
         DenoiseSession::Mnn(Mutex::new(session.await??))
     } else {
-        DenoiseSession::Onnx(Mutex::new(onnx_denoise_session(app_handle, model).await?))
+        DenoiseSession::Onnx(Mutex::new(onnx_denoise_session(app_handle).await?))
     };
     let denoise_model = Arc::new(session);
 
     cache_ai_state(ai_state_mutex, CachedModel::Denoise, |state| {
         state.denoise_model = Some(denoise_model.clone());
-        state.denoise_model_kind = Some(model);
+        state.denoise_device = Some(device);
     });
 
     Ok(denoise_model)
 }
 
-async fn onnx_denoise_session(
-    app_handle: &tauri::AppHandle,
-    model: DenoiseModel,
-) -> Result<ModelSession> {
+pub fn drop_denoise_model(ai_state_mutex: &Mutex<Option<AiState>>) {
+    let dropped = ai_state_mutex
+        .lock()
+        .unwrap()
+        .as_mut()
+        .and_then(|state| state.denoise_model.take());
+    drop(dropped);
+}
+
+async fn onnx_denoise_session(app_handle: &tauri::AppHandle) -> Result<ModelSession> {
     let models_dir = get_models_dir(app_handle)?;
-    let (model_path, patch): (PathBuf, Option<ModelPatch>) = match model {
-        DenoiseModel::Nind => {
-            download_and_verify_model(app_handle, &models_dir, &DENOISE_ASSET).await?;
-            (
-                models_dir.join(DENOISE_FILENAME),
-                Some(denoise_crop_as_slice),
-            )
-        }
-        DenoiseModel::RawNind => (sideload_rawnind_model(&models_dir)?, None),
-    };
+    use_copied_rawnind_model(app_handle, &models_dir)?;
+    download_and_verify_model(app_handle, &models_dir, &RAWNIND_ASSET).await?;
+    let model_path = models_dir.join(RAWNIND_FILENAME);
     #[cfg(target_os = "android")]
-    let session = npu::model_session(app_handle, &model_path, patch, model);
+    let session = tokio::task::spawn_blocking(move || npu::model_session(&model_path)).await?;
     #[cfg(not(target_os = "android"))]
     let session = build_session(
         &model_path,
         SessionKind::Persistent,
         gpu_acceleration_enabled(app_handle),
-        patch,
     );
     session
 }
 
-/// TESTING ONLY: the RawNIND model has no download host yet. Use it from the models folder, or copy
-/// it there from the folder adb can push to on Android (the app's shared media folder):
-/// adb push rawnind_linear_fp16safe_512.onnx /sdcard/Android/media/io.github.CyberTimon.RapidRAW/models/
-fn sideload_rawnind_model(models_dir: &Path) -> Result<PathBuf> {
-    const SIDELOAD_DIR: &str =
-        "/storage/emulated/0/Android/media/io.github.CyberTimon.RapidRAW/models";
+/// The checksum decides, so a model copied by hand is as good as a downloaded one:
+/// adb push rawnind_linear_fp16safe_512.onnx /sdcard/Android/media/<app id>/models/
+fn use_copied_rawnind_model(app_handle: &tauri::AppHandle, models_dir: &Path) -> Result<()> {
+    let source = Path::new("/storage/emulated/0/Android/media")
+        .join(&app_handle.config().identifier)
+        .join("models")
+        .join(RAWNIND_FILENAME);
     let dest = models_dir.join(RAWNIND_FILENAME);
-    if verify_sha256(&dest, RAWNIND_SHA256)? {
-        return Ok(dest);
+    if cfg!(target_os = "android") && !dest.exists() && source.exists() {
+        log::info!("Using the RawNIND model from {}", source.display());
+        fs::copy(&source, &dest)?;
     }
-    let source = Path::new(SIDELOAD_DIR).join(RAWNIND_FILENAME);
-    if !cfg!(target_os = "android") || !source.exists() {
-        anyhow::bail!(
-            "The RawNIND denoise model is not installed. Copy {} to {} (or {}).",
-            RAWNIND_FILENAME,
-            SIDELOAD_DIR,
-            models_dir.display()
-        );
-    }
-    log::info!(
-        "Installing the sideloaded RawNIND model from {}",
-        source.display()
-    );
-    fs::copy(&source, &dest)?;
-    if !verify_sha256(&dest, RAWNIND_SHA256)? {
-        let _ = fs::remove_file(&dest);
-        anyhow::bail!(
-            "The sideloaded RawNIND model {} has the wrong checksum (expected sha256 {}).",
-            source.display(),
-            RAWNIND_SHA256
-        );
-    }
-    Ok(dest)
+    Ok(())
 }
 
 pub async fn get_or_init_upscale_model(
@@ -1681,7 +1616,6 @@ pub async fn get_or_init_upscale_model(
         &models_dir.join(UPSCALE_FILENAME),
         SessionKind::Persistent,
         gpu_acceleration_enabled(app_handle),
-        None,
         &UPSCALE_SPATIAL_DIMS.map(|dim| (dim, tile)),
     )?;
     let upscale_model = Arc::new(Mutex::new(session));
@@ -1710,12 +1644,7 @@ pub async fn load_shake_reduction_model(
         let _guard = ai_init_lock.lock().await;
         download_and_verify_model(app_handle, &models_dir, asset).await?;
     }
-    build_session(
-        &models_dir.join(asset.filename),
-        SessionKind::OneShot,
-        gpu,
-        None,
-    )
+    build_session(&models_dir.join(asset.filename), SessionKind::OneShot, gpu)
 }
 
 pub async fn get_or_init_clip_models(
@@ -1748,7 +1677,6 @@ pub async fn get_or_init_clip_models(
         &clip_model_path,
         SessionKind::Persistent,
         gpu_allowed_on_platform() && gpu_acceleration_enabled(app_handle),
-        None,
     )?);
     let tokenizer =
         Tokenizer::from_file(clip_tokenizer_path).map_err(|e| anyhow::anyhow!(e.to_string()))?;
@@ -1792,7 +1720,7 @@ async fn lama_session(
         let _guard = ai_init_lock.lock().await;
         download_and_verify_model(app_handle, &models_dir, asset).await?;
     }
-    build_session(&models_dir.join(asset.filename), kind, gpu, None)
+    build_session(&models_dir.join(asset.filename), kind, gpu)
 }
 
 async fn normal_model_stream(
@@ -1808,7 +1736,6 @@ async fn normal_model_stream(
         &models_dir.join(NORMAL_FILENAME),
         SessionKind::Persistent,
         gpu_allowed_on_platform() && gpu_acceleration_enabled(app_handle),
-        None,
     )
 }
 
@@ -1911,7 +1838,7 @@ pub struct Esam3Prompt {
 pub struct AiState {
     pub models: Option<Arc<AiModels>>,
     pub denoise_model: Option<Arc<DenoiseSession>>,
-    pub denoise_model_kind: Option<DenoiseModel>,
+    pub denoise_device: Option<DenoiseDevice>,
     pub upscale_model: Option<Arc<Mutex<ModelSession>>>,
     pub clip_models: Option<Arc<ClipModels>>,
     pub embeddings: Option<ImageEmbeddings>,
@@ -2002,50 +1929,6 @@ fn cache_ai_state(
     reap_idle_sessions();
 }
 
-/// What the next AI denoise is expected to run on. fp16 on the NPU or GPU gives slightly different
-/// output than the CPU, so results are cached under their own tag.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum DenoiseDevice {
-    Cpu,
-    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
-    Npu,
-    Gpu,
-}
-
-pub fn denoise_device(model: DenoiseModel) -> DenoiseDevice {
-    let enabled =
-        || crate::render::gpu::context::app_handle().is_some_and(gpu_acceleration_enabled);
-    if uses_mnn(model) {
-        let usable = !mnn::gpu_failed() && mnn::gpu_unavailable_reason().is_none() && enabled();
-        return if usable {
-            DenoiseDevice::Gpu
-        } else {
-            DenoiseDevice::Cpu
-        };
-    }
-    #[cfg(target_os = "android")]
-    if !npu::failed() && npu::unavailable_reason().is_none() && enabled() {
-        return DenoiseDevice::Npu;
-    }
-    DenoiseDevice::Cpu
-}
-
-/// Phones whose NPU can't run fp16 models use the GPU for RawNIND.
-fn uses_mnn(model: DenoiseModel) -> bool {
-    cfg!(target_os = "android")
-        && model == DenoiseModel::RawNind
-        && mnn::has_model()
-        && !supported_npu()
-}
-
-/// The app ships the NPU libraries for Hexagon v79 (Snapdragon 8 Elite) only.
-fn supported_npu() -> bool {
-    static SUPPORTED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *SUPPORTED.get_or_init(|| {
-        system_property("ro.soc.model").is_some_and(|chip| chip.starts_with("SM8750"))
-    })
-}
-
 pub(super) fn system_property(name: &str) -> Option<String> {
     #[cfg(target_os = "android")]
     {
@@ -2062,7 +1945,7 @@ pub(super) fn system_property(name: &str) -> Option<String> {
     }
 }
 
-/// Tells the user that AI denoise can't use the NPU or GPU.
+/// Tells the user that AI denoise can't use the best engine.
 pub(super) fn warn_about_accelerator(message: String) {
     log::error!("{}", message);
     if let Some(handle) = crate::render::gpu::context::app_handle() {
@@ -2071,116 +1954,64 @@ pub(super) fn warn_about_accelerator(message: String) {
 }
 
 /// AI denoise on the Hexagon NPU through ONNX Runtime's QNN execution provider (HTP backend, fp16).
-/// The whole graph must run on the NPU (no silent per-layer CPU fallback). If the NPU can't be used,
-/// denoise runs on the CPU and the user is told with an "ai-accelerator-warning" event.
+/// The whole graph must run on the NPU (no silent per-layer CPU fallback). `denoise_engine` decides what
+/// happens when it can't.
 #[cfg(target_os = "android")]
-mod npu {
+pub(super) mod npu {
     use super::*;
+    use crate::ai::{mnn, npu_libraries};
     use ort::ep::{QNN, qnn::PerformanceMode};
-    use std::sync::atomic::AtomicBool;
-
-    static FAILED: AtomicBool = AtomicBool::new(false);
 
     // The compiled graph depends on the ONNX Runtime and QNN versions; bump with build.rs.
     const CONTEXT_SUFFIX: &str = "qnn-ort1.24.3-qnn2.42.0-v1.ctx.onnx";
-    const FASTRPC_LIBRARIES: [&str; 2] =
-        ["/vendor/lib64/libcdsprpc.so", "/system/lib64/libcdsprpc.so"];
-    const HTP_LIBRARIES: [&str; 4] = [
-        "libQnnHtp.so",
-        "libQnnHtpPrepare.so",
-        "libQnnHtpV79Stub.so",
-        "libQnnHtpV79Skel.so",
-    ];
-
-    fn native_dir() -> Option<PathBuf> {
-        std::env::var_os("RAPIDRAW_NATIVE_LIB_DIR").map(PathBuf::from)
-    }
-
-    pub fn unavailable_reason() -> Option<String> {
-        static REASON: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
-        REASON.get_or_init(check_libraries).clone()
-    }
-
-    fn check_libraries() -> Option<String> {
-        if !supported_npu() {
-            return Some("this phone's NPU can't run it".to_string());
+    /// A persistent session for a denoise model. The first one on a phone has to prove that the NPU computes
+    /// correctly: only one of the supported chips has been tested.
+    pub fn model_session(model_path: &Path) -> Result<ModelSession> {
+        if npu_libraries::is_proven() {
+            return open(model_path);
         }
-        let Some(dir) = native_dir() else {
-            return Some("the app's native library folder is unknown".to_string());
-        };
-        if let Some(missing) = HTP_LIBRARIES.iter().find(|lib| !dir.join(lib).exists()) {
-            return Some(format!("{} is missing from {}", missing, dir.display()));
+        npu_libraries::begin_attempt();
+        let checked = open(model_path).and_then(|session| {
+            let session = Mutex::new(session);
+            let (input, reference) = mnn::reference_run()?;
+            let output = crate::ai::tiling::run_rawnind_tile(&session, input)?;
+            let correct = mnn::accurate("NPU", &output, &reference);
+            Ok((session.into_inner().unwrap(), correct))
+        });
+        npu_libraries::end_attempt(checked.as_ref().ok().map(|(_, correct)| *correct));
+        let (session, correct) = checked?;
+        if !correct {
+            drop(session);
+            let _ = fs::remove_file(context_path(model_path));
+            anyhow::bail!("its results are wrong on this phone");
         }
-        if !FASTRPC_LIBRARIES.iter().any(|lib| Path::new(lib).exists()) {
-            return Some("this phone has no Qualcomm NPU driver (libcdsprpc.so)".to_string());
-        }
-        None
+        Ok(session)
     }
 
-    pub fn failed() -> bool {
-        FAILED.load(Ordering::Relaxed)
+    /// The compiled graph is cached next to the model, named after it.
+    fn context_path(model_path: &Path) -> PathBuf {
+        let stem = model_path.file_stem().unwrap_or_default().to_string_lossy();
+        model_path.with_file_name(format!("{}.{}", stem, CONTEXT_SUFFIX))
     }
 
-    pub fn mark_failed(message: String) {
-        FAILED.store(true, Ordering::Relaxed);
-        warn_about_accelerator(message);
-    }
-
-    /// A persistent session for a denoise model on the NPU, or on the CPU (with a visible warning)
-    /// if the NPU can't be used. The compiled graph is cached next to the model, named after it.
-    pub fn model_session(
-        app_handle: &tauri::AppHandle,
-        model_path: &Path,
-        patch: Option<ModelPatch>,
-        model: DenoiseModel,
-    ) -> Result<ModelSession> {
-        let generation = SESSION_GENERATION.load(Ordering::Relaxed);
-        if gpu_acceleration_enabled(app_handle) && !failed() {
-            let started = Instant::now();
-            let result = match unavailable_reason() {
-                Some(reason) => Err(reason),
-                None => session(model_path, patch).map_err(|e| e.to_string()),
-            };
-            match result {
-                Ok(session) => {
-                    log::info!(
-                        "AI denoise ({:?}) runs on the NPU (QNN HTP, fp16); ready in {:.0?}",
-                        model,
-                        started.elapsed()
-                    );
-                    return Ok(ModelSession {
-                        session,
-                        cpu_fallback: Some(CpuFallback {
-                            model_path: model_path.to_path_buf(),
-                            kind: SessionKind::Persistent,
-                            patch,
-                            fixed_dims: Vec::new(),
-                        }),
-                        generation,
-                    });
-                }
-                Err(reason) => mark_failed(format!(
-                    "AI denoise can't use the NPU, so it runs on the CPU (much slower): {}",
-                    reason
-                )),
-            }
-        } else {
-            log::info!(
-                "AI denoise ({:?}) runs on the CPU (AI GPU acceleration is off)",
-                model
-            );
-        }
+    fn open(model_path: &Path) -> Result<ModelSession> {
+        let started = Instant::now();
+        let session = session(model_path)?;
+        log::info!(
+            "AI denoise runs on the NPU (QNN HTP, fp16); ready in {:.0?}",
+            started.elapsed()
+        );
         Ok(ModelSession {
-            session: create_session(model_path, SessionKind::Persistent, false, patch, &[])?,
+            session,
             cpu_fallback: None,
-            generation,
+            generation: SESSION_GENERATION.load(Ordering::Relaxed),
         })
     }
 
-    fn session(model_path: &Path, patch: Option<ModelPatch>) -> ort::Result<Session> {
-        let dir = native_dir().ok_or_else(|| ort::Error::new("native library folder unknown"))?;
-        let stem = model_path.file_stem().unwrap_or_default().to_string_lossy();
-        let context = model_path.with_file_name(format!("{}.{}", stem, CONTEXT_SUFFIX));
+    fn session(model_path: &Path) -> ort::Result<Session> {
+        let dir =
+            npu_libraries::dir().ok_or_else(|| ort::Error::new("NPU library folder unknown"))?;
+        let context = context_path(model_path);
         if context.exists() {
             match builder(&dir, None)?.commit_from_file(&context) {
                 Ok(session) => return Ok(session),
@@ -2191,12 +2022,7 @@ mod npu {
             }
         }
         let mut builder = builder(&dir, Some(&context))?;
-        let Some(patch) = patch else {
-            return builder.commit_from_file(model_path);
-        };
-        let mut session = builder.edit_from_file(model_path)?;
-        session.apply_model(&patch()?)?;
-        session.into_session()
+        builder.commit_from_file(model_path)
     }
 
     fn builder(dir: &Path, compile_to: Option<&Path>) -> ort::Result<SessionBuilder> {
@@ -2217,32 +2043,4 @@ mod npu {
         let cpu = CPU::default().with_arena_allocator(true).build();
         Ok(builder.with_execution_providers([qnn, cpu])?)
     }
-}
-
-pub const DENOISE_OUTPUT: &str = "denoised";
-
-fn denoise_crop_as_slice() -> ort::Result<Model> {
-    let output_type = ValueType::Tensor {
-        ty: TensorElementType::Float32,
-        shape: Shape::new([1, 3, -1, -1]),
-        dimension_symbols: SymbolicDimensions::empty(4),
-    };
-
-    let mut graph = Graph::new()?;
-    graph.add_initializer("crop_starts", i64_initializer(&[2, 2])?, false)?;
-    graph.add_initializer("crop_ends", i64_initializer(&[-2, -2])?, false)?;
-    graph.add_initializer("crop_axes", i64_initializer(&[2, 3])?, false)?;
-    graph.add_node(Node::new(
-        "Slice",
-        ONNX_DOMAIN,
-        "crop_slice",
-        ["conv2d_9", "crop_starts", "crop_ends", "crop_axes"],
-        [DENOISE_OUTPUT],
-        [],
-    )?)?;
-    graph.set_outputs([Outlet::new(DENOISE_OUTPUT, output_type)])?;
-
-    let mut model = Model::new([Opset::new(ONNX_DOMAIN, 18)?])?;
-    model.set_graph(graph)?;
-    Ok(model)
 }

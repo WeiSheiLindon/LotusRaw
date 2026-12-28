@@ -8,12 +8,13 @@ use include_dir::{Dir, include_dir};
 use rawler::decoders::Orientation;
 use rawler::dng::opcodes::{FixVignetteRadial, GainMap as DngGainMap, Opcode, WarpRectilinear};
 use rawler::imgop::Dim2;
+use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
 #[cfg(not(target_os = "android"))]
 use std::fs;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 #[cfg(not(target_os = "android"))]
 use tauri::Manager;
 #[cfg(not(target_os = "android"))]
@@ -256,6 +257,63 @@ fn any_name_matches(names: &[MultiName], needle: &str) -> bool {
     names
         .iter()
         .any(|n| compact_name(&n.value).eq(compact_name(needle)))
+}
+
+type Span = (f32, f32);
+
+/// The parts of a lens name that identify the lens, whatever order they are written in.
+struct LensName {
+    focal: Option<Span>,
+    aperture: Option<Span>,
+    words: Vec<String>,
+}
+
+impl LensName {
+    fn parse(name: &str) -> Self {
+        static FOCAL: LazyLock<Regex> = LazyLock::new(|| {
+            Regex::new(r"(\d+(?:\.\d+)?)(?:\s*-\s*(\d+(?:\.\d+)?))?\s*mm\b").unwrap()
+        });
+        // At most two digits, because lens codes such as F053 look like an aperture too.
+        static APERTURE: LazyLock<Regex> = LazyLock::new(|| {
+            Regex::new(
+                r"\b(?:f/?\s*|1:)(\d{1,2}(?:\.\d+)?)(?:\s*-\s*f?(\d{1,2}(?:\.\d+)?))?(?:\D|$)",
+            )
+            .unwrap()
+        });
+        let name = name.to_ascii_lowercase();
+        let span = |pattern: &Regex, text: &str| -> Option<Span> {
+            let found = pattern.captures(text)?;
+            let from = found[1].parse().ok()?;
+            let to = found.get(2).map_or(Some(from), |m| m.as_str().parse().ok());
+            Some((from, to?))
+        };
+        let focal = span(&FOCAL, &name);
+        let rest = FOCAL.replace_all(&name, " ");
+        let aperture = span(&APERTURE, &rest);
+        let words = rest
+            .split(|c: char| !(c.is_ascii_alphanumeric() || c == '.' || c == '-'))
+            .filter(|word| !word.is_empty())
+            .map(str::to_string)
+            .collect();
+        Self {
+            focal,
+            aperture,
+            words,
+        }
+    }
+
+    /// The maker's own code for the lens, such as B070, or the 018 at the end of Sigma's names.
+    fn codes(&self) -> impl Iterator<Item = &String> {
+        self.words
+            .iter()
+            .filter(|word| !word.contains('.') && has_three_digits(word))
+    }
+}
+
+fn has_three_digits(word: &str) -> bool {
+    word.as_bytes()
+        .windows(3)
+        .any(|part| part.iter().all(u8::is_ascii_digit))
 }
 
 fn clean_exif_text(value: &str) -> &str {
@@ -730,11 +788,59 @@ impl LensDatabase {
         .or_else(|| best(false, self.lenses.iter().collect()))
     }
 
+    /// Finds a lens by its focal lengths, aperture and maker's code. The fuzzy search needs the letters in the same
+    /// order, but cameras write "E 17-70mm F2.8 B070" where Lensfun has "Tamron 17-70mm F2.8 B070 Z/RF/X/E".
+    fn lens_by_code(&self, shot: &Shot, camera_crop: Option<f32>) -> Option<&Lens> {
+        let wanted = LensName::parse(&shot.lens_model);
+        wanted.focal?;
+        wanted.codes().next()?;
+        let mounts: Vec<&str> = self
+            .cameras
+            .iter()
+            .filter(|c| {
+                any_name_matches(&c.maker, &shot.make) && any_name_matches(&c.model, &shot.model)
+            })
+            .map(|c| c.mount.trim())
+            .collect();
+
+        self.lenses
+            .iter()
+            .filter(|lens| {
+                mounts.is_empty()
+                    || lens
+                        .mount
+                        .iter()
+                        .any(|m| mounts.iter().any(|c| m.trim().eq_ignore_ascii_case(c)))
+            })
+            .filter_map(|lens| {
+                let crop = crop_score(lens.calibration_crop(), camera_crop)?;
+                let names: Vec<LensName> = lens
+                    .model
+                    .iter()
+                    .map(|n| LensName::parse(&n.value))
+                    .collect();
+                let same_focal = names.iter().any(|n| n.focal == wanted.focal);
+                let same_aperture = wanted.aperture.is_none()
+                    || names.iter().all(|n| n.aperture.is_none())
+                    || names.iter().any(|n| n.aperture == wanted.aperture);
+                // Some entries add a letter for the mount, such as A057Z.
+                let same_code = wanted.codes().all(|code| {
+                    names
+                        .iter()
+                        .any(|n| n.codes().any(|word| word.starts_with(code.as_str())))
+                });
+                (same_focal && same_aperture && same_code).then_some((crop, lens))
+            })
+            .max_by_key(|(crop, _)| *crop)
+            .map(|(_, lens)| lens)
+    }
+
     fn detect_lens(&self, shot: &Shot, camera_crop: Option<f32>) -> Option<&Lens> {
         shot.lens_model
             .contains(|c: char| c.is_ascii_digit())
             .then(|| self.lens_by_fuzzy_model(&shot.make, &shot.lens_model, camera_crop))
             .flatten()
+            .or_else(|| self.lens_by_code(shot, camera_crop))
             .or_else(|| self.lens_on_camera_mount(&shot.make, &shot.model))
     }
 
@@ -1157,4 +1263,72 @@ pub fn get_lensfun_lenses_for_maker(maker: String) -> Result<Vec<String>, String
 pub fn get_lens_correction_info(path: String, selection: Value) -> Option<LensCorrectionInfo> {
     let reference = crate::video::timelapse::frame_path(&parse_virtual_path(&path).0, None);
     resolve(reference.as_deref().unwrap_or(&path), &selection).map(|r| r.info.clone())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn lensfun_db() -> LensDatabase {
+        let mut all = LensDatabase {
+            cameras: Vec::new(),
+            lenses: Vec::new(),
+        };
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("lensfun_db");
+        for entry in fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().is_some_and(|e| e == "xml") {
+                let text = fs::read_to_string(&path).unwrap();
+                let mut db: LensDatabase = quick_xml::de::from_str(&text).unwrap();
+                all.cameras.append(&mut db.cameras);
+                all.lenses.append(&mut db.lenses);
+            }
+        }
+        all
+    }
+
+    /// Lens names as Sony bodies write them.
+    #[test]
+    fn detects_lenses_from_exif_names() {
+        let db = lensfun_db();
+        let detect = |lens_model: &str| {
+            let shot = Shot {
+                make: "SONY".into(),
+                model: "ILCE-6700".into(),
+                lens_model: lens_model.into(),
+                ..Default::default()
+            };
+            let crop = db.camera_crop(&shot.make, &shot.model);
+            assert!(crop.is_some());
+            db.detect_lens(&shot, crop)
+                .map(|lens| format!("{} / {}", lens.get_maker(), lens.get_full_model_name()))
+        };
+        let mut failures = Vec::new();
+        for (exif, maker, part) in [
+            ("E 17-70mm F2.8 B070", "Tamron", "17-70mm"),
+            ("56mm F1.4 DC DN | Contemporary 018", "Sigma", "56 mm"),
+            ("E PZ 16-50mm F3.5-5.6 OSS", "Sony", "16-50mm"),
+            ("E 70-180mm F2.8 A065", "Tamron", "G2"),
+            ("70mm F2.8 DG MACRO | Art 018", "Sigma", "70mm"),
+            ("E 150-500mm F5-6.7 A057", "Tamron", "150-500mm"),
+            ("E 50-400mm F4.5-6.3 A067", "Tamron", "50-400 mm"),
+            ("E 11-20mm F2.8 B060", "Tamron", "11-20mm"),
+            ("E 70-180mm F2.8 A056", "Tamron", "A056"),
+        ] {
+            let found = detect(exif);
+            println!("{exif} -> {found:?}");
+            if !found.is_some_and(|name| name.starts_with(maker) && name.contains(part)) {
+                failures.push(exif);
+            }
+        }
+        // No contacts, or a lens that isn't in the database: no correction rather than a wrong one.
+        for exif in ["----", "", "E 17-70mm F2.8 B999", "E 56mm F1.4"] {
+            let found = detect(exif);
+            println!("{exif:?} -> {found:?}");
+            if found.is_some() {
+                failures.push(exif);
+            }
+        }
+        assert!(failures.is_empty(), "wrong lens for {failures:?}");
+    }
 }

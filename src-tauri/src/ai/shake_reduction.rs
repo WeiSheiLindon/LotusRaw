@@ -326,7 +326,11 @@ pub fn ensure_generated(
         return;
     }
     let source = source_string(&loaded_image.path);
-    let Some(job) = CACHE.job(entry_key(&source, MODEL_TAG), &loaded_image.image, source) else {
+    let Some(job) = CACHE.job(
+        vec![entry_key(&source, MODEL_TAG)],
+        &loaded_image.image,
+        source,
+    ) else {
         return;
     };
     CACHE.spawn(
@@ -354,6 +358,11 @@ pub fn wanted_keys(path: &str, adjustments: &serde_json::Value) -> Vec<String> {
         .collect()
 }
 
+/// Stops what the editor started for photos that aren't open anymore.
+pub fn cancel_left_photos(open_path: &str) {
+    CACHE.cancel_left_photos(open_path);
+}
+
 pub fn cancel(path: &str, keys: Option<&[String]>) {
     CACHE.cancel(path, keys);
 }
@@ -367,7 +376,7 @@ pub fn generate_for_base(
         app_handle,
         path,
         base,
-        key(path),
+        vec![key(path)],
         load_session(app_handle.clone()),
         |session, base, progress| run_shake_reduction(base, &session, progress),
     )

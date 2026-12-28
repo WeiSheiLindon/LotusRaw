@@ -1,4 +1,11 @@
-import { type RefObject, type PointerEvent as ReactPointerEvent, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type RefObject,
+  type PointerEvent as ReactPointerEvent,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import clsx from 'clsx';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -45,6 +52,7 @@ interface EditorViewProps {
   toolbarSlot: HTMLElement | null;
   setToolbarSlot: (slot: HTMLElement | null) => void;
   compactEditorPanelHeight: number;
+  keyboardHeight: number;
   compactEditorPanelCollapsedHeight: number;
   timelineMaxHeight: number;
   thumbnailAspectRatio: ThumbnailAspectRatio;
@@ -131,6 +139,7 @@ export default function EditorView({
   toolbarSlot,
   setToolbarSlot,
   compactEditorPanelHeight,
+  keyboardHeight,
   compactEditorPanelCollapsedHeight,
   timelineMaxHeight,
   thumbnailAspectRatio,
@@ -262,8 +271,10 @@ export default function EditorView({
       })),
     );
 
-  const getAdjacentPhoto = (path: string, direction: number) =>
-    adjacentImagePath(sortedImageList, path, direction, false);
+  const getAdjacentPhoto = useCallback(
+    (path: string, direction: number) => adjacentImagePath(sortedImageList, path, direction, false),
+    [sortedImageList],
+  );
 
   const editorNode = (
     <Editor
@@ -366,6 +377,7 @@ export default function EditorView({
         height={compactEditorPanelHeight}
         hideTabs={usePanelMenu}
         isResizing={isResizing}
+        keyboardHeight={keyboardHeight}
         onPanelSelect={handlePanelSelect}
         onResize={createResizeHandler('compact', compactEditorPanelHeight)}
         onResizeReset={createResizeResetHandler('compact')}

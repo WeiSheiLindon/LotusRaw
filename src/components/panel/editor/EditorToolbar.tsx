@@ -20,6 +20,7 @@ import { useTranslation } from 'react-i18next';
 import { CompareMode, GroupingMode } from '../../../types/settings';
 import { SelectedImage } from '../../../types/editor';
 import { ToolbarMenu, ToolbarMenuItem, ToolbarMenuSection, useMenuDismiss } from './ToolbarMenu';
+import DenoiseStatus from './DenoiseStatus';
 import HistoryList from './HistoryList';
 import { IconCalendar, IconClock, exifItems, videoFactItems } from './ExifIcons';
 import Text from '../../ui/Text';
@@ -485,7 +486,14 @@ const EditorToolbar = memo(
         </div>
 
         <div className={clsx('min-w-0 relative h-full', !inProject && 'flex-1 flex justify-center items-center')}>
-          {isPhone && isLoading && <Loader2 size={16} className="text-text-secondary animate-spin" />}
+          {isPhone && (
+            <div className="flex items-center gap-1">
+              {isLoading && <Loader2 size={16} className="text-text-secondary animate-spin" />}
+              <div className="landscape:hidden">
+                <DenoiseStatus />
+              </div>
+            </div>
+          )}
           {inProject && (
             <div className="invisible h-0 px-8 overflow-hidden" aria-hidden="true">
               {titleRow}

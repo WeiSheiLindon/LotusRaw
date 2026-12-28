@@ -14,4 +14,5 @@ pub mod image_loader;
 pub mod image_preload;
 pub mod multi_exposure;
 pub mod raw_processing;
+pub mod swipe;
 pub mod white_balance;

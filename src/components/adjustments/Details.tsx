@@ -1,7 +1,6 @@
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
-import SegmentedControl from '../ui/SegmentedControl';
 import Slider, { SliderChangeEvent } from '../ui/Slider';
 import Text from '../ui/Text';
 import { TextVariants } from '../../types/typography';
@@ -61,9 +60,10 @@ function DetailsPanel({
   };
 
   const isAiFree = appSettings?.aiProvider === 'ai-free';
+  const isAndroid = useSettingsStore((state) => state.osPlatform === 'android');
   const denoiseMethod = adjustments.aiDenoiseEnabled
-    ? (adjustments.aiDenoiseMethod ?? DenoiseMethod.Ai)
-    : isAiFree
+    ? adjustments.aiDenoiseMethod
+    : isAiFree && !isAndroid
       ? DenoiseMethod.Bm3d
       : DenoiseMethod.Ai;
   const hiddenTools = getHiddenAdjustmentTools(appSettings?.adjustmentLayout);
@@ -202,11 +202,7 @@ function DetailsPanel({
                   setAdjustments((prev: Partial<Adjustments>) => ({
                     ...prev,
                     ...(enabled
-                      ? getAiDenoiseEnablePatch(
-                          appSettings?.aiProvider,
-                          useSettingsStore.getState().osPlatform,
-                          prev.aiDenoiseMethod,
-                        )
+                      ? getAiDenoiseEnablePatch(appSettings?.aiProvider, useSettingsStore.getState().osPlatform)
                       : { aiDenoiseEnabled: false }),
                   }))
                 }
@@ -227,24 +223,6 @@ function DetailsPanel({
                   </div>
                 ) : (
                   <>
-                    {!isAiFree && denoiseMethod !== DenoiseMethod.Bm3d && (
-                      <SegmentedControl
-                        className="mb-2"
-                        variant="embedded"
-                        options={[
-                          { id: DenoiseMethod.Ai, label: t('adjustments.details.aiDenoiseStandard') },
-                          {
-                            id: DenoiseMethod.RawNind,
-                            label: t('adjustments.details.aiDenoiseRawNind'),
-                            tooltip: t('adjustments.details.aiDenoiseRawNindTooltip'),
-                          },
-                        ]}
-                        value={denoiseMethod}
-                        onChange={(method: DenoiseMethod) =>
-                          setAdjustments((prev: Partial<Adjustments>) => ({ ...prev, aiDenoiseMethod: method }))
-                        }
-                      />
-                    )}
                     <Slider
                       resetKey="aiDenoiseAmount"
                       label={t('adjustments.effects.amount')}

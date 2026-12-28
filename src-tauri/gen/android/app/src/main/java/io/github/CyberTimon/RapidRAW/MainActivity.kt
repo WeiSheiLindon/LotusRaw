@@ -3,14 +3,17 @@ package io.github.CyberTimon.RapidRAW
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
+import android.os.Process
 import android.system.Os
 import android.view.View
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.OnBackPressedCallback
+import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import java.io.File
 
 class MainActivity : TauriActivity() {
   private val safeMarginBackgroundColor = Color.rgb(24, 24, 24)
@@ -18,13 +21,13 @@ class MainActivity : TauriActivity() {
   private var editorSystemBars: EditorSystemBarsArgs? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
-    // Must be set before QNN opens the DSP: the HTP skel library ships in the app's native lib folder.
-    val nativeDir = applicationInfo.nativeLibraryDir
+    // Must be set before QNN opens the DSP, which loads one of the downloaded libraries (npu_libraries.rs).
+    val npuDir = File(noBackupFilesDir, "npu").path
     try {
-      Os.setenv("RAPIDRAW_NATIVE_LIB_DIR", nativeDir, true)
+      Os.setenv("RAPIDRAW_NPU_DIR", npuDir, true)
       Os.setenv(
         "ADSP_LIBRARY_PATH",
-        "$nativeDir;/vendor/dsp/cdsp;/vendor/lib/rfsa/adsp;/system/lib/rfsa/adsp;/vendor/dsp",
+        "$npuDir;/vendor/dsp/cdsp;/vendor/lib/rfsa/adsp;/system/lib/rfsa/adsp;/vendor/dsp",
         true
       )
     } catch (e: Exception) {
@@ -54,7 +57,8 @@ class MainActivity : TauriActivity() {
         bottomPadding
       )
 
-      insets
+      // The padding has made room for the keyboard. The WebView would subtract it again for a frame.
+      WindowInsetsCompat.Builder(insets).setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE).build()
     }
 
     ViewCompat.requestApplyInsets(rootView)
@@ -64,6 +68,18 @@ class MainActivity : TauriActivity() {
   override fun onConfigurationChanged(newConfig: Configuration) {
     super.onConfigurationChanged(newConfig)
     updateSystemBars(newConfig)
+  }
+
+  // Closing the app ends its process, so no decoding, AI or export goes on. The Rust side does that once it has
+  // saved everything; this is for when it is stuck. If the app was opened again meanwhile, Android restarts it in a new
+  // process (`stateNotNeeded` in the manifest).
+  override fun onDestroy() {
+    super.onDestroy()
+    if (!isFinishing) return
+    Thread {
+      Thread.sleep(2000)
+      Process.killProcess(Process.myPid())
+    }.start()
   }
 
   /** The bars to hide while a photo is being edited, or null outside the editor. */

@@ -1,3 +1,4 @@
+import type { DenoiseDevice } from '../components/ui/DenoiseIcon';
 import { RefObject } from 'react';
 import { create } from 'zustand';
 import debounce from 'lodash.debounce';
@@ -114,6 +115,10 @@ interface EditorState {
   isGeneratingAiMask: boolean;
   isGeneratingAi: boolean;
   aiDenoiseProgress: Record<string, number>;
+  /** What AI denoise runs on, by photo. */
+  aiDenoiseDevices: Record<string, DenoiseDevice>;
+  /** Why AI denoise failed, by photo. */
+  aiDenoiseErrors: Record<string, string>;
   aiUpscaleProgress: Record<string, number>;
   aiShakeReductionProgress: Record<string, number>;
   isAIConnectorConnected: boolean;
@@ -471,6 +476,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   isAIConnectorConnected: false,
   isGeneratingAi: false,
   aiDenoiseProgress: {},
+  aiDenoiseDevices: {},
+  aiDenoiseErrors: {},
   aiUpscaleProgress: {},
   aiShakeReductionProgress: {},
   isMaskControlHovered: false,

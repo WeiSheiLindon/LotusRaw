@@ -62,6 +62,7 @@ import {
   useProgramCanvas,
   useVideoPlaying,
 } from '../../store/videoIntegration';
+import DenoiseStatus from './editor/DenoiseStatus';
 import PhotoPages from './editor/PhotoPages';
 import ViewerModePill from '../video/ViewerModePill';
 import { useAiMasking } from '../../hooks/useAiMasking';
@@ -1129,10 +1130,11 @@ export default function Editor({
   ]);
 
   const trackRef = useRef<HTMLDivElement>(null);
+  const canPagePhotos =
+    isAndroid && !!getAdjacentPhoto && !isPanningDisabled && !activeSubMask && compareView === 'off';
   const pager = usePhotoPager({
     path: selectedImage?.path ?? null,
-    previewUrl: selectedImage?.isReady ? finalPreviewUrl : null,
-    isEnabled: isAndroid && !!getAdjacentPhoto && !isPanningDisabled && !activeSubMask && compareView === 'off',
+    isEnabled: canPagePhotos,
     trackRef,
     getAdjacentPhoto: getAdjacentPhoto ?? noAdjacentPhoto,
     onOpenPhoto: openPhoto,
@@ -2878,6 +2880,12 @@ export default function Editor({
           !isWgpuActive && (appSettings?.editorNeutralGreyBg ? 'bg-[#808080]' : 'bg-bg-secondary'),
         )}
       >
+        {isPhone && (
+          // The toolbar has no room for this in landscape.
+          <div className="hidden landscape:not-empty:block absolute bottom-2 left-2 z-50 rounded-full bg-surface/80 px-2 py-1">
+            <DenoiseStatus />
+          </div>
+        )}
         {isSideBySide && (
           <div
             ref={originalPaneRef}
@@ -2988,10 +2996,11 @@ export default function Editor({
             )}
             {straightenOverlay}
             <PhotoPages
-              coverPath={pager.coverPath}
-              isCoverFading={pager.isCoverFading}
-              previousPath={pager.previousPath}
-              nextPath={pager.nextPath}
+              cover={pager.cover}
+              path={selectedImage?.path ?? null}
+              previewUrl={selectedImage?.isReady ? finalPreviewUrl : null}
+              isEnabled={canPagePhotos}
+              getAdjacentPhoto={getAdjacentPhoto ?? noAdjacentPhoto}
               backgroundClassName={appSettings?.editorNeutralGreyBg ? 'bg-[#808080]' : 'bg-bg-secondary'}
             />
           </div>

@@ -54,7 +54,9 @@ fn denoise_input(adjustments: &serde_json::Value) -> Option<DenoiseMethod> {
 }
 
 fn key(path: &str, denoise: Option<DenoiseMethod>, steady: bool) -> String {
-    let input = denoise.map_or("none", DenoiseMethod::tag);
+    let input = denoise.map_or("none", |method| {
+        crate::ai::denoise::result_tag(path, method, steady)
+    });
     let tag = shake_reduction::tag(&format!("{MODEL_TAG}+{input}"), steady).into_owned();
     entry_key(&source_string(path), &capture_sharpening::tag(&tag, path))
 }
@@ -466,7 +468,7 @@ pub fn ensure_generated(
         if CACHE.is_pending(&key) {
             return;
         }
-        let Some(job) = CACHE.job(key, &loaded_image.image, source_string(&path)) else {
+        let Some(job) = CACHE.job(vec![key], &loaded_image.image, source_string(&path)) else {
             continue;
         };
         let path = path.clone();
@@ -512,6 +514,11 @@ pub fn wanted_keys(path: &str, adjustments: &serde_json::Value) -> Vec<String> {
         .collect()
 }
 
+/// Stops what the editor started for photos that aren't open anymore.
+pub fn cancel_left_photos(open_path: &str) {
+    CACHE.cancel_left_photos(open_path);
+}
+
 pub fn cancel(path: &str, keys: Option<&[String]>) {
     CACHE.cancel(path, keys);
 }
@@ -538,7 +545,7 @@ pub fn generate_for_base(
             app_handle,
             path,
             base,
-            key(path, input, steady),
+            vec![key(path, input, steady)],
             load_session(app_handle.clone()),
             |session, base, progress| {
                 run_upscaler(&input_for(base, path, input, steady)?, &session, progress)

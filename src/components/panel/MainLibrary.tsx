@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { getVersion } from '@tauri-apps/api/app';
 import { open } from '@tauri-apps/plugin-shell';
 import {
+  History,
   CheckCheck,
   Folder,
   FolderInput,
@@ -646,6 +647,14 @@ export default function MainLibrary(props: MainLibraryProps) {
                   sortOptions={translatedSortOptions}
                 />
                 <JobsMenu onNavigateToFolder={props.onNavigateToFolder} />
+                <Button
+                  className="h-12 w-12 phone:h-10 phone:w-10 phone:px-0 bg-transparent text-text-primary shadow-none p-0 flex items-center justify-center"
+                  onClick={() => useUIStore.getState().setUI({ isExportHistoryOpen: true })}
+                  aria-label={t('exportHistory.title')}
+                  data-tooltip={t('exportHistory.title')}
+                >
+                  <History className="w-5 h-5" />
+                </Button>
                 {props.isAndroid && (
                   <Button
                     className="h-12 w-12 phone:h-10 phone:w-10 phone:px-0 bg-accent text-button-text shadow-none p-0 flex items-center justify-center"

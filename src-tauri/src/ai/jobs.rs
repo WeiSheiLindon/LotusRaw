@@ -1,10 +1,11 @@
+use std::cell::Cell;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, LazyLock, Mutex, MutexGuard};
-use std::time::UNIX_EPOCH;
+use std::time::{Duration, Instant, UNIX_EPOCH};
 
 use image::{DynamicImage, GenericImageView};
 use serde::{Deserialize, Serialize};
@@ -815,13 +816,29 @@ pub fn release_deferred(path: &str) {
     }
 }
 
+thread_local! {
+    static LANE_WAIT: Cell<Duration> = const { Cell::new(Duration::ZERO) };
+}
+
+/// How long this thread has waited for the AI work of others since the last call.
+pub fn take_lane_wait() -> Duration {
+    LANE_WAIT.take()
+}
+
+fn lock_lane() -> MutexGuard<'static, ()> {
+    let started = Instant::now();
+    let lane = JOBS.lane.lock().unwrap_or_else(|e| e.into_inner());
+    LANE_WAIT.set(LANE_WAIT.get() + started.elapsed());
+    lane
+}
+
 pub fn ensure_ready(
     app_handle: &AppHandle,
     path: &str,
     cancelled: &AtomicBool,
 ) -> Result<(), String> {
     let result = {
-        let _lane = JOBS.lane.lock().unwrap_or_else(|e| e.into_inner());
+        let _lane = lock_lane();
         loop {
             if let Err(error) = ensure_export_not_cancelled(cancelled) {
                 break Err(error);
@@ -958,7 +975,7 @@ pub fn resolve_detached(
     reconcile_ai_results(adjustments, &existing, &source_id, false);
 
     let result = {
-        let _lane = JOBS.lane.lock().unwrap_or_else(|e| e.into_inner());
+        let _lane = lock_lane();
         loop {
             if let Err(error) = ensure_export_not_cancelled(cancelled) {
                 break Err(error);

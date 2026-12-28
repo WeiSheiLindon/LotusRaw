@@ -1,3 +1,4 @@
+import type { DenoiseDevice } from '../components/ui/DenoiseIcon';
 import { useEffect, useRef } from 'react';
 import { listen } from '@tauri-apps/api/event';
 import { Channel, convertFileSrc, invoke } from '@tauri-apps/api/core';
@@ -542,12 +543,21 @@ export function useTauriListeners({
           .getState()
           .setEditor((state) => ({ aiDenoiseProgress: { ...state.aiDenoiseProgress, [path]: progress } }));
       }),
+      listen<{ path: string; device: DenoiseDevice }>('ai-denoise-engine', (event) => {
+        if (!isEffectActive) return;
+        const { path, device } = event.payload;
+        useEditorStore
+          .getState()
+          .setEditor((state) => ({ aiDenoiseDevices: { ...state.aiDenoiseDevices, [path]: device } }));
+      }),
       listen<string>('ai-denoise-ready', (event) => {
         if (!isEffectActive) return;
         useEditorStore.getState().setEditor((state) => {
           const { [event.payload]: _, ...aiDenoiseProgress } = state.aiDenoiseProgress;
+          const { [event.payload]: _error, ...aiDenoiseErrors } = state.aiDenoiseErrors;
           return {
             aiDenoiseProgress,
+            aiDenoiseErrors,
             ...(state.selectedImage?.path === event.payload ? { adjustments: { ...state.adjustments } } : {}),
           };
         });
@@ -555,9 +565,16 @@ export function useTauriListeners({
       listen<{ path: string; error: string }>('ai-denoise-error', (event) => {
         if (!isEffectActive) return;
         const { path, error } = event.payload;
-        toast.error(`AI denoise failed: ${error}`);
+        // On Android the editor shows the failure and can try again, so denoise stays on for the photo.
+        const canRetry = useSettingsStore.getState().osPlatform === 'android';
+        // It says the GPU took over, which failed too.
+        toast.dismiss('ai-accelerator-warning');
+        toast.error(`AI denoise failed: ${error}`, canRetry ? { toastId: 'ai-denoise-error' } : undefined);
         useEditorStore.getState().setEditor((state) => {
           const { [path]: _, ...aiDenoiseProgress } = state.aiDenoiseProgress;
+          if (canRetry) {
+            return { aiDenoiseProgress, aiDenoiseErrors: { ...state.aiDenoiseErrors, [path]: error } };
+          }
           return {
             aiDenoiseProgress,
             ...(state.selectedImage?.path === path

@@ -124,6 +124,8 @@ export interface AppSettings {
   uiScale?: number;
   editorHiddenSystemBars?: HiddenSystemBars;
   phonePanelMenu?: boolean;
+  /** Not set until the user was asked about the download of Qualcomm's libraries. */
+  npuDenoise?: boolean | null;
   highResZoomMultiplier?: number;
   enableLivePreviews?: boolean;
   livePreviewQuality?: string;

@@ -5,11 +5,13 @@ import { useLibraryStore } from '../../store/useLibraryStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { useProcessStore } from '../../store/useProcessStore';
 import CopyPasteSettingsModal from './CopyPasteSettingsModal';
+import ExportHistoryModal from './ExportHistoryModal';
 import MergeModal from './MergeModal';
 import CreateFolderModal from './CreateFolderModal';
 import RenameFolderModal from './RenameFolderModal';
 import RenameFileModal from './RenameFileModal';
 import ConfirmModal from './ConfirmModal';
+import NpuDownloadModal from './NpuDownloadModal';
 import ImportSettingsModal from './ImportSettingsModal';
 import CullingModal from './CullingModal';
 import CollageModal from './CollageModal';
@@ -49,6 +51,7 @@ export default function AppModals(props: AppModalsProps) {
     isRenameFileModalOpen,
     isImportModalOpen,
     isCopyPasteSettingsModalOpen,
+    isExportHistoryOpen,
     folderActionTarget,
     renameTargetPaths,
     importSourcePaths,
@@ -68,6 +71,7 @@ export default function AppModals(props: AppModalsProps) {
       isRenameFileModalOpen: state.isRenameFileModalOpen,
       isImportModalOpen: state.isImportModalOpen,
       isCopyPasteSettingsModalOpen: state.isCopyPasteSettingsModalOpen,
+      isExportHistoryOpen: state.isExportHistoryOpen,
       folderActionTarget: state.folderActionTarget,
       renameTargetPaths: state.renameTargetPaths,
       importSourcePaths: state.importSourcePaths,
@@ -123,6 +127,7 @@ export default function AppModals(props: AppModalsProps) {
           handleSettingsChange({ ...appSettings, copyPasteSettings: newSettings } as AppSettings)
         }
       />
+      <ExportHistoryModal isOpen={isExportHistoryOpen} onClose={() => setUI({ isExportHistoryOpen: false })} />
       <MergeModal
         loadingImageUrl={mergeThumbnail || null}
         onClose={closeMergeModal}
@@ -174,6 +179,7 @@ export default function AppModals(props: AppModalsProps) {
         onSave={props.handleSaveRename}
       />
       <ConfirmModal {...confirmModalState} onClose={closeConfirmModal} />
+      <NpuDownloadModal />
       <ImportSettingsModal
         fileCount={importSourcePaths.length}
         isOpen={isImportModalOpen}

@@ -211,8 +211,8 @@ fn ensure_runtime_library(
 type ArchiveLibs = &'static [(&'static str, &'static str)];
 
 // The native libraries AI needs: archive, checksum, the folder inside it and the files to take.
-// - ONNX Runtime with the QNN execution provider, and the QNN runtime version that release pins.
-//   Only the Hexagon v79 (Snapdragon 8 Elite) HTP libraries are shipped.
+// - ONNX Runtime with the QNN execution provider. The app downloads the Qualcomm libraries it uses
+//   (npu_libraries.rs), in the version this release pins.
 // - MNN with its OpenCL backend, for AI denoise on the GPU of other Qualcomm chips.
 const ANDROID_ARCHIVES: &[(&str, &str, &str, ArchiveLibs)] = &[
     (
@@ -223,33 +223,6 @@ const ANDROID_ARCHIVES: &[(&str, &str, &str, ArchiveLibs)] = &[
             "libonnxruntime.so",
             "1f00d74df1824e5d3784d8d6e2bd0f11877c83482ad889cf64f808970f5dc913",
         )],
-    ),
-    (
-        "https://repo1.maven.org/maven2/com/qualcomm/qti/qnn-runtime/2.42.0/qnn-runtime-2.42.0.aar",
-        "ecb69bd6a7b1be4717ef10805199fb49ec6b60ca3f481d3068ed9605fba91d5b",
-        "jni/arm64-v8a",
-        &[
-            (
-                "libQnnHtp.so",
-                "429b74453f3dc95c6b94ca20894b4e5f08fbf8604bf339e37ef30fc17819e542",
-            ),
-            (
-                "libQnnHtpPrepare.so",
-                "6db1ae82a43610030e3be326f36cf5f5323ed0f2adf4bb9222e5445e98b86e03",
-            ),
-            (
-                "libQnnHtpV79Skel.so",
-                "b378e9dc83ab255058ff962b4ed334eaa791869c031e9db1c6ec2c780029ddd0",
-            ),
-            (
-                "libQnnHtpV79Stub.so",
-                "9954e242900de0b40cc7a13c1d28696a3e867aa7584a00afaff8191a12f002eb",
-            ),
-            (
-                "libQnnSystem.so",
-                "dcdef54ab054072c5713974feada8af8c56558da184b7d9228e2e116aa3c7016",
-            ),
-        ],
     ),
     (
         "https://github.com/alibaba/MNN/releases/download/3.6.2/mnn_3.6.2_android_armv7_armv8_cpu_opencl_vulkan.zip",
@@ -303,12 +276,16 @@ const RAWNIND_MNN_SHA256: &str = "f5b8a7329f7f9b08b7d92f14797e4755082f7cabc58624
 /// RAPIDRAW_RUNTIME_DIR.
 fn embed_rawnind_mnn() {
     println!("cargo:rustc-check-cfg=cfg(rawnind_mnn)");
-    let Some(source) = env::var_os("RAPIDRAW_RUNTIME_DIR")
-        .map(|dir| PathBuf::from(dir).join(RAWNIND_MNN))
-        .filter(|path| path.exists())
+    let Some(source) =
+        env::var_os("RAPIDRAW_RUNTIME_DIR").map(|dir| PathBuf::from(dir).join(RAWNIND_MNN))
     else {
         return;
     };
+    // Also before it exists, so adding it later is noticed.
+    println!("cargo:rerun-if-changed={}", source.display());
+    if !source.exists() {
+        return;
+    }
     let dest = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR not set")).join(RAWNIND_MNN);
     if let Err(e) = copy_and_verify(&source, &dest, RAWNIND_MNN_SHA256) {
         panic!("Failed to embed {}: {}", RAWNIND_MNN, e);

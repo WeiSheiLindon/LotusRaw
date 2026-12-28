@@ -42,6 +42,10 @@ const VIEWPORT_MARGIN = 10;
 
 export type MenuPlacement = 'below-start' | 'above-center';
 
+// A menu taller than the screen starts at the top and scrolls.
+const MENU_LIST =
+  'bg-surface/95 p-1.5 w-max max-h-[calc(100vh-1.25rem)] overflow-y-auto overscroll-contain custom-scrollbar';
+
 interface MenuAnchor {
   rect: DOMRect;
   placement: MenuPlacement;
@@ -58,7 +62,7 @@ const anchoredPosition = ({ rect, placement }: MenuAnchor, width: number, height
   const left = placement === 'above-center' ? rect.left + rect.width / 2 - width / 2 : rect.left;
   return {
     left: clamp(left, VIEWPORT_MARGIN, window.innerWidth - width - VIEWPORT_MARGIN),
-    top: onTop ? above : below,
+    top: clamp(onTop ? above : below, VIEWPORT_MARGIN, window.innerHeight - height - VIEWPORT_MARGIN),
     origin: `${placement === 'above-center' ? 'center' : 'left'} ${onTop ? 'bottom' : 'top'}`,
   };
 };
@@ -189,7 +193,7 @@ function SubMenu({ cancelCloseSubmenu, closeSubmenu, hideContextMenu, options, p
         <div
           className={clsx(
             'backdrop-blur-md rounded-lg shadow-xl',
-            !CustomComponent && 'bg-surface/95 p-1.5 w-max min-w-56 max-w-72',
+            !CustomComponent && [MENU_LIST, 'min-w-56 max-w-72'],
           )}
           role="menu"
         >
@@ -317,25 +321,32 @@ function MenuItem({ option, path, hideContextMenu, iconSlot }: MenuItemProps) {
 }
 
 function ContextMenu() {
-  const { menuState, hideContextMenu, menuRef, menuId } = useContextMenu();
+  const { menuState, hideContextMenu, menuRef, menuId, openSubmenu } = useContextMenu();
   const { isVisible, x, y, options, anchor } = menuState;
   const iconSlot = hasIcons(options);
   const customOption = customOf(options);
   const CustomComponent = customOption?.customComponent;
-  const [anchored, setAnchored] = useState<{ id: number; left: number; top: number; origin: string } | null>(null);
+  const [position, setPosition] = useState<{ id: number; left: number; top: number; origin?: string } | null>(null);
 
   useLayoutEffect(() => {
     const element = menuRef.current;
-    if (!isVisible || !anchor || !element) return;
-    setAnchored({ id: menuId, ...anchoredPosition(anchor, element.offsetWidth, element.offsetHeight) });
-  }, [isVisible, anchor, menuId, menuRef]);
+    if (!isVisible || !element) return;
+    const { offsetWidth: width, offsetHeight: height } = element;
+    setPosition({
+      id: menuId,
+      ...(anchor
+        ? anchoredPosition(anchor, width, height)
+        : {
+            left: clamp(x, VIEWPORT_MARGIN, window.innerWidth - width - VIEWPORT_MARGIN),
+            top: clamp(y, VIEWPORT_MARGIN, window.innerHeight - height - VIEWPORT_MARGIN),
+          }),
+    });
+  }, [isVisible, anchor, x, y, menuId, menuRef]);
 
-  const placed = anchor && anchored?.id === menuId ? anchored : null;
-  const style = anchor
-    ? placed
-      ? { top: placed.top, left: placed.left, transformOrigin: placed.origin }
-      : { top: 0, left: 0, visibility: 'hidden' as const }
-    : { top: y, left: x };
+  const style =
+    position && position.id === menuId
+      ? { top: position.top, left: position.left, transformOrigin: position.origin }
+      : { top: 0, left: 0, visibility: 'hidden' as const };
 
   return (
     <AnimatePresence>
@@ -354,8 +365,9 @@ function ContextMenu() {
           <div
             className={clsx(
               'backdrop-blur-md rounded-lg shadow-xl',
-              !CustomComponent && 'bg-surface/95 p-1.5 w-max min-w-64 max-w-80',
+              !CustomComponent && [MENU_LIST, 'min-w-64 max-w-80'],
             )}
+            onScroll={() => openSubmenu(null)}
             role="menu"
           >
             {CustomComponent && customOption ? (
@@ -391,13 +403,7 @@ export function ContextMenuProvider({ children }: ContextMenuProviderProps) {
     controlOptionsRef.current = null;
     const separator = menuOptions.length > 0 ? [{ type: OPTION_SEPARATOR }] : [];
     const options = controlOptions ? [...controlOptions, ...separator, ...menuOptions] : menuOptions;
-    const menuWidth = 320;
-    const menuHeight =
-      options.reduce((acc: number, opt: Option) => acc + (opt.type === OPTION_SEPARATOR ? 9 : 32), 0) + 12;
-    const adjustedX = x + menuWidth > window.innerWidth ? window.innerWidth - menuWidth - 10 : x;
-    const adjustedY = y + menuHeight > window.innerHeight ? window.innerHeight - menuHeight - 10 : y;
-
-    setMenuState({ isVisible: true, x: adjustedX, y: adjustedY, options });
+    setMenuState({ isVisible: true, x, y, options });
     setMenuId((id) => id + 1);
     setActiveSubmenu(null);
   }, []);

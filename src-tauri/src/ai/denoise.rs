@@ -1,7 +1,11 @@
 use crate::adjustments::capture_sharpening;
-use crate::ai::base_cache::{BaseCache, CachedBase, HALF_CHUNK, entry_key, source_string};
-use crate::ai::models::{DenoiseDevice, DenoiseModel, DenoiseSession, denoise_device};
+use crate::ai::base_cache::{
+    BaseCache, CachedBase, Generated, HALF_CHUNK, RunInfo, entry_key, source_string,
+};
+use crate::ai::denoise_engine::{self, DenoiseDevice};
+use crate::ai::models::DenoiseSession;
 use crate::ai::shake_reduction;
+use crate::ai::tiling::GENERATION_CANCELLED;
 use crate::app::state::{AppState, LoadedImage};
 use crate::decode::formats::is_raw_file;
 use crate::decode::image_loader::load_base_image_from_bytes;
@@ -14,12 +18,11 @@ use image::{DynamicImage, GenericImageView, Rgb32FImage, imageops};
 use rayon::prelude::*;
 use std::borrow::Cow;
 use std::path::Path;
-use std::sync::Arc;
-use tauri::Manager;
+use std::sync::{Arc, Mutex};
+use std::time::Instant;
+use tauri::{Emitter, Manager};
 
-const MODEL_TAG: &str = "nind-v7";
-// fp16 on the Hexagon NPU differs from the CPU by about 1e-5, so cache it separately.
-const NPU_MODEL_TAG: &str = "nind-v7-qnn";
+// fp16 on the NPU or GPU differs slightly from the CPU, so each has its own tag.
 const RAWNIND_TAG: &str = "rawnind-linear-v3";
 const RAWNIND_NPU_TAG: &str = "rawnind-linear-v3-qnn";
 const RAWNIND_GPU_TAG: &str = "rawnind-linear-v3-mnn-cl";
@@ -49,52 +52,115 @@ pub fn is_enabled(adjustments: &serde_json::Value) -> bool {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum DenoiseMethod {
-    Nind,
-    Bm3d,
     RawNind,
+    Bm3d,
 }
 
 impl DenoiseMethod {
-    pub const ALL: [Self; 3] = [Self::Nind, Self::Bm3d, Self::RawNind];
+    pub const ALL: [Self; 2] = [Self::RawNind, Self::Bm3d];
 
     pub fn from_adjustments(adjustments: &serde_json::Value) -> Self {
         match adjustments["aiDenoiseMethod"].as_str() {
             Some("bm3d") => Self::Bm3d,
-            Some("rawnind") => Self::RawNind,
-            _ => Self::Nind,
+            // "ai", and "rawnind" in older edits.
+            _ => Self::RawNind,
         }
     }
 
-    pub fn tag(self) -> &'static str {
+    fn tag(self, device: DenoiseDevice) -> &'static str {
+        match (self, device) {
+            (Self::RawNind, DenoiseDevice::Npu) => RAWNIND_NPU_TAG,
+            (Self::RawNind, DenoiseDevice::Gpu) => RAWNIND_GPU_TAG,
+            (Self::RawNind, DenoiseDevice::Cpu) => RAWNIND_TAG,
+            (Self::Bm3d, _) => BM3D_TAG,
+        }
+    }
+
+    /// The devices whose results are used, best first. A result stays valid when another device takes over.
+    fn devices(self) -> &'static [DenoiseDevice] {
+        if !cfg!(target_os = "android") {
+            return &[DenoiseDevice::Cpu];
+        }
         match self {
-            Self::Nind => match denoise_device(DenoiseModel::Nind) {
-                DenoiseDevice::Npu => NPU_MODEL_TAG,
-                _ => MODEL_TAG,
-            },
-            Self::RawNind => match denoise_device(DenoiseModel::RawNind) {
-                DenoiseDevice::Npu => RAWNIND_NPU_TAG,
-                DenoiseDevice::Gpu => RAWNIND_GPU_TAG,
-                DenoiseDevice::Cpu => RAWNIND_TAG,
-            },
-            Self::Bm3d => BM3D_TAG,
+            Self::RawNind => &[DenoiseDevice::Npu, DenoiseDevice::Gpu, DenoiseDevice::Cpu],
+            Self::Bm3d => &[DenoiseDevice::Cpu],
         }
     }
 }
 
-type Session = Arc<DenoiseSession>;
+/// Photos (by source path) whose denoise failed. They aren't tried again on every edit, only when the
+/// user asks for it, turns AI denoise off and on, or opens the photo again.
+static FAILED_PHOTOS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+fn forget_failed_photo(source: &str) -> bool {
+    let mut failed = FAILED_PHOTOS.lock().unwrap_or_else(|e| e.into_inner());
+    let before = failed.len();
+    failed.retain(|path| path != source);
+    failed.len() != before
+}
 
 pub fn cache_epoch() -> u64 {
     CACHE.epoch()
 }
 
-fn key(source: &str, method: DenoiseMethod, steady: bool) -> String {
-    let tag = shake_reduction::tag(method.tag(), steady);
+fn key(source: &str, method: DenoiseMethod, device: DenoiseDevice, steady: bool) -> String {
+    let tag = shake_reduction::tag(method.tag(device), steady);
     entry_key(source, &capture_sharpening::tag(&tag, source))
+}
+
+/// The keys a result can have, best first. The first one also identifies the run that makes it.
+fn keys(source: &str, method: DenoiseMethod, steady: bool) -> Vec<String> {
+    method
+        .devices()
+        .iter()
+        .map(|&device| key(source, method, device, steady))
+        .collect()
+}
+
+/// The tag of the result `full_strength` returns, for what is made from it.
+pub fn result_tag(path: &str, method: DenoiseMethod, steady: bool) -> &'static str {
+    let devices = method.devices();
+    let source = source_string(path);
+    let device = devices
+        .iter()
+        .find(|&&device| {
+            devices.len() == 1 || CACHE.has_entry(&key(&source, method, device, steady), &source)
+        })
+        .unwrap_or(&devices[0]);
+    method.tag(*device)
 }
 
 pub fn full_strength(path: &str, method: DenoiseMethod, steady: bool) -> Option<Arc<CachedBase>> {
     let source = source_string(path);
-    CACHE.load(&key(&source, method, steady), &source)
+    keys(&source, method, steady)
+        .iter()
+        .find_map(|key| CACHE.load(key, &source))
+}
+
+/// How a result was made, as far as it is known: older versions didn't save it.
+#[derive(Clone, Copy)]
+pub struct ResultInfo {
+    pub device: Option<DenoiseDevice>,
+    pub seconds: Option<f32>,
+}
+
+/// How the result used for these adjustments was made, or `None` if there is no result.
+pub fn result_info(path: &str, adjustments: &serde_json::Value) -> Option<ResultInfo> {
+    let source = source_string(path);
+    let method = DenoiseMethod::from_adjustments(adjustments);
+    let steady = shake_reduction::is_enabled(adjustments);
+    method.devices().iter().find_map(|&device| {
+        let key = key(&source, method, device, steady);
+        CACHE.has_entry(&key, &source).then(|| {
+            let run = CACHE.run_info(&key);
+            ResultInfo {
+                device: run
+                    .map(|run| run.device)
+                    .or(cfg!(target_os = "android").then_some(device)),
+                seconds: run.map(|run| run.seconds),
+            }
+        })
+    })
 }
 
 /// Whether `apply_ai_denoise` would leave the image unchanged because its result can't be read.
@@ -320,7 +386,7 @@ fn remove_nyquist_patterns(image: &mut Rgb32FImage, c: usize, detail: &mut [f32]
         });
 }
 
-fn remove_tile_grid(image: &mut Rgb32FImage, max: f32) {
+fn remove_tile_grid(image: &mut Rgb32FImage) {
     let (w, h) = (image.width() as usize, image.height() as usize);
     let (bw, bh) = (w.div_ceil(GRID_PERIOD), h.div_ceil(GRID_PERIOD));
     if bw < 2 || bh < 2 {
@@ -379,7 +445,7 @@ fn remove_tile_grid(image: &mut Rgb32FImage, max: f32) {
                 for (x, px) in row.as_chunks_mut::<3>().0.iter_mut().enumerate() {
                     let block = by * bw + x / GRID_PERIOD;
                     let v = blocks[block * GRID_PHASES + lane_y + x % GRID_LATTICE];
-                    px[c] = (px[c] - v).clamp(0.0, max);
+                    px[c] = (px[c] - v).max(0.0);
                 }
             });
     }
@@ -489,10 +555,9 @@ pub(crate) fn add_low_frequencies(
 
 fn run_denoiser(
     base: Cow<DynamicImage>,
-    session: Option<&Session>,
     method: DenoiseMethod,
-    on_progress: &(dyn Fn(f32) -> bool + Sync),
-) -> Result<Rgb32FImage, String> {
+    infer: impl Fn(&Rgb32FImage) -> Result<(Rgb32FImage, DenoiseDevice), String>,
+) -> Result<(Rgb32FImage, DenoiseDevice), String> {
     let source = match &*base {
         DynamicImage::ImageRgb32F(image) => Cow::Borrowed(image),
         other => Cow::Owned(other.to_rgb32f()),
@@ -500,23 +565,15 @@ fn run_denoiser(
     let (w, h) = (source.width() as usize, source.height() as usize);
     let means = block_means(&source, w, h);
     let rawnind = method == DenoiseMethod::RawNind;
-    let mut output = match session {
-        Some(session) => crate::ai::tiling::run_ai_denoise(&source, session, rawnind, on_progress)
-            .map_err(|e| e.to_string())?,
-        None => crate::ai::bm3d::denoise(&source, BM3D_INTENSITY, on_progress)
-            .ok_or("Denoise was cancelled")?,
-    };
+    let (mut output, device) = infer(&source)?;
 
     // RawNIND denoises highlights above 1.0 itself. Adding the noisy excess to its output would brighten
     // them, and `restore_means` would then take that color out of the dark areas around them.
     if rawnind {
         drop(source);
         drop(base);
-        remove_tile_grid(&mut output, f32::INFINITY);
+        remove_tile_grid(&mut output);
     } else {
-        if session.is_some() {
-            remove_tile_grid(&mut output, 1.0);
-        }
         output
             .par_iter_mut()
             .zip(source.as_raw().par_iter())
@@ -524,7 +581,68 @@ fn run_denoiser(
     }
 
     restore_means(&mut output, w, h, means, |_| 1.0);
-    Ok(output)
+    Ok((output, device))
+}
+
+/// Runs the model on the best engine that works, starting over on the next one if it fails.
+fn infer(
+    app_handle: &tauri::AppHandle,
+    path: &str,
+    source: &Rgb32FImage,
+    method: DenoiseMethod,
+    on_progress: &(dyn Fn(f32) -> bool + Sync),
+) -> Result<(Rgb32FImage, DenoiseDevice), String> {
+    if method == DenoiseMethod::Bm3d {
+        return crate::ai::bm3d::denoise(source, BM3D_INTENSITY, on_progress)
+            .map(|image| (image, DenoiseDevice::Cpu))
+            .ok_or_else(|| GENERATION_CANCELLED.to_string());
+    }
+    let state = app_handle.state::<AppState>();
+    let run = |device| -> anyhow::Result<Option<(Rgb32FImage, DenoiseDevice)>> {
+        if device == DenoiseDevice::Npu
+            && !crate::ai::npu_libraries::ensure(app_handle, &|| !on_progress(0.0))?
+        {
+            return Ok(None);
+        }
+        let session =
+            tauri::async_runtime::block_on(crate::ai::models::get_or_init_denoise_model(
+                app_handle,
+                &state.ai_state,
+                &state.ai_init_lock,
+                device,
+            ))?;
+        let image = crate::ai::tiling::run_ai_denoise(source, &session, on_progress)?;
+        let device = match &*session {
+            DenoiseSession::Onnx(session)
+                if session.lock().unwrap_or_else(|e| e.into_inner()).uses_gpu() =>
+            {
+                DenoiseDevice::Gpu
+            }
+            _ => device,
+        };
+        Ok(Some((image, device)))
+    };
+    loop {
+        // The photo may have been left while its raw was decoded.
+        if !on_progress(0.0) {
+            return Err(GENERATION_CANCELLED.to_string());
+        }
+        let device = denoise_engine::choose()?;
+        let _ = app_handle.emit(
+            "ai-denoise-engine",
+            serde_json::json!({ "path": path, "device": device }),
+        );
+        let error = match run(device) {
+            Ok(Some(result)) => return Ok(result),
+            // The user prefers the GPU, or left the photo.
+            Ok(None) => continue,
+            Err(e) => format!("{:#}", e),
+        };
+        if error == GENERATION_CANCELLED || !denoise_engine::mark_failed(device, &error) {
+            return Err(error);
+        }
+        crate::ai::models::drop_denoise_model(&state.ai_state);
+    }
 }
 
 /// RawNIND is trained on unprocessed raw photos. The base image already has color noise reduction,
@@ -554,46 +672,75 @@ fn denoise(
     app_handle: &tauri::AppHandle,
     path: &str,
     base: &DynamicImage,
-    session: Option<&Session>,
     method: DenoiseMethod,
     steady: bool,
     on_progress: &(dyn Fn(f32) -> bool + Sync),
-) -> Result<Rgb32FImage, String> {
-    if method != DenoiseMethod::RawNind || steady || !is_raw_file(source_string(path)) {
-        let input = capture_sharpening::ai_input(base, path, steady)?;
-        return run_denoiser(input, session, method, on_progress);
+) -> Result<Generated, String> {
+    let started = Instant::now();
+    let source = source_string(path);
+    forget_failed_photo(&source);
+    let result = denoise_image(app_handle, path, base, method, steady, on_progress);
+    match result {
+        Ok((image, device)) => {
+            let seconds = started.elapsed().as_secs_f32();
+            log::info!("AI denoise took {:.1} s on {:?}", seconds, device);
+            // Desktops keep one tag for the GPU and the CPU.
+            let tagged = if cfg!(target_os = "android") {
+                device
+            } else {
+                DenoiseDevice::Cpu
+            };
+            Ok(Generated {
+                image,
+                key: Some(key(&source, method, tagged, steady)),
+                run: Some(RunInfo { device, seconds }),
+            })
+        }
+        Err(error) => {
+            if cfg!(target_os = "android") && error != GENERATION_CANCELLED {
+                FAILED_PHOTOS
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .push(source);
+            }
+            Err(error)
+        }
     }
-    if !on_progress(0.0) {
-        return Err("Denoise was cancelled".to_string());
-    }
-    let raw = unprocessed_raw(app_handle, path, base)?;
-    let denoised = run_denoiser(Cow::Owned(raw), session, method, on_progress)?;
-    // Sharpen after denoising, so noise isn't sharpened into the model's input.
-    let denoised = Cow::Owned(DynamicImage::ImageRgb32F(denoised));
-    Ok(capture_sharpening::apply(denoised, path, false)
-        .into_owned()
-        .into_rgb32f())
 }
 
-async fn load_session(
-    app_handle: tauri::AppHandle,
+fn denoise_image(
+    app_handle: &tauri::AppHandle,
+    path: &str,
+    base: &DynamicImage,
     method: DenoiseMethod,
-) -> Result<Option<Session>, String> {
-    let model = match method {
-        DenoiseMethod::Nind => DenoiseModel::Nind,
-        DenoiseMethod::RawNind => DenoiseModel::RawNind,
-        DenoiseMethod::Bm3d => return Ok(None),
-    };
-    let state = app_handle.state::<AppState>();
-    crate::ai::models::get_or_init_denoise_model(
-        &app_handle,
-        &state.ai_state,
-        &state.ai_init_lock,
-        model,
-    )
-    .await
-    .map(Some)
-    .map_err(|e| e.to_string())
+    steady: bool,
+    on_progress: &(dyn Fn(f32) -> bool + Sync),
+) -> Result<(Rgb32FImage, DenoiseDevice), String> {
+    match method {
+        DenoiseMethod::RawNind => denoise_engine::choose().map(|_| ())?,
+        DenoiseMethod::Bm3d if cfg!(target_os = "android") => {
+            return Err(
+                "Classic denoise only runs on the CPU, which is too slow on a phone. \
+                 Turn AI Denoise off and on to use RawNIND."
+                    .to_string(),
+            );
+        }
+        DenoiseMethod::Bm3d => {}
+    }
+    let infer = |source: &Rgb32FImage| infer(app_handle, path, source, method, on_progress);
+    if method != DenoiseMethod::RawNind || steady || !is_raw_file(source_string(path)) {
+        let input = capture_sharpening::ai_input(base, path, steady)?;
+        return run_denoiser(input, method, infer);
+    }
+    if !on_progress(0.0) {
+        return Err(GENERATION_CANCELLED.to_string());
+    }
+    let raw = unprocessed_raw(app_handle, path, base)?;
+    let (denoised, device) = run_denoiser(Cow::Owned(raw), method, infer)?;
+    // Sharpen after denoising, so noise isn't sharpened into the model's input.
+    let denoised = Cow::Owned(DynamicImage::ImageRgb32F(denoised));
+    let sharpened = capture_sharpening::apply(denoised, path, false);
+    Ok((sharpened.into_owned().into_rgb32f(), device))
 }
 
 pub fn ensure_generated(
@@ -602,6 +749,9 @@ pub fn ensure_generated(
     adjustments: &serde_json::Value,
 ) {
     if !is_enabled(adjustments) {
+        if forget_failed_photo(&source_string(&loaded_image.path)) {
+            denoise_engine::retry();
+        }
         return;
     }
 
@@ -612,34 +762,33 @@ pub fn ensure_generated(
     }
     let source = source_string(&path);
     let method = DenoiseMethod::from_adjustments(adjustments);
-    let Some(job) = CACHE.job(key(&source, method, steady), &loaded_image.image, source) else {
+    let has_failed = FAILED_PHOTOS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .contains(&source);
+    if has_failed {
+        return;
+    }
+    let keys = keys(&source, method, steady);
+    let Some(job) = CACHE.job(keys, &loaded_image.image, source) else {
         return;
     };
-    let session = load_session(app_handle.clone(), method);
     let handle = app_handle.clone();
     CACHE.spawn(
         app_handle,
         loaded_image,
         job,
         true,
-        session,
-        move |session, base, progress| {
-            denoise(
-                &handle,
-                &path,
-                base,
-                session.as_ref(),
-                method,
-                steady,
-                progress,
-            )
-        },
+        std::future::ready(Ok(())),
+        move |(), base, progress| denoise(&handle, &path, base, method, steady, progress),
     );
 }
 
 pub fn has_cached_entry(path: &str, method: DenoiseMethod, steady: bool) -> bool {
     let source = source_string(path);
-    CACHE.has_entry(&key(&source, method, steady), &source)
+    keys(&source, method, steady)
+        .iter()
+        .any(|key| CACHE.has_entry(key, &source))
 }
 
 pub fn is_generating(path: &str) -> bool {
@@ -647,7 +796,7 @@ pub fn is_generating(path: &str) -> bool {
     DenoiseMethod::ALL.iter().any(|&method| {
         [false, true]
             .into_iter()
-            .any(|steady| CACHE.is_pending(&key(&source, method, steady)))
+            .any(|steady| CACHE.is_pending(&keys(&source, method, steady)[0]))
     })
 }
 
@@ -655,12 +804,14 @@ pub fn wanted_keys(path: &str, adjustments: &serde_json::Value) -> Vec<String> {
     let steady = shake_reduction::is_enabled(adjustments);
     let method = DenoiseMethod::from_adjustments(adjustments);
     is_enabled(adjustments)
-        .then(|| key(&source_string(path), method, steady))
+        .then(|| keys(&source_string(path), method, steady).swap_remove(0))
         .into_iter()
         .collect()
 }
 
+/// Also gives the photo that is opened a fresh start if its denoise failed before.
 pub fn cancel_left_photos(open_path: &str) {
+    forget_failed_photo(&source_string(open_path));
     CACHE.cancel_left_photos(open_path);
 }
 
@@ -682,20 +833,20 @@ pub fn generate_for_base(
         app_handle,
         path,
         base,
-        key(&source_string(path), method, steady),
-        load_session(app_handle.clone(), method),
-        |session, base, progress| {
-            denoise(
-                app_handle,
-                path,
-                base,
-                session.as_ref(),
-                method,
-                steady,
-                progress,
-            )
-        },
+        keys(&source_string(path), method, steady),
+        std::future::ready(Ok(())),
+        |(), base, progress| denoise(app_handle, path, base, method, steady, progress),
     )
+}
+
+/// Tries engines and photos that failed again.
+#[tauri::command]
+pub fn retry_ai_denoise() {
+    denoise_engine::retry();
+    FAILED_PHOTOS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clear();
 }
 
 #[tauri::command]

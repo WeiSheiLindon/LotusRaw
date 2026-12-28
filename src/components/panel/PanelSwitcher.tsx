@@ -1,4 +1,4 @@
-import { memo, useState, useRef, useCallback, type PointerEventHandler, type ReactNode } from 'react';
+import { memo, useState, useRef, useCallback, useLayoutEffect, type PointerEventHandler, type ReactNode } from 'react';
 import { motion, LayoutGroup, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
@@ -13,6 +13,7 @@ import {
   FileInput,
   Camera,
   Folder as FolderIcon,
+  FolderOpen,
   Film,
   Blend,
   Captions,
@@ -36,6 +37,7 @@ import { useShortcut } from '../../hooks/useShortcuts';
 import type { ShortcutAction } from '../../utils/keyboardUtils';
 import { actionOption } from '../ui/Overflow';
 import { EXACT_TOUCH_AREA } from '../../utils/touch';
+import { KEYBOARD_MOTION_EASING, KEYBOARD_MOTION_MS } from '../../utils/keyboardMotion';
 
 export const PANEL_ICONS: Record<Panel, LucideIcon> = {
   [Panel.Metadata]: Info,
@@ -361,14 +363,18 @@ export const LIBRARY_MOBILE_PANELS = [Panel.FolderTree, Panel.Metadata, Panel.Ex
 export function MobilePanelSwitcher({
   activePanel,
   onPanelSelect,
+  onOpenFolder,
   panels = MOBILE_PANELS,
   placement = 'bottom',
 }: {
   activePanel: Panel | null;
   onPanelSelect: (id: Panel) => void;
+  /** Shows a button for adding a folder next to the one for the folder list. */
+  onOpenFolder?: () => void;
   panels?: Panel[];
   placement?: 'bottom' | 'right';
 }) {
+  const { t } = useTranslation();
   const isVertical = placement === 'right';
 
   return (
@@ -384,7 +390,7 @@ export function MobilePanelSwitcher({
         const Icon = PANEL_ICONS[id];
         const isActive = activePanel === id;
 
-        return (
+        const tab = (
           <button
             key={id}
             onClick={() => onPanelSelect(id)}
@@ -398,6 +404,21 @@ export function MobilePanelSwitcher({
             <Icon size={20} />
           </button>
         );
+        if (id !== Panel.FolderTree || !onOpenFolder) return tab;
+
+        return (
+          <div key={id} className={clsx('flex shrink-0 gap-1', isVertical && 'flex-col phone:gap-0')}>
+            {tab}
+            <button
+              onClick={onOpenFolder}
+              className="p-2 rounded-md shrink-0 transition-colors text-text-secondary hover:bg-surface hover:text-text-primary"
+              aria-label={t('library.splash.openFolder')}
+              data-tooltip={t('library.splash.openFolder')}
+            >
+              <FolderOpen size={20} />
+            </button>
+          </div>
+        );
       })}
     </div>
   );
@@ -410,7 +431,9 @@ export function CompactPanelSheet({
   height,
   hideTabs = false,
   isResizing,
+  keyboardHeight,
   onClose,
+  onOpenFolder,
   onPanelSelect,
   onResize,
   onResizeReset,
@@ -423,7 +446,9 @@ export function CompactPanelSheet({
   height: number;
   hideTabs?: boolean;
   isResizing: boolean;
+  keyboardHeight: number;
   onClose?: () => void;
+  onOpenFolder?: () => void;
   onPanelSelect: (id: Panel) => void;
   onResize: PointerEventHandler<HTMLDivElement>;
   onResizeReset: () => void;
@@ -432,9 +457,32 @@ export function CompactPanelSheet({
 }) {
   const isFullScreen = useUIStore((s) => s.isFullScreen);
   const isInstantTransition = useUIStore((s) => s.isInstantTransition);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const lastKeyboardHeight = useRef(keyboardHeight);
+  const isOpen = activePanel !== null && !isFullScreen;
+
+  // The keyboard changes the height of the whole page at once. The sheet starts from the height that leaves the photo
+  // above it as it was, so the photo only moves when it has to make room as well.
+  useLayoutEffect(() => {
+    const change = keyboardHeight - lastKeyboardHeight.current;
+    lastKeyboardHeight.current = keyboardHeight;
+    const sheet = sheetRef.current;
+    if (!sheet || change === 0) return;
+
+    const motion = { duration: KEYBOARD_MOTION_MS, easing: KEYBOARD_MOTION_EASING };
+    if (isOpen) {
+      const from = Math.max(0, sheet.getBoundingClientRect().height - change);
+      // Measuring has started the usual height transition.
+      sheet.getAnimations().forEach((animation) => animation.cancel());
+      if (Math.abs(height - from) > 1) sheet.animate([{ height: `${from}px` }, { height: `${height}px` }], motion);
+    }
+    if (change > 0) barRef.current?.animate([{ transform: `translateY(${change}px)` }, { transform: 'none' }], motion);
+  }, [keyboardHeight, height, isOpen]);
 
   return (
     <div
+      ref={sheetRef}
       className={clsx(
         'flex overflow-hidden phone:overflow-clip phone:[overflow-clip-margin:0.5rem] shrink-0 flex-col bg-bg-secondary rounded-lg phone:rounded-none',
         !isResizing && !isInstantTransition && 'transition-all duration-300 ease-in-out',
@@ -467,10 +515,13 @@ export function CompactPanelSheet({
         <MobilePanelSwitcher
           activePanel={activePanel}
           onPanelSelect={(id) => (id === activePanel && onClose ? onClose() : onPanelSelect(id))}
+          onOpenFolder={onOpenFolder}
           panels={panels}
         />
       )}
-      <div className="shrink-0 border-t border-surface">{bottomBar}</div>
+      <div ref={barRef} className="shrink-0 border-t border-surface">
+        {bottomBar}
+      </div>
     </div>
   );
 }

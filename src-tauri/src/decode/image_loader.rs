@@ -6,6 +6,7 @@ use crate::decode::avif::ContainerColor;
 use crate::decode::baseline_exposure::is_nikon_adobe_rgb;
 use crate::decode::formats::{is_raw_file, is_video_file};
 use crate::decode::hdr_source::{self, GainMap, HdrTransfer};
+use crate::decode::swipe;
 use crate::decode::white_balance::WhiteBalance;
 
 use crate::library::file_ops::read_file_mapped;
@@ -1355,6 +1356,8 @@ pub async fn load_image(
     let my_generation = state.load_image_generation.fetch_add(1, Ordering::SeqCst) + 1;
     let cancel_token = Some((state.load_image_generation.clone(), my_generation));
     crate::ai::denoise::cancel_left_photos(&path);
+    crate::ai::shake_reduction::cancel_left_photos(&path);
+    crate::ai::upscale::cancel_left_photos(&path);
 
     {
         *state
@@ -1388,7 +1391,7 @@ pub async fn load_image(
         let source_path = source_path.clone();
         tokio::task::spawn_blocking(move || {
             let state = app_handle.state::<AppState>();
-            get_or_decode_pristine(&state, &source_path, &settings, cancel_token)
+            swipe::decode(|| get_or_decode_pristine(&state, &source_path, &settings, cancel_token))
         })
         .await
         .map_err(|e| e.to_string())??

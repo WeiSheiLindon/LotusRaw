@@ -1,0 +1,139 @@
+{
+  "qnn": "2.42.0",
+  "url": "https://repo1.maven.org/maven2/com/qualcomm/qti/qnn-runtime/2.42.0/qnn-runtime-2.42.0.aar",
+  "common": [
+    {
+      "name": "libQnnHtp.so",
+      "offset": 3905331,
+      "compressed": 982010,
+      "size": 2642248,
+      "sha256": "429b74453f3dc95c6b94ca20894b4e5f08fbf8604bf339e37ef30fc17819e542"
+    },
+    {
+      "name": "libQnnHtpPrepare.so",
+      "offset": 4887404,
+      "compressed": 33969994,
+      "size": 83686128,
+      "sha256": "6db1ae82a43610030e3be326f36cf5f5323ed0f2adf4bb9222e5445e98b86e03"
+    },
+    {
+      "name": "libQnnSystem.so",
+      "offset": 61951157,
+      "compressed": 967800,
+      "size": 2689368,
+      "sha256": "dcdef54ab054072c5713974feada8af8c56558da184b7d9228e2e116aa3c7016"
+    }
+  ],
+  "hexagon": {
+    "v69": [
+      {
+        "name": "libQnnHtpV69Skel.so",
+        "offset": 42107535,
+        "compressed": 3430102,
+        "size": 10333568,
+        "sha256": "f9e6fc5a8bcb4dce64e30d63782591bfdc101e469d5e84696515b6e143bfc921"
+      },
+      {
+        "name": "libQnnHtpV69Stub.so",
+        "offset": 45537700,
+        "compressed": 228119,
+        "size": 631712,
+        "sha256": "8d57cc81e9be654cd71d25d02fab457ad2c8182145c37cb499015cd6e1b96df7"
+      }
+    ],
+    "v73": [
+      {
+        "name": "libQnnHtpV73Skel.so",
+        "offset": 45765882,
+        "compressed": 3677710,
+        "size": 16316880,
+        "sha256": "5799de9978ccaefd6e560b0aab94cae3e6a93450694df8b21f4ec711e99755cc"
+      },
+      {
+        "name": "libQnnHtpV73Stub.so",
+        "offset": 49443655,
+        "compressed": 230401,
+        "size": 638216,
+        "sha256": "e91d29f2d6d8077652ba2902c5670dc9045d3caee413662e2d41529dfa93317b"
+      }
+    ],
+    "v75": [
+      {
+        "name": "libQnnHtpV75Skel.so",
+        "offset": 49674119,
+        "compressed": 3697261,
+        "size": 16320864,
+        "sha256": "443c090f7324b1199c172d0800d080c8c92d9541109a380b8cd34b1941db4e50"
+      },
+      {
+        "name": "libQnnHtpV75Stub.so",
+        "offset": 53371443,
+        "compressed": 230409,
+        "size": 638216,
+        "sha256": "bec31085d942b9f56bb417ccb81e11b61403fcc452f7011694cf9df1ba1ea5f8"
+      }
+    ],
+    "v79": [
+      {
+        "name": "libQnnHtpV79Skel.so",
+        "offset": 53601915,
+        "compressed": 3781239,
+        "size": 16141624,
+        "sha256": "b378e9dc83ab255058ff962b4ed334eaa791869c031e9db1c6ec2c780029ddd0"
+      },
+      {
+        "name": "libQnnHtpV79Stub.so",
+        "offset": 57383217,
+        "compressed": 230395,
+        "size": 638216,
+        "sha256": "9954e242900de0b40cc7a13c1d28696a3e867aa7584a00afaff8191a12f002eb"
+      }
+    ],
+    "v81": [
+      {
+        "name": "libQnnHtpV81Skel.so",
+        "offset": 57613675,
+        "compressed": 4078025,
+        "size": 17148408,
+        "sha256": "62b289888051553ae9d8d9eb3e37c3db0dc020dffe13e447176d72ec24d134e7"
+      },
+      {
+        "name": "libQnnHtpV81Stub.so",
+        "offset": 61691763,
+        "compressed": 259335,
+        "size": 714272,
+        "sha256": "2428bc53fe0c1108ab2a0aef784c294755d69caaccbf4f15a7ecedd585a3f62e"
+      }
+    ]
+  },
+  "chips": {
+    "SM8450": {
+      "name": "Snapdragon 8 Gen 1",
+      "hexagon": "v69"
+    },
+    "SM8475": {
+      "name": "Snapdragon 8+ Gen 1",
+      "hexagon": "v69"
+    },
+    "SM8550": {
+      "name": "Snapdragon 8 Gen 2",
+      "hexagon": "v73"
+    },
+    "SM8650": {
+      "name": "Snapdragon 8 Gen 3",
+      "hexagon": "v75"
+    },
+    "SM8750": {
+      "name": "Snapdragon 8 Elite",
+      "hexagon": "v79"
+    },
+    "SM8845": {
+      "name": "Snapdragon 8 Gen 5",
+      "hexagon": "v81"
+    },
+    "SM8850": {
+      "name": "Snapdragon 8 Elite Gen 5",
+      "hexagon": "v81"
+    }
+  }
+}

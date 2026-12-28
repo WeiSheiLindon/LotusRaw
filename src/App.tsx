@@ -8,7 +8,7 @@ import {
   useMemo,
   useLayoutEffect,
 } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { motion } from 'framer-motion';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
@@ -125,6 +125,7 @@ import { useLibraryNavigator } from './hooks/useLibraryNavigator';
 import LibraryFileDrop, { photoAtPoint } from './components/panel/right/LibraryFileDrop';
 import { dropNavigatorItem, dropPhotosOnNavigator, isNavigatorDrag } from './components/panel/right/navigatorDrag';
 import { isLibraryViewId, isPathsViewId } from './store/useNavigatorStore';
+import { glideToField } from './utils/keyboardMotion';
 import { setFolderOpener } from './store/useOrganizeStore';
 
 const DND_MEASURING = { droppable: { strategy: MeasuringStrategy.Always } };
@@ -368,16 +369,14 @@ function App() {
 
   const isAndroid = osPlatform === 'android';
 
-  const PANEL_RESIZE_MS = 350;
-  // The keyboard can cover the field that opened it once the panels have adapted to the smaller screen.
-  const isKeyboardOpen = isAndroid && viewportSize.height < layoutSize.height;
-  useEffect(() => {
-    if (!isKeyboardOpen) return;
-    const timer = setTimeout(() => {
-      if (isTextInput(document.activeElement)) document.activeElement?.scrollIntoView({ block: 'nearest' });
-    }, PANEL_RESIZE_MS);
-    return () => clearTimeout(timer);
-  }, [isKeyboardOpen, viewportSize.height]);
+  const keyboardHeight = isAndroid ? Math.max(0, layoutSize.height - viewportSize.height) : 0;
+  // The panels are sized for the screen without the keyboard, so the photo beside them stays where it is.
+  const fullHeight = viewportSize.height + keyboardHeight;
+  // The keyboard can cover the field that opened it.
+  useLayoutEffect(() => {
+    const field = document.activeElement;
+    if (keyboardHeight > 0 && field && isTextInput(field)) return glideToField(field);
+  }, [keyboardHeight]);
 
   const COMPACT_EDITOR_MAX_WIDTH = 900;
   const ANDROID_COMPACT_MAX_WIDTH = 600;
@@ -412,9 +411,7 @@ function App() {
   const videoKind = useVideoKind();
   const compactEditorPanelMinHeight = 220;
   const compactEditorPanelMaxHeight =
-    viewportSize.height > 0
-      ? Math.max(compactEditorPanelMinHeight, Math.min(Math.round(viewportSize.height * 0.85), 850))
-      : 520;
+    fullHeight > 0 ? Math.max(compactEditorPanelMinHeight, Math.min(Math.round(fullHeight * 0.85), 850)) : 520;
 
   const imageRatio = useEditorStore(({ originalSize, adjustments }) => {
     if (
@@ -443,31 +440,35 @@ function App() {
   const phoneImageRatio = imageRatio ?? loadingImageRatio ?? 1.5;
 
   const getDynamicCompactPanelHeight = () => {
-    const halfScreenHeight = viewportSize.height > 0 ? Math.round(viewportSize.height * 0.5) : 340;
+    const halfScreenHeight = fullHeight > 0 ? Math.round(fullHeight * 0.5) : 340;
     if (isPhone) {
-      return Math.round(viewportSize.height - viewportSize.width / phoneImageRatio);
+      return Math.round(fullHeight - viewportSize.width / phoneImageRatio);
     }
     if (imageRatio === null) return halfScreenHeight;
     const desiredImageHeight = viewportSize.width / imageRatio;
     const topUiEstimation = !appSettings?.decorations && !isWindowFullScreen ? 110 : 60;
     const totalDesiredTopHeight = desiredImageHeight + topUiEstimation;
-    const calculatedBottomHeight = Math.round(viewportSize.height - totalDesiredTopHeight);
+    const calculatedBottomHeight = Math.round(fullHeight - totalDesiredTopHeight);
     return Math.max(halfScreenHeight, calculatedBottomHeight);
   };
 
   const compactEditorPanelDefaultHeight = getDynamicCompactPanelHeight();
-  const compactEditorPanelHeight = Math.max(
+  const compactEditorPanelFullHeight = Math.max(
     compactEditorPanelMinHeight,
     Math.min(compactEditorPanelHeightOverride ?? compactEditorPanelDefaultHeight, compactEditorPanelMaxHeight),
   );
+  // The keyboard takes its room from the panel, and from the photo only once the panel is at its smallest.
+  const compactEditorPanelHeight = Math.max(compactEditorPanelMinHeight, compactEditorPanelFullHeight - keyboardHeight);
   const isPhoneEditor = isPhone && activeView === 'editor' && !!selectedImage && videoKind === 'none';
   const usePanelMenu = isPhoneEditor && (appSettings?.phonePanelMenu ?? true);
+  // In landscape the panel holds the editor's toolbar, which doesn't fit beside the tabs of a closed panel.
+  const isPanelKeptOpen = isPhoneEditor && !useCompactPanels;
   const phoneCollapsedHeight = activeView !== 'editor' ? 90 : usePanelMenu ? 41 : 82;
   const compactEditorPanelCollapsedHeight = isPhone ? phoneCollapsedHeight : 96;
 
   // In landscape the photo gets the full height, and the panel the width it doesn't need.
   const phonePanelMaxWidth = Math.round(viewportSize.width * PHONE_MAX_PANEL_SHARE);
-  const phonePanelDefaultWidth = Math.round(viewportSize.width - viewportSize.height * phoneImageRatio);
+  const phonePanelDefaultWidth = Math.round(viewportSize.width - fullHeight * phoneImageRatio);
   const phonePanelMinWidth = usePanelMenu ? PHONE_MIN_PANEL_WIDTH : PHONE_MIN_TABBED_PANEL_WIDTH;
   const phonePanelWidth = Math.max(
     phonePanelWidthOverride ?? Math.min(phonePanelDefaultWidth, phonePanelMaxWidth),
@@ -659,14 +660,17 @@ function App() {
 
     updateViewportSize();
 
-    window.addEventListener('resize', updateViewportSize);
-    window.addEventListener('orientationchange', updateViewportSize);
-    window.visualViewport?.addEventListener('resize', updateViewportSize);
+    // Applied before the resized page is drawn. Otherwise the photo is squeezed for a frame when the keyboard opens.
+    const handleResize = () => flushSync(updateViewportSize);
+
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', handleResize);
+    window.visualViewport?.addEventListener('resize', handleResize);
 
     return () => {
-      window.removeEventListener('resize', updateViewportSize);
-      window.removeEventListener('orientationchange', updateViewportSize);
-      window.visualViewport?.removeEventListener('resize', updateViewportSize);
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', handleResize);
+      window.visualViewport?.removeEventListener('resize', handleResize);
     };
   }, []);
 
@@ -712,9 +716,9 @@ function App() {
   }, [setEditor]);
 
   useEffect(() => {
-    // The backend reports when an AI accelerator (Android NPU) can't be used and work moves to the CPU.
+    // The backend reports when an AI accelerator (Android NPU) can't be used and work moves to another one.
     const unlisten = listen<string>('ai-accelerator-warning', (event) => {
-      toast.warning(event.payload, { autoClose: false, toastId: 'ai-accelerator-warning' });
+      toast.warning(event.payload, { autoClose: 10000, toastId: 'ai-accelerator-warning' });
     });
     return () => {
       unlisten.then((f) => f());
@@ -790,11 +794,12 @@ function App() {
             : { timelineHeight: Math.round(Math.min(newHeight, timelineMaxHeight)), timelineCollapsed: false },
         );
       } else if (stateKey === 'compact') {
+        // The stored height is the one without the keyboard.
         setUI({
           compactEditorPanelHeightOverride: Math.round(
             Math.max(
               compactEditorPanelMinHeight,
-              Math.min(startSize - (moveEvent.clientY - startY), compactEditorPanelMaxHeight),
+              Math.min(startSize + keyboardHeight - (moveEvent.clientY - startY), compactEditorPanelMaxHeight),
             ),
           ),
         });
@@ -874,15 +879,13 @@ function App() {
     (panelId: Panel) => {
       if (isPhone) {
         const state = useUIStore.getState();
-        // In landscape the panel holds the menu button, so it can't close when there are no tabs.
-        const canClose = !usePanelMenu || useCompactPanels;
-        const isClosing = canClose && state.uiVisibility.rightPanel && usableActivePanel(state) === panelId;
+        const isClosing = !isPanelKeptOpen && state.uiVisibility.rightPanel && usableActivePanel(state) === panelId;
         setUI({ uiVisibility: { ...state.uiVisibility, rightPanel: !isClosing } });
         if (isClosing) return;
       }
       setPanel(panelId);
     },
-    [isPhone, setPanel, setUI, usePanelMenu, useCompactPanels],
+    [isPhone, setPanel, setUI, isPanelKeptOpen],
   );
 
   const handleToggleFolder = useCallback((path: string) => {
@@ -1173,7 +1176,7 @@ function App() {
   const collapsedRightWidth = isPhone ? 49 : shouldHideCollapsedPanels ? 0 : useWidePanels ? 58 : 48;
   const effectiveLeftWidth = uiVisibility.leftPanel ? leftPanelWidth : collapsedLeftWidth;
   const openRightWidth = isPhone ? phonePanelWidth : rightPanelWidth;
-  const effectiveRightWidth = uiVisibility.rightPanel || usePanelMenu ? openRightWidth : collapsedRightWidth;
+  const effectiveRightWidth = uiVisibility.rightPanel || isPanelKeptOpen ? openRightWidth : collapsedRightWidth;
   const hasLeftPanels = !shouldHideFolderTree && hasMainContent;
   const panelsBesideViewer =
     portraitLayout &&
@@ -1198,6 +1201,7 @@ function App() {
       toolbar={isPhoneEditor && useWidePanels ? <div ref={setToolbarSlot} className="h-10 shrink-0" /> : null}
       showAdditionalTabs={useWidePanels}
       hideTabs={usePanelMenu}
+      onOpenFolder={activeView === 'library' ? handleOpenFolder : undefined}
       fill={fill}
     />
   );
@@ -1293,6 +1297,7 @@ function App() {
                       toolbarSlot={toolbarSlot}
                       setToolbarSlot={setToolbarSlot}
                       compactEditorPanelHeight={compactEditorPanelHeight}
+                      keyboardHeight={keyboardHeight}
                       compactEditorPanelCollapsedHeight={compactEditorPanelCollapsedHeight}
                       timelineMaxHeight={timelineMaxHeight}
                       thumbnailAspectRatio={thumbnailAspectRatio}
@@ -1336,6 +1341,7 @@ function App() {
                     layoutMode={layoutMode}
                     isResizing={isResizing}
                     compactEditorPanelHeight={compactEditorPanelHeight}
+                    keyboardHeight={keyboardHeight}
                     compactEditorPanelCollapsedHeight={compactEditorPanelCollapsedHeight}
                     createResizeHandler={createResizeHandler}
                     createResizeResetHandler={createResizeResetHandler}
@@ -1421,6 +1427,8 @@ function App() {
           handleRenameAlbumItem={handleRenameAlbumItem}
         />
         <ToastContainer
+          // Its margins reach over the editor toolbar on phones, so only the messages themselves take taps.
+          className="pointer-events-none"
           position="bottom-right"
           autoClose={5000}
           hideProgressBar={false}
@@ -1434,7 +1442,7 @@ function App() {
           transition={Slide}
           toastClassName={() =>
             clsx(
-              'relative flex min-h-16 p-4 rounded-lg justify-between overflow-hidden cursor-pointer mb-4',
+              'pointer-events-auto relative flex min-h-16 p-4 rounded-lg justify-between overflow-hidden cursor-pointer mb-4',
               'bg-surface! text-text-primary! border! border-border-color! shadow-2xl! w-[380px]! max-w-[calc(100vw-2rem)]!',
             )
           }

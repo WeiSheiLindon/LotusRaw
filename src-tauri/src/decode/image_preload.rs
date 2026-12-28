@@ -12,6 +12,8 @@ use tauri::{AppHandle, Manager};
 
 const MAX_PRELOAD_TARGETS: usize = 3;
 const COMPACTION_GRACE: Duration = Duration::from_millis(1500);
+/// Ends a pause that was never ended, for example because the page was reloaded.
+const MAX_PAUSE: Duration = Duration::from_millis(3000);
 const FIRST_FRAME_TIMEOUT: Duration = Duration::from_millis(1000);
 
 struct RunningPreload {
@@ -33,6 +35,7 @@ struct PreloadState {
     running: Option<RunningPreload>,
     compact_at: Option<Instant>,
     boosted: bool,
+    paused_until: Option<Instant>,
 }
 
 impl PreloadState {
@@ -63,7 +66,8 @@ impl PreloadState {
             return None;
         }
         let decode_at = self.decode_at.filter(|_| self.has_decode_work());
-        [self.compact_at, decode_at].into_iter().flatten().min()
+        let at = [self.compact_at, decode_at].into_iter().flatten().min()?;
+        Some(self.paused_until.map_or(at, |until| at.max(until)))
     }
 }
 
@@ -131,6 +135,12 @@ impl ImagePreloader {
         if let Some(pool) = self.pool() {
             pool.spawn_broadcast(move |_| set_current_thread_background(!boosted));
         }
+    }
+
+    /// Starts no new work while the user swipes between photos.
+    pub fn set_paused(&self, paused: bool) {
+        self.lock().paused_until = paused.then(|| Instant::now() + MAX_PAUSE);
+        self.wake.notify_all();
     }
 
     pub fn begin_load(&self, source_path: &str) -> LoadGuard<'_> {
@@ -230,6 +240,9 @@ impl ImagePreloader {
         state.current.as_ref()?;
         let ticket = state.load_ticket;
         let now = Instant::now();
+        if state.paused_until.is_some_and(|until| until > now) {
+            return None;
+        }
 
         if state.decode_due(now)
             && state.has_current_request()

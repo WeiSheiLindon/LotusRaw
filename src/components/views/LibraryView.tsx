@@ -29,6 +29,7 @@ interface LibraryViewProps {
   layoutMode: 'compact' | 'wide' | 'full';
   isResizing: boolean;
   compactEditorPanelHeight: number;
+  keyboardHeight: number;
   compactEditorPanelCollapsedHeight: number;
   createResizeHandler: (stateKey: string, startSize: number) => (e: ReactPointerEvent<HTMLDivElement>) => void;
   createResizeResetHandler: (stateKey: string) => () => void;
@@ -66,6 +67,7 @@ export default function LibraryView({
   layoutMode,
   isResizing,
   compactEditorPanelHeight,
+  keyboardHeight,
   compactEditorPanelCollapsedHeight,
   createResizeHandler,
   createResizeResetHandler,
@@ -251,7 +253,9 @@ export default function LibraryView({
               collapsedHeight={compactEditorPanelCollapsedHeight}
               height={compactEditorPanelHeight}
               isResizing={isResizing}
+              keyboardHeight={keyboardHeight}
               onClose={() => setIsSheetOpen(false)}
+              onOpenFolder={handleOpenFolder}
               onPanelSelect={setPanel}
               onResize={createResizeHandler('compact', compactEditorPanelHeight)}
               onResizeReset={createResizeResetHandler('compact')}

@@ -142,6 +142,8 @@ export default function GlobalTooltip() {
     document.addEventListener('mouseover', handleMouseOver);
     document.addEventListener('mouseout', handleMouseOut);
     document.addEventListener('pointerdown', dismiss, true);
+    // A tap on a touchscreen sends `mouseover` after `pointerdown`, and nothing when the finger leaves.
+    document.addEventListener('click', dismiss, true);
     document.addEventListener('scroll', dismiss, true);
     document.addEventListener('keydown', onKey);
 
@@ -149,6 +151,7 @@ export default function GlobalTooltip() {
       document.removeEventListener('mouseover', handleMouseOver);
       document.removeEventListener('mouseout', handleMouseOut);
       document.removeEventListener('pointerdown', dismiss, true);
+      document.removeEventListener('click', dismiss, true);
       document.removeEventListener('scroll', dismiss, true);
       document.removeEventListener('keydown', onKey);
       clearTimer();

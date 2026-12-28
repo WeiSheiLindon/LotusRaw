@@ -75,24 +75,12 @@ export enum ColorGrading {
 export enum DenoiseMethod {
   Ai = 'ai',
   Bm3d = 'bm3d',
-  RawNind = 'rawnind',
 }
 
-export const getAiDenoiseEnablePatch = (
-  aiProvider: string | undefined,
-  osPlatform: string,
-  current?: DenoiseMethod,
-): Partial<Adjustments> => ({
+export const getAiDenoiseEnablePatch = (aiProvider: string | undefined, osPlatform: string): Partial<Adjustments> => ({
   aiDenoiseEnabled: true,
-  aiDenoiseMethod:
-    aiProvider === 'ai-free'
-      ? DenoiseMethod.Bm3d
-      : osPlatform === 'android'
-        ? // NIND has no GPU version, so phones without a supported NPU would run it on the CPU.
-          DenoiseMethod.RawNind
-        : current && current !== DenoiseMethod.Bm3d
-          ? current
-          : DenoiseMethod.Ai,
+  // Android never denoises on the CPU, which BM3D needs.
+  aiDenoiseMethod: osPlatform !== 'android' && aiProvider === 'ai-free' ? DenoiseMethod.Bm3d : DenoiseMethod.Ai,
 });
 
 export const LENS_CORRECTION_AUTO: Partial<Adjustments> = {
