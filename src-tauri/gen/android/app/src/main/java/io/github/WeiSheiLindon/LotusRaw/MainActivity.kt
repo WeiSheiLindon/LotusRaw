@@ -1,4 +1,4 @@
-package io.github.CyberTimon.RapidRAW
+package io.github.WeiSheiLindon.LotusRaw
 
 import android.content.res.Configuration
 import android.graphics.Color
@@ -31,7 +31,7 @@ class MainActivity : TauriActivity() {
         true
       )
     } catch (e: Exception) {
-      android.util.Log.w("RapidRAW", "Could not set NPU library paths", e)
+      android.util.Log.w("LotusRaw", "Could not set NPU library paths", e)
     }
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)

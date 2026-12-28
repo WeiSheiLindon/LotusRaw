@@ -13,8 +13,6 @@ pub mod watermark;
 use crate::adjustments::develop_defaults;
 use std::borrow::Cow;
 use std::collections::HashMap;
-#[cfg(not(target_os = "android"))]
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
@@ -31,7 +29,9 @@ use crate::app::state::AppState;
 use crate::decode::as_shot::as_shot;
 use crate::decode::formats::is_raw_file;
 use crate::decode::image_loader::prepare_base_image;
-use crate::export::encode::{save_image_with_metadata, set_timestamps_from_exif};
+use crate::export::encode::{
+    save_image_with_metadata, set_timestamps_from_exif, write_export_file,
+};
 use crate::export::geometry::apply_export_geometry_and_watermark;
 use crate::export::masks::export_masks_for_image;
 use crate::export::original::{
@@ -454,55 +454,67 @@ pub(crate) async fn export_images_impl(
 
                 let new_filename = format!("{}.{}", new_stem, output_format);
 
-                let mut output_path =
-                    if export_settings.destination_type.as_deref() == Some("originalFolder") {
-                        let mut dir = source_path
-                            .parent()
-                            .unwrap_or(std::path::Path::new(""))
-                            .to_path_buf();
-                        if let Some(sub) = &export_settings.subfolder {
-                            let mut trimmed = sub.trim();
+                // The app's own library is hidden from other apps, so its exports go to Pictures.
+                #[cfg(target_os = "android")]
+                let in_hidden_library =
+                    crate::platform::android::get_android_internal_library_root()
+                        .is_ok_and(|library| source_path.starts_with(library));
+                #[cfg(not(target_os = "android"))]
+                let in_hidden_library = false;
 
-                            while trimmed.starts_with('/') || trimmed.starts_with('\\') {
-                                trimmed = &trimmed[1..];
-                            }
+                let mut output_path = if export_settings.destination_type.as_deref()
+                    == Some("originalFolder")
+                    && in_hidden_library
+                {
+                    PathBuf::from(&new_filename)
+                } else if export_settings.destination_type.as_deref() == Some("originalFolder") {
+                    let mut dir = source_path
+                        .parent()
+                        .unwrap_or(std::path::Path::new(""))
+                        .to_path_buf();
+                    if let Some(sub) = &export_settings.subfolder {
+                        let mut trimmed = sub.trim();
 
-                            if !trimmed.is_empty() {
-                                dir = dir.join(trimmed);
-                            }
+                        while trimmed.starts_with('/') || trimmed.starts_with('\\') {
+                            trimmed = &trimmed[1..];
                         }
 
-                        if let Err(e) = std::fs::create_dir_all(&dir) {
+                        if !trimmed.is_empty() {
+                            dir = dir.join(trimmed);
+                        }
+                    }
+
+                    if let Err(e) = std::fs::create_dir_all(&dir) {
+                        return Err(format!(
+                            "Failed to create export subdirectory '{}': {}",
+                            dir.display(),
+                            e
+                        ));
+                    }
+
+                    dir.join(&new_filename)
+                } else if is_explicit_file_path && total_paths == 1 {
+                    output_folder_path.clone()
+                } else if export_settings.preserve_folders {
+                    if let Some(rel_dir) = relative_export_dir_for_preserved_folders(
+                        source_path.as_path(),
+                        &base_origin_folders,
+                    ) {
+                        let full_dir = output_folder_path.join(rel_dir);
+                        if let Err(e) = std::fs::create_dir_all(&full_dir) {
                             return Err(format!(
                                 "Failed to create export subdirectory '{}': {}",
-                                dir.display(),
+                                full_dir.display(),
                                 e
                             ));
                         }
-
-                        dir.join(&new_filename)
-                    } else if is_explicit_file_path && total_paths == 1 {
-                        output_folder_path.clone()
-                    } else if export_settings.preserve_folders {
-                        if let Some(rel_dir) = relative_export_dir_for_preserved_folders(
-                            source_path.as_path(),
-                            &base_origin_folders,
-                        ) {
-                            let full_dir = output_folder_path.join(rel_dir);
-                            if let Err(e) = std::fs::create_dir_all(&full_dir) {
-                                return Err(format!(
-                                    "Failed to create export subdirectory '{}': {}",
-                                    full_dir.display(),
-                                    e
-                                ));
-                            }
-                            full_dir.join(&new_filename)
-                        } else {
-                            output_folder_path.join(&new_filename)
-                        }
+                        full_dir.join(&new_filename)
                     } else {
                         output_folder_path.join(&new_filename)
-                    };
+                    }
+                } else {
+                    output_folder_path.join(&new_filename)
+                };
 
                 let (resolved_path, extension) = resolve_export_output(
                     output_path,
@@ -702,20 +714,7 @@ pub(crate) async fn export_images_impl(
                         )?;
                         ensure_export_not_cancelled(&cancellation_token_clone)?;
                         primary_write_started = true;
-                        #[cfg(target_os = "android")]
-                        {
-                            let file_name = output_path
-                                .file_name()
-                                .and_then(|name| name.to_str())
-                                .ok_or_else(|| "Missing Android LUT file name".to_string())?;
-                            crate::platform::android::save_file_bytes_to_android_downloads(
-                                file_name,
-                                "application/octet-stream",
-                                &cube_bytes,
-                            )?;
-                        }
-                        #[cfg(not(target_os = "android"))]
-                        fs::write(&output_path, cube_bytes).map_err(|e| e.to_string())?;
+                        write_export_file(&output_path, &cube_bytes)?;
                         ensure_export_not_cancelled(&cancellation_token_clone)?;
                         return Ok(());
                     }

@@ -1,4 +1,4 @@
-const SERVICE: &str = "io.github.CyberTimon.RapidRAW.immich";
+const SERVICE: &str = "io.github.WeiSheiLindon.LotusRaw.immich";
 const ACCOUNT: &str = "api-key";
 
 #[cfg(any(

@@ -6,7 +6,8 @@ import { Status } from '../../types/export';
 
 type ExportButtonStatus = `${Status}`;
 
-const STATUS_CLASSES: Partial<Record<ExportButtonStatus | 'warning', string>> = {
+const STATUS_CLASSES: Partial<Record<ExportButtonStatus | 'warning' | 'again', string>> = {
+  again: 'bg-violet-600 hover:bg-violet-500 text-white shadow-none',
   exporting: 'bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/30 shadow-none',
   cancelling: 'bg-yellow-500/20 text-yellow-400 shadow-none',
   success: 'bg-green-500/70 text-white shadow-none',
@@ -25,6 +26,8 @@ interface ExportButtonProps {
   successLabel?: string;
   errorLabel?: string;
   warning?: boolean;
+  /** Everything to export was exported before. */
+  again?: boolean;
   onExport(): void;
   onCancel(): void;
 }
@@ -39,12 +42,14 @@ export default function ExportButton({
   successLabel,
   errorLabel,
   warning = false,
+  again = false,
   onExport,
   onCancel,
 }: ExportButtonProps) {
   const { t } = useTranslation();
   const disabled = status === 'cancelling' || (status !== 'exporting' && !canExport);
-  const statusClass = STATUS_CLASSES[status === 'success' && warning ? 'warning' : status] ?? '';
+  const statusClass =
+    STATUS_CLASSES[status === 'success' && warning ? 'warning' : status === 'idle' && again ? 'again' : status] ?? '';
 
   return (
     <motion.div

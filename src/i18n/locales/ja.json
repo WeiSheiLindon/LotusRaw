@@ -564,19 +564,13 @@
       "comingSoon": "近日公開",
       "connection": {
         "backendLabel": "AI バックエンド:",
-        "builtinDesc": "基本的な内蔵AIを使用しています。生成塗りつぶしを使用するには、設定でクラウドまたはAI Connectorを選択してください。",
+        "builtinDesc": "基本的な内蔵AIを使用しています。生成塗りつぶしを使用するには、設定でAI Connectorを選択してください。",
         "builtinLabel": "内蔵AI:",
-        "cloudLabel": "クラウドAI:",
         "connectorConnectedDesc": "ローカルの生成バックエンドに接続されました。",
         "connectorDisconnectedDesc": "簡易インペインティングのみ利用可能です。ローカルバックエンドを起動してください。",
         "connectorLabel": "AI Connector:",
-        "loginRequiredDesc": "クラウドAIを使用するには設定からログインしてください。",
-        "monthlyUsage": "月間使用量",
         "notDetected": "検出されませんでした",
-        "notLoggedIn": "未ログイン",
-        "proRequiredDesc": "Proサブスクリプションが必要です。設定からアップグレードしてください。",
-        "ready": "準備完了",
-        "upgradeRequired": "アップグレードが必要です"
+        "ready": "準備完了"
       },
       "createNewTitle": "新しい生成編集を作成",
       "createNewTooltip": "新しい {{name}} 編集を作成",
@@ -1039,7 +1033,7 @@
       }
     },
     "toasts": {
-      "embeddedPreview": "RapidRAW はこの RAW ファイルをデコードできなかったため、カメラに埋め込まれた JPEG プレビューを表示・編集しています。本来の RAW より画質が低く、編集の余裕も少なくなります。"
+      "embeddedPreview": "LotusRaw はこの RAW ファイルをデコードできなかったため、カメラに埋め込まれた JPEG プレビューを表示・編集しています。本来の RAW より画質が低く、編集の余裕も少なくなります。"
     },
     "toolbar": {
       "history": "履歴",
@@ -1060,7 +1054,7 @@
     },
     "viewer": {
       "openFailed": "セカンドウィンドウを開けませんでした: {{error}}",
-      "windowTitle": "RapidRAW ビューアー"
+      "windowTitle": "LotusRaw ビューアー"
     }
   },
   "export": {
@@ -1212,7 +1206,7 @@
     "close": {
       "cancel": "キャンセル",
       "closeAnyway": "このまま閉じる",
-      "message": "Immich への送信待ちの編集: {{number}}。編集内容はこのコンピューターに残り、次回 RapidRAW を起動して Immich に接続できたときに送信されます。",
+      "message": "Immich への送信待ちの編集: {{number}}。編集内容はこのコンピューターに残り、次回 LotusRaw を起動して Immich に接続できたときに送信されます。",
       "title": "Immich に未送信の編集"
     },
     "export": {
@@ -1564,12 +1558,11 @@
     },
     "splash": {
       "addFolder": "フォルダを追加",
-      "brand": "RapidRAW",
+      "brand": "LotusRaw",
       "continueSession": "セッションを続行",
       "contribute": "GitHubで貢献する",
       "descriptionAndroid": "圧倒的に高速な、GPUアクセラレーション対応RAW画像エディタ。ライブラリを開いて始めましょう。",
       "descriptionDesktop": "圧倒的に高速な、GPUアクセラレーション対応RAW画像エディタ。フォルダを開いて始めましょう。",
-      "donate": "Ko-fiで寄付する",
       "downloadVersion": "クリックしてバージョン {{version}} をダウンロード",
       "goToSettings": "設定へ移動",
       "imagesBy": "写真提供:",
@@ -1577,7 +1570,6 @@
       "newVersionAvailable": "新しいバージョンが利用可能です！",
       "openFolder": "フォルダを開く",
       "openLibrary": "ライブラリを開く",
-      "or": "または",
       "version": "バージョン {{version}}",
       "welcomeBack": "おかえりなさい！",
       "welcomeBackDesc": "前回の続きから始めるか、新しいセッションを開始します。"
@@ -1793,7 +1785,7 @@
         "smartAsAlbums": "通常アルバムとして保持されるスマートアルバム"
       },
       "startFromEdits": "Lightroom の編集から始める",
-      "startFromEditsTooltip": "RapidRAW でまだ編集していない写真は、切り抜きと角度補正を含む Lightroom の編集から始まります。マスク、スポット修正、レンズ補正、カメラプロファイルは引き継がれません。",
+      "startFromEditsTooltip": "LotusRaw でまだ編集していない写真は、切り抜きと角度補正を含む Lightroom の編集から始まります。マスク、スポット修正、レンズ補正、カメラプロファイルは引き継がれません。",
       "warnings_other": "警告 {{count}} 件",
       "import": "読み込む",
       "cancel": "キャンセル",
@@ -1809,7 +1801,7 @@
       "showPhotos": "写真を表示",
       "synced_other": "{{name}} から {{count}} 件の変更を適用しました",
       "keepSynced": "Lightroom と同期を続ける",
-      "keepSyncedTooltip": "Lightroom でこのカタログが閉じられているときに、RapidRAW がその変更を取り込みます。Lightroom に RapidRAW プラグインを入れると、ここでの変更もカタログに戻ります。"
+      "keepSyncedTooltip": "Lightroom でこのカタログが閉じられているときに、LotusRaw がその変更を取り込みます。Lightroom に LotusRaw プラグインを入れると、ここでの変更もカタログに戻ります。"
     },
     "navigator": {
       "sections": {
@@ -2432,7 +2424,7 @@
       },
       "storageTitle": "ストレージ",
       "title": "データ管理",
-      "totalUsed": "RapidRAW はこのデバイスで {{size}} を使用しています。"
+      "totalUsed": "LotusRaw はこのデバイスで {{size}} を使用しています。"
     },
     "general": {
       "checkForUpdates": "アップデートを確認",
@@ -2450,7 +2442,7 @@
       "hideCollapsedPanels": "折りたたんだパネルを非表示",
       "hideCollapsedPanelsDesc": "折りたたんだサイドパネルを細い帯として残さず、非表示にします。下部バーまたはショートカットで再び開けます。",
       "nativeTitlebar": "OS標準のタイトルバー",
-      "nativeTitlebarDesc": "RapidRAW 独自のタイトルバーの代わりに、システムのウィンドウタイトルバーを使用します。",
+      "nativeTitlebarDesc": "LotusRaw 独自のタイトルバーの代わりに、システムのウィンドウタイトルバーを使用します。",
       "neutralGreyCanvas": "ニュートラルグレーのキャンバス",
       "neutralGreyCanvasDesc": "テーマに関係なく、色と露出を判断しやすいニュートラルグレーの背景に写真を表示します。",
       "poppins": "Poppins",
@@ -2649,29 +2641,6 @@
           "description": "AI のコントロールをすべて非表示にします。既存の AI 編集は引き続きレンダリングされます。",
           "title": "AIなし"
         },
-        "cloud": {
-          "description": "サブスクリプションで、生成編集を RapidRAW のサーバーで実行します。セットアップや高性能な GPU なしで、セルフホストと同じ結果が得られます。プロジェクトの支援にもなります。",
-          "signedIn": {
-            "active": "クラウドサブスクリプション有効",
-            "inactive": "サブスクリプションが無効です",
-            "logout": "ログアウト",
-            "manage": "管理する",
-            "usage": "月間使用量",
-            "usageStats": "{{requests}} / {{limit}} 件のリクエスト"
-          },
-          "signedOut": {
-            "noAccount": "アカウントをお持ちではありませんか？",
-            "signup": "Webサイトで会員登録",
-            "upgradeBtn": "Webサイトでアップグレード",
-            "upgradeDesc": "クラウドAI機能を使用するには、クラウドサブスクリプションへの加入が必要です。"
-          },
-          "statuses": {
-            "connecting": "接続中…",
-            "retry": "接続を再試行",
-            "unsupported": "クラウドへのサインインは現在、デスクトップでのみ利用可能です。"
-          },
-          "title": "クラウドサービス"
-        },
         "connector": {
           "address": "AI Connectorのアドレス",
           "addressDesc": "起動中の AI Connector のアドレスとポート。",
@@ -2694,7 +2663,6 @@
         "providers": {
           "aiConnector": "AI Connector",
           "aiFree": "AIなし",
-          "cloud": "クラウド",
           "cpu": "内蔵"
         },
         "title": "生成AI"
@@ -2777,7 +2745,7 @@
         "title": "外部アプリで編集"
       },
       "ffmpeg": "FFmpeg",
-      "ffmpegDesc": "動画と音声のデコードとエンコードを行います。RapidRAW には専用のコピーが同梱されています。",
+      "ffmpegDesc": "動画と音声のデコードとエンコードを行います。LotusRaw には専用のコピーが同梱されています。",
       "ffmpegBundledDesc": "動画には内蔵の FFmpeg {{version}} を使用します。",
       "ffmpegMissing": "FFmpeg ライブラリを読み込めなかったため、動画は表示されません。",
       "hdr": {
@@ -2858,7 +2826,7 @@
       "rawDecodingUnavailable": "この GPU では RAW デコードを実行できないため、RAW ファイルは CPU でデコードされます。",
       "renderScale": "レンダリングスケール",
       "renderScaleDesc": "ディスプレイに対する比率です。値を下げると高解像度の画面で高速になりますが、シャープさが低下します。",
-      "restartRequired": "これらの変更を適用するには RapidRAW を再起動してください。",
+      "restartRequired": "これらの変更を適用するには LotusRaw を再起動してください。",
       "saveRelaunch": "保存して再起動",
       "smallThumbnailRes": "グリッドサムネイルの解像度",
       "smallThumbnailResDesc": "ライブラリのグリッドに表示するサムネイルのサイズです。大きいほど鮮明ですが、生成に時間がかかります。",
@@ -2894,7 +2862,7 @@
       "listImported_other": "新しいキーワードを {{count}} 件読み込みました"
     },
     "thanks": {
-      "description": "RapidRAWの開発において、非常に重要な役割を果たしてくれた以下のプロジェクトに心より感謝いたします:",
+      "description": "LotusRawの開発において、非常に重要な役割を果たしてくれた以下のプロジェクトに心より感謝いたします:",
       "list": {
         "birefnet": "AIによる手前の自動検出を支える、高解像度のセグメンテーションモデルを提供しています。",
         "darktable": "一部の実装において参考にさせていただきました。",
@@ -2904,7 +2872,7 @@
         "fftformer": "手ぶれ軽減を支えるAIぼけ除去モデル（RealBlurデータセットで学習、MIT）を提供しています。",
         "lama": "コンテンツに応じた塗りつぶしやオブジェクト削除を実現する、シンプルかつ強力な画像インペインティングモデルを提供しています。",
         "lensfun": "自動レンズ補正に不可欠な、オープンソースライブラリと膨大なデータベースを提供しています。",
-        "libgphoto2": "RapidRAW のテザリングおよびリモート撮影機能を支える、包括的なカメラ通信ライブラリを提供してくださったことに。",
+        "libgphoto2": "LotusRaw のテザリングおよびリモート撮影機能を支える、包括的なカメラ通信ライブラリを提供してくださったことに。",
         "mediapipe": "AI顔マスクを支える高速な顔ランドマークおよびセグメンテーションモデルに。",
         "negpy": "ネガ反転アルゴリズムのヒントとなりました。",
         "nind": "AIノイズ低減機能を支えるAIモデルを提供しています。",
@@ -2912,8 +2880,8 @@
         "rawler": "RAWファイル処理の基盤となる優れたRustライブラリを提供しています。",
         "sam2": "AI被写体検出機能の基盤となるモデルを提供しています。",
         "span": "RapidRAWのAI 2倍拡大機能RapidResのベースとなるAIモデルです。RapidRAWが独自のRAW処理に合わせてファインチューニングしています（Philip Hofmann作、CC BY 4.0）。",
-        "spektrafilm": "RapidRAW の内蔵フィルムエミュレーションを支える、Andrea Volpato 氏によるスペクトルベースのフィルムエミュレーション LUT を提供してくださったことに。ライセンスは CC BY-SA 4.0 です。",
-        "you": "RapidRAWをご利用、ご支援いただきありがとうございます。皆様のご関心こそが、プロジェクトの存続と発展の支えです。",
+        "spektrafilm": "LotusRaw の内蔵フィルムエミュレーションを支える、Andrea Volpato 氏によるスペクトルベースのフィルムエミュレーション LUT を提供してくださったことに。ライセンスは CC BY-SA 4.0 です。",
+        "you": "LotusRawをご利用、ご支援いただきありがとうございます。皆様のご関心こそが、プロジェクトの存続と発展の支えです。",
         "youLabel": "皆様",
         "deepfilternet": "動画の音声で声を背景ノイズから分離する音声強調モデルを提供しています (MIT/Apache-2.0)。",
         "demucs": "音楽をドラム、ベース、ボーカル、その他の楽器に分離する Hybrid Transformer Demucs モデルを提供しています (MIT)。",
@@ -2951,7 +2919,7 @@
         "stopSyncing": "同期を停止",
         "lastRead": "Lightroom から読み込み {{date}}",
         "closeLightroom": "このカタログは Lightroom で開かれています。Lightroom を閉じると変更が読み込まれます。",
-        "stopSyncingMessage": "RapidRAW は {{name}} からの変更の読み取りと、そこへの変更の送信を停止します。読み込み済みの写真、キーワード、アルバムはそのまま残ります。"
+        "stopSyncingMessage": "LotusRaw は {{name}} からの変更の読み取りと、そこへの変更の送信を停止します。読み込み済みの写真、キーワード、アルバムはそのまま残ります。"
       },
       "importDescription": "Lightroom Classic、Capture One、darktable、digiKam から評価、ラベル、キーワード、アルバムを取り込みます。"
     }
@@ -3796,7 +3764,7 @@
       "text": "テキスト"
     },
     "toasts": {
-      "invalidProject": "RapidRAW の動画プロジェクトではありません。",
+      "invalidProject": "LotusRaw の動画プロジェクトではありません。",
       "openFailed": "プロジェクトを開けませんでした。",
       "playbackFailed": "再生できませんでした。",
       "saveFailed": "プロジェクトを保存できませんでした。",
@@ -3810,7 +3778,7 @@
     },
     "gpuRenderer": {
       "title": "動画編集を利用できません",
-      "message": "動画編集には{{setting}}が必要です。{{settings}} › {{category}} でオンにしてから、RapidRAW を再起動してください。",
+      "message": "動画編集には{{setting}}が必要です。{{settings}} › {{category}} でオンにしてから、LotusRaw を再起動してください。",
       "openSettings": "設定を開く"
     },
     "tracking": {

@@ -11,7 +11,7 @@ import DenoiseIcon, { type DenoiseDevice } from '../ui/DenoiseIcon';
 import Text from '../ui/Text';
 import LibraryModalFrame from './LibraryModalFrame';
 
-interface ExportHistoryEntry {
+export interface ExportHistoryEntry {
   /** Milliseconds since 1970. */
   time: number;
   path: string;

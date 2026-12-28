@@ -19,8 +19,10 @@ pub fn init() -> TauriPlugin<Wry> {
             #[cfg(target_os = "android")]
             {
                 use tauri::Manager;
-                let handle = _api
-                    .register_android_plugin("io.github.CyberTimon.RapidRAW", "SystemBarsPlugin")?;
+                let handle = _api.register_android_plugin(
+                    "io.github.WeiSheiLindon.LotusRaw",
+                    "SystemBarsPlugin",
+                )?;
                 _app.manage(SystemBars(handle));
             }
             Ok(())

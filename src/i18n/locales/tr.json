@@ -564,19 +564,13 @@
       "comingSoon": "Çok Yakında",
       "connection": {
         "backendLabel": "Yapay Zekâ Altyapısı:",
-        "builtinDesc": "Yerleşik temel yapay zekâ kullanılıyor. Üretken değiştirme için Ayarlardan Bulut veya Yapay Zekâ Bağlayıcısı'nı seçin.",
+        "builtinDesc": "Yerleşik temel yapay zekâ kullanılıyor. Üretken değiştirme için Ayarlardan Yapay Zekâ Bağlayıcısı'nı seçin.",
         "builtinLabel": "Yerleşik Yapay Zekâ:",
-        "cloudLabel": "Bulut Yapay Zekâ:",
         "connectorConnectedDesc": "Yerel üretken altyapıya bağlandı.",
         "connectorDisconnectedDesc": "Yalnızca basit onarım kullanılabilir. Yerel altyapınızı başlatın.",
         "connectorLabel": "Yapay Zekâ Bağlayıcısı:",
-        "loginRequiredDesc": "Bulut Yapay Zekâ'yı kullanmak için Ayarlardan oturum açın.",
-        "monthlyUsage": "Aylık Kullanım",
         "notDetected": "Algılanmadı",
-        "notLoggedIn": "Oturum Açılmadı",
-        "proRequiredDesc": "Pro abonelik gerekir. Ayarlardan yükseltin.",
-        "ready": "Hazır",
-        "upgradeRequired": "Yükseltme Gerekli"
+        "ready": "Hazır"
       },
       "createNewTitle": "Yeni Üretken Düzenleme Oluştur",
       "createNewTooltip": "Yeni {{name}} Düzenlemesi Oluştur",
@@ -1039,7 +1033,7 @@
       }
     },
     "toasts": {
-      "embeddedPreview": "RapidRAW bu RAW dosyasını çözemedi; bu nedenle kameranın gömülü JPEG önizlemesini görüntülüyor ve düzenliyorsunuz. Gerçek bir RAW dosyasına göre daha düşük kalite ve daha az düzenleme payı bekleyin."
+      "embeddedPreview": "LotusRaw bu RAW dosyasını çözemedi; bu nedenle kameranın gömülü JPEG önizlemesini görüntülüyor ve düzenliyorsunuz. Gerçek bir RAW dosyasına göre daha düşük kalite ve daha az düzenleme payı bekleyin."
     },
     "toolbar": {
       "history": "Geçmiş",
@@ -1060,7 +1054,7 @@
     },
     "viewer": {
       "openFailed": "İkinci pencere açılamadı: {{error}}",
-      "windowTitle": "RapidRAW Görüntüleyici"
+      "windowTitle": "LotusRaw Görüntüleyici"
     }
   },
   "export": {
@@ -1212,7 +1206,7 @@
     "close": {
       "cancel": "İptal",
       "closeAnyway": "Yine de Kapat",
-      "message": "Immich'i bekleyen düzenlemeler: {{number}}. Bunlar bu bilgisayarda kalır ve RapidRAW bir sonraki çalıştığında Immich'e erişilebiliyorsa gönderilir.",
+      "message": "Immich'i bekleyen düzenlemeler: {{number}}. Bunlar bu bilgisayarda kalır ve LotusRaw bir sonraki çalıştığında Immich'e erişilebiliyorsa gönderilir.",
       "title": "Henüz Immich'te olmayan düzenlemeler"
     },
     "export": {
@@ -1564,12 +1558,11 @@
     },
     "splash": {
       "addFolder": "Klasör Ekle",
-      "brand": "RapidRAW",
+      "brand": "LotusRaw",
       "continueSession": "Oturuma Devam Et",
       "contribute": "GitHub'da Katkıda Bulunun",
       "descriptionAndroid": "Çok hızlı, GPU hızlandırmalı bir RAW görüntü düzenleyici. Başlamak için kitaplığı açın.",
       "descriptionDesktop": "Çok hızlı, GPU hızlandırmalı bir RAW görüntü düzenleyici. Başlamak için bir klasör açın.",
-      "donate": "Ko-Fi'de Bağış Yapın",
       "downloadVersion": "{{version}} sürümünü indirmek için tıklayın",
       "goToSettings": "Ayarlara Git",
       "imagesBy": "Görüntüler:",
@@ -1577,7 +1570,6 @@
       "newVersionAvailable": "Yeni sürüm mevcut!",
       "openFolder": "Klasör Aç",
       "openLibrary": "Kitaplığı Aç",
-      "or": "veya",
       "version": "Sürüm {{version}}",
       "welcomeBack": "Tekrar hoş geldiniz!",
       "welcomeBackDesc": "Kaldığınız yerden devam edin veya yeni bir oturum başlatın."
@@ -1798,7 +1790,7 @@
         "smartAsAlbums": "Albüm olarak tutulan akıllı albümler"
       },
       "startFromEdits": "Lightroom düzenlemeleriyle başla",
-      "startFromEditsTooltip": "RapidRAW'da henüz düzenlenmemiş fotoğraflar, kırpma ve düzleştirme dahil Lightroom düzenlemeleriyle başlar. Maskeler, leke giderme, lens düzeltmeleri ve kamera profilleri aktarılmaz.",
+      "startFromEditsTooltip": "LotusRaw'da henüz düzenlenmemiş fotoğraflar, kırpma ve düzleştirme dahil Lightroom düzenlemeleriyle başlar. Maskeler, leke giderme, lens düzeltmeleri ve kamera profilleri aktarılmaz.",
       "warnings_one": "{{count}} uyarı",
       "warnings_other": "{{count}} uyarı",
       "import": "İçe Aktar",
@@ -1816,7 +1808,7 @@
       "synced_one": "{{name}} kaynağından {{count}} değişiklik uygulandı",
       "synced_other": "{{name}} kaynağından {{count}} değişiklik uygulandı",
       "keepSynced": "Lightroom ile eşitlenmiş tut",
-      "keepSyncedTooltip": "RapidRAW, Lightroom bu kataloğu kapattığında katalogdaki değişiklikleri alır. Lightroom'daki RapidRAW eklentisiyle burada yapılan değişiklikler de kataloğa geri yazılır."
+      "keepSyncedTooltip": "LotusRaw, Lightroom bu kataloğu kapattığında katalogdaki değişiklikleri alır. Lightroom'daki LotusRaw eklentisiyle burada yapılan değişiklikler de kataloğa geri yazılır."
     },
     "navigator": {
       "sections": {
@@ -2455,7 +2447,7 @@
       },
       "storageTitle": "Depolama",
       "title": "Veri Yönetimi",
-      "totalUsed": "RapidRAW bu cihazda {{size}} kullanıyor."
+      "totalUsed": "LotusRaw bu cihazda {{size}} kullanıyor."
     },
     "general": {
       "checkForUpdates": "Güncellemeleri Denetle",
@@ -2473,7 +2465,7 @@
       "hideCollapsedPanels": "Daraltılmış Panelleri Gizle",
       "hideCollapsedPanelsDesc": "Daraltılmış yan paneller dar bir şerit bırakmak yerine kaybolur. Alt çubuktan veya kısayollarıyla yeniden açın.",
       "nativeTitlebar": "Yerel Başlık Çubuğu",
-      "nativeTitlebarDesc": "RapidRAW'ın kendi başlık çubuğu yerine sistemin pencere başlık çubuğunu kullanır.",
+      "nativeTitlebarDesc": "LotusRaw'ın kendi başlık çubuğu yerine sistemin pencere başlık çubuğunu kullanır.",
       "neutralGreyCanvas": "Nötr Gri Tuval",
       "neutralGreyCanvasDesc": "Temadan bağımsız olarak renk ve pozlamayı değerlendirmek için fotoğrafları nötr gri üzerinde gösterir.",
       "poppins": "Poppins",
@@ -2672,29 +2664,6 @@
           "description": "Tüm yapay zekâ denetimlerini gizler. Mevcut yapay zekâ düzenlemeleri yine de işlenir.",
           "title": "Yapay Zekâsız"
         },
-        "cloud": {
-          "description": "Üretken düzenlemeleri abonelikle RapidRAW sunucularında çalıştırır. Kurulum veya güçlü bir GPU gerektirmeden kendi sunucunuzda çalıştırmayla aynı sonuçları verir. Projeyi de destekler.",
-          "signedIn": {
-            "active": "Bulut Aboneliği Etkin",
-            "inactive": "Etkin Abonelik Yok",
-            "logout": "Oturumu Kapat",
-            "manage": "Yönet",
-            "usage": "Aylık Kullanım",
-            "usageStats": "{{requests}} / {{limit}} istek"
-          },
-          "signedOut": {
-            "noAccount": "Hesabınız yok mu?",
-            "signup": "Web sitesinde kaydolun",
-            "upgradeBtn": "Web Sitesinde Yükseltin",
-            "upgradeDesc": "Bulut Yapay Zekâ özelliklerini kullanmak için Bulut aboneliği gerekir."
-          },
-          "statuses": {
-            "connecting": "Bağlanıyor…",
-            "retry": "Bağlantıyı Yeniden Dene",
-            "unsupported": "Bulut oturum açma şu anda yalnızca masaüstünde kullanılabilir."
-          },
-          "title": "Bulut Hizmeti"
-        },
         "connector": {
           "address": "Yapay Zekâ Bağlayıcısı Adresi",
           "addressDesc": "Çalışan Yapay Zekâ Bağlayıcınızın adresi ve bağlantı noktası.",
@@ -2717,7 +2686,6 @@
         "providers": {
           "aiConnector": "Yapay Zekâ Bağlayıcısı",
           "aiFree": "Yapay Zekâsız",
-          "cloud": "Bulut",
           "cpu": "Yerleşik"
         },
         "title": "Üretken Yapay Zekâ"
@@ -2800,7 +2768,7 @@
         "title": "Şununla Düzenle"
       },
       "ffmpeg": "FFmpeg",
-      "ffmpegDesc": "Video ve sesi çözer ve kodlar. RapidRAW kendi kopyasını içerir.",
+      "ffmpegDesc": "Video ve sesi çözer ve kodlar. LotusRaw kendi kopyasını içerir.",
       "ffmpegBundledDesc": "Videolar yerleşik FFmpeg {{version}} kullanır.",
       "ffmpegMissing": "FFmpeg kitaplıkları yüklenemedi, bu nedenle videolar gizli kalıyor.",
       "hdr": {
@@ -2881,7 +2849,7 @@
       "rawDecodingUnavailable": "Bu GPU RAW çözmeyi çalıştıramıyor, bu nedenle RAW dosyaları CPU'da çözülüyor.",
       "renderScale": "Oluşturma Çözünürlüğü Ölçeği",
       "renderScaleDesc": "Ekranınıza göredir. Düşük değerler yüksek çözünürlüklü ekranlarda daha hızlıdır ancak daha az keskindir.",
-      "restartRequired": "Bu değişiklikleri uygulamak için RapidRAW'ı yeniden başlatın.",
+      "restartRequired": "Bu değişiklikleri uygulamak için LotusRaw'ı yeniden başlatın.",
       "saveRelaunch": "Kaydet ve Yeniden Başlat",
       "smallThumbnailRes": "Izgara Küçük Resim Çözünürlüğü",
       "smallThumbnailResDesc": "Kitaplık ızgarasındaki küçük resimlerin boyutu. Yüksek değerler daha keskindir ancak oluşturulması daha uzun sürer.",
@@ -2918,7 +2886,7 @@
       "listImported_other": "{{count}} yeni anahtar kelime içe aktarıldı"
     },
     "thanks": {
-      "description": "RapidRAW'ın geliştirilmesinde çok önemli olan aşağıdaki projelere çok teşekkürler:",
+      "description": "LotusRaw'ın geliştirilmesinde çok önemli olan aşağıdaki projelere çok teşekkürler:",
       "list": {
         "birefnet": "Yapay zekâ ön plan algılamasını güçlendiren yüksek çözünürlüklü bölütleme modeli için.",
         "darktable": "Çalışmanın bazı bölümlerine yol gösteren bazı referans uygulamalar için.",
@@ -2928,16 +2896,16 @@
         "fftformer": "Sarsıntı Azaltma'nın arkasındaki, RealBlur veri kümesiyle eğitilmiş yapay zekâ bulanıklık giderme modeli için (MIT).",
         "lama": "İçerik duyarlı dolgu ve nesne kaldırmayı sağlayan güçlü ve basit görüntü onarım modeli için.",
         "lensfun": "Otomatik lens düzeltme için paha biçilmez açık kaynaklı kitaplığı ve kapsamlı veritabanı için.",
-        "libgphoto2": "RapidRAW'ın bağlı çekim ve uzaktan yakalama alt sistemini güçlendiren kapsamlı kamera iletişim kitaplığı için.",
+        "libgphoto2": "LotusRaw'ın bağlı çekim ve uzaktan yakalama alt sistemini güçlendiren kapsamlı kamera iletişim kitaplığı için.",
         "mediapipe": "Yapay zekâ yüz maskelerini güçlendiren hızlı yüz işaret noktası ve bölütleme modelleri için.",
         "negpy": "Negatif dönüştürme mantığının ilham kaynağı için.",
-        "nind": "RapidRAW'daki yapay zekâ gürültü azaltma yeteneklerini sağlayan yapay zekâ modellerini sunduğu için.",
+        "nind": "LotusRaw'daki yapay zekâ gürültü azaltma yeteneklerini sağlayan yapay zekâ modellerini sunduğu için.",
         "parakeet": "Otomatik video altyazıları oluşturan konuşma tanıma modeli için (CC BY 4.0, ONNX dışa aktarımı istupakov tarafından).",
         "rawler": "Bu projede RAW dosya işlemenin temelini sağlayan mükemmel Rust paketi için.",
         "sam2": "Yapay zekâ özne algılama yeteneklerinde kullanılan temel modeli sağladığı için.",
         "span": "RapidRAW'ın 2x yapay zekâ büyütmesi RapidRes'in arkasındaki, RapidRAW tarafından kendi RAW işlem hattında ince ayar yapılmış temel yapay zekâ modeli için (Philip Hofmann, CC BY 4.0).",
-        "spektrafilm": "RapidRAW'ın yerleşik film emülasyonlarını güçlendiren, Andrea Volpato'nun spektral tabanlı film emülasyonu LUT'ları için. CC BY-SA 4.0 lisanslıdır.",
-        "you": "RapidRAW'ı kullandığınız ve desteklediğiniz için. İlginiz bu projeyi yaşatıyor ve geliştiriyor.",
+        "spektrafilm": "LotusRaw'ın yerleşik film emülasyonlarını güçlendiren, Andrea Volpato'nun spektral tabanlı film emülasyonu LUT'ları için. CC BY-SA 4.0 lisanslıdır.",
+        "you": "LotusRaw'ı kullandığınız ve desteklediğiniz için. İlginiz bu projeyi yaşatıyor ve geliştiriyor.",
         "youLabel": "Siz",
         "deepfilternet": "Video seslerinde sesleri arka plan gürültüsünden ayıran konuşma iyileştirme modeli için (MIT/Apache-2.0).",
         "demucs": "Müziği davul, bas, vokal ve diğer enstrümanlara ayıran Hybrid Transformer Demucs modeli için (MIT).",
@@ -2978,7 +2946,7 @@
         "stopSyncing": "Eşitlemeyi Durdur",
         "lastRead": "Lightroom'dan son okuma: {{date}}",
         "closeLightroom": "Bu katalog Lightroom'da açık. Değişiklikler, Lightroom kapatıldığında okunur.",
-        "stopSyncingMessage": "RapidRAW, {{name}} kataloğundaki değişiklikleri okumayı ve bu kataloğa değişiklik göndermeyi bırakır. Daha önce içe aktarılmış fotoğraflar, anahtar kelimeler ve albümler kalır."
+        "stopSyncingMessage": "LotusRaw, {{name}} kataloğundaki değişiklikleri okumayı ve bu kataloğa değişiklik göndermeyi bırakır. Daha önce içe aktarılmış fotoğraflar, anahtar kelimeler ve albümler kalır."
       },
       "importDescription": "Puanları, etiketleri, anahtar kelimeleri ve albümleri Lightroom Classic, Capture One, darktable veya digiKam'dan aktarır."
     }
@@ -3824,7 +3792,7 @@
       "text": "Metin"
     },
     "toasts": {
-      "invalidProject": "Bir RapidRAW video projesi değil.",
+      "invalidProject": "Bir LotusRaw video projesi değil.",
       "openFailed": "Proje açılamadı.",
       "playbackFailed": "Oynatılamadı.",
       "saveFailed": "Proje kaydedilemedi.",
@@ -3838,7 +3806,7 @@
     },
     "gpuRenderer": {
       "title": "Video düzenleme kullanılamıyor",
-      "message": "Video düzenleme için {{setting}} gerekir. {{settings}} › {{category}} bölümünden açın, ardından RapidRAW'ı yeniden başlatın.",
+      "message": "Video düzenleme için {{setting}} gerekir. {{settings}} › {{category}} bölümünden açın, ardından LotusRaw'ı yeniden başlatın.",
       "openSettings": "Ayarları Aç"
     },
     "tracking": {

@@ -316,14 +316,15 @@ export default function MainLibrary(props: MainLibraryProps) {
     let cancelled = false;
     const checkVersion = async () => {
       try {
-        const response = await fetch('https://api.github.com/repos/CyberTimon/RapidRAW/releases/latest');
+        const response = await fetch('https://api.github.com/repos/WeiSheiLindon/LotusRaw/releases/latest');
         if (!response.ok) {
           console.error('Failed to fetch latest release info from GitHub.');
           return;
         }
         const data = await response.json();
         const latestTag = data.tag_name;
-        if (!latestTag || cancelled) return;
+        // The releases page also holds the AI models, under tags that aren't app versions.
+        if (!/^v?\d/.test(latestTag ?? '') || cancelled) return;
 
         const latestVersionStr = latestTag.startsWith('v') ? latestTag.substring(1) : latestTag;
         setLatestVersion(latestVersionStr);
@@ -485,7 +486,7 @@ export default function MainLibrary(props: MainLibraryProps) {
                             }`}
                             onClick={() => {
                               if (isUpdateAvailable) {
-                                open('https://www.getrapidraw.com/download');
+                                open('https://github.com/WeiSheiLindon/LotusRaw/releases/latest');
                               }
                             }}
                             data-tooltip={
@@ -509,16 +510,16 @@ export default function MainLibrary(props: MainLibraryProps) {
                         <span>-</span>
                         <p>
                           <a
-                            href="https://ko-fi.com/cybertimon"
+                            href="https://github.com/CyberTimon/RapidRAW"
                             className="hover:underline"
                             target="_blank"
                             rel="noopener noreferrer"
                           >
-                            {t('library.splash.donate')}
+                            {t('library.splash.basedOn')}
                           </a>
-                          <span className="mx-1">{t('library.splash.or')}</span>
+                          <span className="mx-2">-</span>
                           <a
-                            href="https://github.com/CyberTimon/RapidRAW"
+                            href="https://github.com/WeiSheiLindon/LotusRaw"
                             className="hover:underline"
                             target="_blank"
                             rel="noopener noreferrer"

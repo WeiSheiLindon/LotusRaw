@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a bug or issue with RapidRAW
+description: Report a bug or issue with LotusRaw
 title: 'BUG: '
 labels: ['bug']
 body:
@@ -61,8 +61,8 @@ body:
   - type: input
     id: rapidraw-version
     attributes:
-      label: RapidRAW Version
-      description: What version of RapidRAW are you using?
+      label: LotusRaw Version
+      description: What version of LotusRaw are you using?
       placeholder: e.g., v1.4.3
     validations:
       required: true
@@ -79,7 +79,7 @@ body:
       value: |
         ### Lenses & Camera Support
 
-        RapidRAW relies on external libraries for lens corrections and raw file decoding. If your camera or lens is unsupported, please open an issue directly with the relevant project:
+        LotusRaw relies on external libraries for lens corrections and raw file decoding. If your camera or lens is unsupported, please open an issue directly with the relevant project:
 
         | Feature | Library | Request addition |
         |---|---|---|

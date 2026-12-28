@@ -109,34 +109,59 @@ pub fn save_image_with_metadata(
         )?;
     }
 
+    write_export_file(output_path, &image_bytes)
+}
+
+/// Writes a finished export. On Android a path without a folder goes to the shared Pictures or
+/// Download folder, which needs no permission.
+pub fn write_export_file(output_path: &Path, bytes: &[u8]) -> Result<(), String> {
     #[cfg(target_os = "android")]
-    {
+    if !output_path.is_absolute() {
         let file_name = output_path
             .file_name()
             .and_then(|name| name.to_str())
             .ok_or_else(|| "Missing Android export file name".to_string())?;
-        crate::platform::android::save_image_bytes_to_android_gallery(
-            file_name,
-            mime_type_for_extension(&extension),
-            &image_bytes,
-        )?;
+        let extension = output_path
+            .extension()
+            .and_then(|extension| extension.to_str())
+            .unwrap_or_default()
+            .to_lowercase();
+        let mime_type = mime_type_for_extension(&extension);
+        return if extension == "cube" {
+            crate::platform::android::save_file_bytes_to_android_downloads(
+                file_name, mime_type, bytes,
+            )
+        } else {
+            crate::platform::android::save_image_bytes_to_android_gallery(
+                file_name, mime_type, bytes,
+            )
+        };
     }
 
-    #[cfg(not(target_os = "android"))]
-    {
-        if let Some(parent) = output_path.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|e| format!("Failed to create folder '{}': {}", parent.display(), e))?;
-        }
-        fs::write(output_path, image_bytes)
-            .map_err(|e| format!("Failed to write file to '{}': {}", output_path.display(), e))?;
+    if let Some(parent) = output_path.parent() {
+        fs::create_dir_all(parent)
+            .map_err(|e| format!("Failed to create folder '{}': {}", parent.display(), e))?;
     }
+    fs::write(output_path, bytes).map_err(|e| {
+        // Exports on Android never replace a file, so what is there now is half a photo.
+        #[cfg(target_os = "android")]
+        let _ = fs::remove_file(output_path);
+        format!("Failed to write file to '{}': {}", output_path.display(), e)
+    })?;
 
+    #[cfg(target_os = "android")]
+    if let Err(error) = crate::platform::android::announce_file_to_android_gallery(output_path) {
+        log::warn!(
+            "Gallery apps may not show '{}': {}",
+            output_path.display(),
+            error
+        );
+    }
     Ok(())
 }
 
 #[cfg(target_os = "android")]
-pub fn mime_type_for_extension(extension: &str) -> &'static str {
+fn mime_type_for_extension(extension: &str) -> &'static str {
     match extension {
         "jpg" | "jpeg" => "image/jpeg",
         "png" => "image/png",

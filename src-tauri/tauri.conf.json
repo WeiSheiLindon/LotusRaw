@@ -1,6 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "identifier": "io.github.CyberTimon.RapidRAW",
+  "productName": "LotusRaw",
+  "identifier": "io.github.WeiSheiLindon.LotusRaw",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -12,7 +13,7 @@
       {
         "label": "main",
         "create": false,
-        "title": "RapidRAW",
+        "title": "LotusRaw",
         "width": 1280,
         "height": 720,
         "minWidth": 800,
@@ -23,7 +24,7 @@
     ],
     "security": {
       "csp": null,
-      "capabilities": ["default", "desktop-cloud", "viewer"],
+      "capabilities": ["default", "viewer"],
       "assetProtocol": {
         "enable": true,
         "scope": ["$APPCACHE/thumbnails/*"]
@@ -239,5 +240,5 @@
       }
     }
   },
-  "version": "1.8.13"
+  "version": "1.8.17"
 }

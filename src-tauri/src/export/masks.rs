@@ -2,7 +2,9 @@ use crate::adjustments::lut_processing::get_or_load_lut;
 use crate::app::settings::load_settings;
 use crate::app::state::AppState;
 use crate::decode::as_shot::as_shot;
-use crate::export::encode::{save_image_with_metadata, set_timestamps_from_exif};
+use crate::export::encode::{
+    save_image_with_metadata, set_timestamps_from_exif, write_export_file,
+};
 use crate::export::geometry::{apply_export_geometry_and_watermark, place_photo_on_canvas};
 use crate::export::settings::{ExportSettings, render_output_precision};
 use crate::export::tasks::ensure_export_not_cancelled;
@@ -17,8 +19,6 @@ use crate::render::source::{RenderSource, fit_to_gpu, source_id};
 use crate::render::uniforms::{AllAdjustments, get_all_adjustments_from_json};
 use image::{DynamicImage, GrayImage, ImageBuffer, ImageFormat, Luma, imageops};
 use serde_json::Value;
-#[cfg(not(target_os = "android"))]
-use std::fs;
 use std::io::Cursor;
 use std::path::Path;
 use std::sync::Arc;
@@ -191,21 +191,7 @@ pub fn export_masks_for_image(
 
             let alpha_bytes = encode_grayscale_to_png(&alpha_resized)?;
             ensure_export_not_cancelled(cancellation_token)?;
-            #[cfg(target_os = "android")]
-            {
-                let file_name = mask_alpha_path
-                    .file_name()
-                    .and_then(|name| name.to_str())
-                    .ok_or_else(|| "Missing Android mask export file name".to_string())?;
-                crate::platform::android::save_image_bytes_to_android_gallery(
-                    file_name,
-                    "image/png",
-                    &alpha_bytes,
-                )?;
-            }
-
-            #[cfg(not(target_os = "android"))]
-            fs::write(&mask_alpha_path, alpha_bytes).map_err(|e| e.to_string())?;
+            write_export_file(&mask_alpha_path, &alpha_bytes)?;
             ensure_export_not_cancelled(cancellation_token)?;
         }
     }

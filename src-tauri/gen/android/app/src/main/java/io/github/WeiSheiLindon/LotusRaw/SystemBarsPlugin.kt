@@ -1,4 +1,4 @@
-package io.github.CyberTimon.RapidRAW
+package io.github.WeiSheiLindon.LotusRaw
 
 import android.app.Activity
 import app.tauri.annotation.Command

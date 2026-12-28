@@ -1,3 +1,8 @@
+> [!NOTE]
+> **LotusRaw is a modified version of [RapidRAW](https://github.com/CyberTimon/RapidRAW) by Timon Käch, made for Android phones.** Changed since December 2026: RAW denoising (RawNIND) on the phone's NPU or GPU, a phone layout, editing photos in their own folders, swiping between photos and an export history. The video editor and the RapidRAW cloud service are left out. It is not affiliated with or supported by the RapidRAW project, so please report problems with LotusRaw here. Both are licensed under the [AGPL-3.0](LICENSE).
+>
+> Everything below is RapidRAW's original README.
+
 <p align="center">
   <img src="https://raw.githubusercontent.com/CyberTimon/RapidRAW/assets/.github/assets/editor.jpg" alt="RapidRAW Editor">
 </p>

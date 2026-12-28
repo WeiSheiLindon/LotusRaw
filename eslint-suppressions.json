@@ -299,11 +299,6 @@
       "count": 14
     }
   },
-  "src/store/useCloudStore.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
   "src/store/useEditorStore.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1

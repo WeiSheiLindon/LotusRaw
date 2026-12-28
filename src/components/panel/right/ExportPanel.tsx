@@ -1,9 +1,20 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { save, open } from '@tauri-apps/plugin-dialog';
 import { invoke } from '@tauri-apps/api/core';
-import { History, FileInput, ChevronDown, ChevronLeft, ChevronRight, Film, Settings } from 'lucide-react';
+import {
+  History,
+  FileInput,
+  FolderOpen,
+  X,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Film,
+  Settings,
+} from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'react-toastify';
 import { useShallow } from 'zustand/react/shallow';
 import debounce from 'lodash.debounce';
 import Switch from '../../ui/Switch';
@@ -41,6 +52,7 @@ import ExportPresetsList from './ExportPresetsList';
 import VideoExportSection from './VideoExportSection';
 import WatermarkSection from './WatermarkSection';
 import { lastUsedPreset, saveLastUsedPreset, useExportSettings } from '../../../hooks/useExportSettings';
+import { useExportedPaths } from '../../../hooks/useExportedPaths';
 import { useOsPlatform } from '../../../hooks/useOsPlatform';
 import { useDisplayStatus } from '../../../hooks/useDisplayStatus';
 import Text from '../../ui/Text';
@@ -60,6 +72,9 @@ import ImmichExportOptions, { useImmichExportAvailable, useImmichExportChoice } 
 import { prepareImmichExport } from '../../../utils/immichApi';
 import { formatBytes } from '../../../utils/formatBytes';
 import { watermarkExportSettings } from '../../../utils/watermark';
+
+const readableAndroidPath = (path: string, sdCard: string) =>
+  path.replace(/^\/storage\/emulated\/\d+\//, '').replace(/^\/storage\/[^/]+/, sdCard);
 
 interface ExportPanelProps {
   exportState: ExportState;
@@ -287,6 +302,7 @@ export default function ExportPanel({
   const canExportToImmich = useImmichExportAvailable() && !isAndroid;
   const usableDestination = (type: string) => (type === 'immich' && !canExportToImmich ? 'customFolder' : type);
   const destination = usableDestination(destinationType);
+  const canPreserveFolders = !isAndroid || lastExportPath !== null;
   const videoOutput = useVideoExportStore(useShallow(videoOutputOf));
   const videoLastExportPath = useVideoExportStore((state) => state.lastExportPath);
   const immichExport = useImmichExportChoice();
@@ -327,6 +343,8 @@ export default function ExportPanel({
   );
 
   const numImages = pathsToExport.length;
+  const exportedPaths = useExportedPaths();
+  const isExportedAgain = numImages > 0 && pathsToExport.every((path) => exportedPaths.has(path));
 
   const debouncedEstimateSize = useMemo(
     () =>
@@ -480,6 +498,36 @@ export default function ExportPanel({
               <ImmichExportOptions disabled={disabled} showOriginal={source === 'photos'} />
             )}
 
+            {isAndroid && output.destination === 'customFolder' && (
+              <div className="flex items-center gap-2">
+                <button
+                  className="flex-1 min-w-0 flex items-center gap-3 bg-surface hover:bg-card-active rounded-md p-3 text-left transition-colors disabled:opacity-50"
+                  disabled={disabled}
+                  onClick={chooseAndroidFolder}
+                >
+                  <FolderOpen size={20} className="shrink-0 text-text-secondary" />
+                  <span className="flex-1 min-w-0 text-sm text-text-primary break-words">
+                    {lastExportPath
+                      ? readableAndroidPath(lastExportPath, t('export.destination.sdCard'))
+                      : fileFormat === FileFormats.Cube
+                        ? 'Download/LotusRaw'
+                        : 'Pictures/LotusRaw'}
+                  </span>
+                  <span className="shrink-0 text-sm text-accent">{t('export.destination.changeFolder')}</span>
+                </button>
+                {lastExportPath && (
+                  <button
+                    aria-label={t('export.destination.resetFolder')}
+                    className="shrink-0 p-3 rounded-md text-text-secondary hover:bg-surface transition-colors disabled:opacity-50"
+                    disabled={disabled}
+                    onClick={() => saveLastUsedPreset({ lastExportPath: undefined })}
+                  >
+                    <X size={20} />
+                  </button>
+                )}
+              </div>
+            )}
+
             {output.destination === 'originalFolder' && (
               <div className="flex items-center gap-3 pl-2 border-l-2 border-surface">
                 <Text variant={TextVariants.label} className="whitespace-nowrap min-w-[70px]">
@@ -526,6 +574,15 @@ export default function ExportPanel({
     </>
   );
 
+  const chooseAndroidFolder = async () => {
+    try {
+      const folder = await invoke<string | null>(Invokes.PickAndroidFolder);
+      if (folder) saveLastUsedPreset({ lastExportPath: folder });
+    } catch (error) {
+      toast.error(String(error));
+    }
+  };
+
   const handleExport = async () => {
     if (numImages === 0 || isExporting) return;
 
@@ -538,7 +595,7 @@ export default function ExportPanel({
       hdrHeadroom,
       keepMetadata,
       preserveTimestamps,
-      preserveFolders,
+      preserveFolders: preserveFolders && canPreserveFolders,
       destinationType: destination,
       subfolder,
       onConflict: isAndroid ? ConflictAction.CreateUnique : onConflict,
@@ -558,7 +615,8 @@ export default function ExportPanel({
       let outputFolderOrFile = '';
       const isOriginalFolder = destination === 'originalFolder';
       const isImmich = destination === 'immich';
-      const shouldChooseOutputFile = numImages === 1 && !preserveFolders && !isOriginalFolder && !isImmich;
+      const shouldChooseOutputFile =
+        !isAndroid && numImages === 1 && !preserveFolders && !isOriginalFolder && !isImmich;
 
       if (isImmich) {
         exportSettings.preserveFolders = false;
@@ -576,22 +634,20 @@ export default function ExportPanel({
         });
         const outputFileName = `${suggestedName}.${selectedFormat.extensions[0]}`;
 
-        outputFolderOrFile = isAndroid
-          ? outputFileName
-          : ((await save({
-              title: t('export.dialog.saveEditedImageTitle'),
-              defaultPath: lastExportPath ? `${lastExportPath}/${outputFileName}` : outputFileName,
-              filters: [
-                { name: selectedFormat.name, extensions: selectedFormat.extensions },
-                ...FILE_FORMATS.filter((f: FileFormat) => f.id !== fileFormat).map((f: FileFormat) => ({
-                  name: f.name,
-                  extensions: f.extensions,
-                })),
-              ],
-            })) as string);
+        outputFolderOrFile = (await save({
+          title: t('export.dialog.saveEditedImageTitle'),
+          defaultPath: lastExportPath ? `${lastExportPath}/${outputFileName}` : outputFileName,
+          filters: [
+            { name: selectedFormat.name, extensions: selectedFormat.extensions },
+            ...FILE_FORMATS.filter((f: FileFormat) => f.id !== fileFormat).map((f: FileFormat) => ({
+              name: f.name,
+              extensions: f.extensions,
+            })),
+          ],
+        })) as string;
       } else {
         outputFolderOrFile = isAndroid
-          ? ''
+          ? (lastExportPath ?? '')
           : ((await open({
               title: t('export.dialog.selectFolderTitle', { count: numImages }),
               directory: true,
@@ -614,7 +670,7 @@ export default function ExportPanel({
         }
 
         setExportState({
-          destination: isOriginalFolder || isImmich || isAndroid ? null : outputFolderOrFile,
+          destination: isOriginalFolder || isImmich ? null : outputFolderOrFile || null,
           isOriginalFolder,
           errorMessage: '',
           progress: { current: 0, total: numImages },
@@ -1082,7 +1138,7 @@ export default function ExportPanel({
                             />
                           </div>
                         )}
-                        {destination !== 'immich' && destination !== 'originalFolder' && (
+                        {canPreserveFolders && destination !== 'immich' && destination !== 'originalFolder' && (
                           <Switch
                             label={t('export.advanced.preserveFolders')}
                             checked={preserveFolders}
@@ -1187,10 +1243,15 @@ export default function ExportPanel({
           progress={isExporting && progress.total > 1 ? (progress.current ?? 0) / progress.total : null}
           canExport={canExport}
           icon={FileInput}
+          again={isExportedAgain}
           label={
-            numImages > 1
-              ? t('export.status.exportMultiple', { count: numImages, label: itemLabelPlural })
-              : t('export.status.exportSingle', { label: itemLabel })
+            isExportedAgain
+              ? numImages > 1
+                ? t('export.status.exportMultipleAgain', { count: numImages })
+                : t('export.status.exportAgain')
+              : numImages > 1
+                ? t('export.status.exportMultiple', { count: numImages, label: itemLabelPlural })
+                : t('export.status.exportSingle', { label: itemLabel })
           }
           progressLabel={
             progress.total > 1

@@ -564,19 +564,13 @@
       "comingSoon": "Coming Soon",
       "connection": {
         "backendLabel": "AI Backend:",
-        "builtinDesc": "Using basic built-in AI. Select Cloud or AI Connector in settings for generative replace.",
+        "builtinDesc": "Using basic built-in AI. Select AI Connector in settings for generative replace.",
         "builtinLabel": "Built-in AI:",
-        "cloudLabel": "Cloud AI:",
         "connectorConnectedDesc": "Connected to local generative backend.",
         "connectorDisconnectedDesc": "Only simple inpainting available. Start your local backend.",
         "connectorLabel": "AI Connector:",
-        "loginRequiredDesc": "Log in via Settings to use Cloud AI.",
-        "monthlyUsage": "Monthly Usage",
         "notDetected": "Not Detected",
-        "notLoggedIn": "Not Logged In",
-        "proRequiredDesc": "Pro subscription required. Upgrade in Settings.",
-        "ready": "Ready",
-        "upgradeRequired": "Upgrade Required"
+        "ready": "Ready"
       },
       "createNewTitle": "Create New Generative Edit",
       "createNewTooltip": "Create New {{name}} Edit",
@@ -1040,7 +1034,7 @@
       }
     },
     "toasts": {
-      "embeddedPreview": "RapidRAW couldn't decode this RAW file, so you're seeing and editing the camera's embedded JPEG preview. Expect lower quality and less editing headroom than a real RAW."
+      "embeddedPreview": "LotusRaw couldn't decode this RAW file, so you're seeing and editing the camera's embedded JPEG preview. Expect lower quality and less editing headroom than a real RAW."
     },
     "toolbar": {
       "history": "History",
@@ -1062,7 +1056,7 @@
     },
     "viewer": {
       "openFailed": "Could not open the second window: {{error}}",
-      "windowTitle": "RapidRAW Viewer"
+      "windowTitle": "LotusRaw Viewer"
     }
   },
   "export": {
@@ -1104,8 +1098,11 @@
       "skip": "Skip"
     },
     "destination": {
+      "changeFolder": "Change",
       "customFolder": "Custom folder",
       "originalFolder": "Original image folder",
+      "resetFolder": "Use the default folder",
+      "sdCard": "SD card",
       "subfolder": "Subfolder",
       "subfolderPlaceholder": "e.g. final, WebP"
     },
@@ -1181,7 +1178,10 @@
       "estimatingSize": "Estimating size...",
       "exporting": "Exporting…",
       "exportingProgress": "Exporting… ({{current}}/{{total}})",
+      "exportAgain": "Export Again",
       "exportMultiple": "Export {{count}} {{label}}",
+      "exportMultipleAgain_one": "Export {{count}} Again",
+      "exportMultipleAgain_other": "Export {{count}} Again",
       "exportMultiple_one": "Export {{count}} {{label}}",
       "exportMultiple_other": "Export {{count}} {{label}}",
       "exportSingle": "Export {{label}}",
@@ -1224,7 +1224,7 @@
     "close": {
       "cancel": "Cancel",
       "closeAnyway": "Close Anyway",
-      "message": "Edits waiting for Immich: {{number}}. They stay on this computer and are sent the next time RapidRAW runs and Immich is reachable.",
+      "message": "Edits waiting for Immich: {{number}}. They stay on this computer and are sent the next time LotusRaw runs and Immich is reachable.",
       "title": "Edits not in Immich yet"
     },
     "export": {
@@ -1576,12 +1576,12 @@
     },
     "splash": {
       "addFolder": "Add Folder",
-      "brand": "RapidRAW",
+      "basedOn": "Based on RapidRAW",
+      "brand": "LotusRaw",
       "continueSession": "Continue Session",
       "contribute": "Contribute on GitHub",
       "descriptionAndroid": "A blazingly fast, GPU-accelerated RAW image editor. Open the library to begin.",
       "descriptionDesktop": "A blazingly fast, GPU-accelerated RAW image editor. Open a folder to begin.",
-      "donate": "Donate on Ko-Fi",
       "downloadVersion": "Click to download version {{version}}",
       "goToSettings": "Go to Settings",
       "imagesBy": "Images by",
@@ -1589,7 +1589,6 @@
       "newVersionAvailable": "New version available!",
       "openFolder": "Open Folder",
       "openLibrary": "Open Library",
-      "or": "or",
       "version": "Version {{version}}",
       "welcomeBack": "Welcome back!",
       "welcomeBackDesc": "Continue where you left off or start a new session."
@@ -1810,7 +1809,7 @@
         "smartAsAlbums": "Smart albums kept as albums"
       },
       "startFromEdits": "Start from Lightroom's edits",
-      "startFromEditsTooltip": "Photos not yet edited in RapidRAW start from their Lightroom edits, including crop and straighten. Masks, spot removal, lens corrections and camera profiles don't carry over.",
+      "startFromEditsTooltip": "Photos not yet edited in LotusRaw start from their Lightroom edits, including crop and straighten. Masks, spot removal, lens corrections and camera profiles don't carry over.",
       "warnings_one": "{{count}} warning",
       "warnings_other": "{{count}} warnings",
       "import": "Import",
@@ -1828,7 +1827,7 @@
       "synced_one": "{{count}} change from {{name}} applied",
       "synced_other": "{{count}} changes from {{name}} applied",
       "keepSynced": "Keep in sync with Lightroom",
-      "keepSyncedTooltip": "RapidRAW picks up changes to this catalog whenever Lightroom has it closed. With the RapidRAW plugin in Lightroom, changes made here go back to the catalog too."
+      "keepSyncedTooltip": "LotusRaw picks up changes to this catalog whenever Lightroom has it closed. With the LotusRaw plugin in Lightroom, changes made here go back to the catalog too."
     },
     "navigator": {
       "sections": {
@@ -2475,7 +2474,7 @@
       },
       "storageTitle": "Storage",
       "title": "Data Management",
-      "totalUsed": "RapidRAW is using {{size}} on this device."
+      "totalUsed": "LotusRaw is using {{size}} on this device."
     },
     "general": {
       "checkForUpdates": "Check for Updates",
@@ -2499,7 +2498,7 @@
       "hideSystemBarsNone": "Neither",
       "hideSystemBarsStatus": "Status bar only",
       "nativeTitlebar": "Native Titlebar",
-      "nativeTitlebarDesc": "Uses the system window titlebar instead of RapidRAW's own.",
+      "nativeTitlebarDesc": "Uses the system window titlebar instead of LotusRaw's own.",
       "neutralGreyCanvas": "Neutral Grey Canvas",
       "neutralGreyCanvasDesc": "Shows photos on neutral grey for judging color and exposure, whatever the theme.",
       "npuDenoise": "AI Denoise on the NPU",
@@ -2702,29 +2701,6 @@
           "description": "Hides every AI control. Existing AI edits still render.",
           "title": "AI-Free"
         },
-        "cloud": {
-          "description": "Runs generative edits on RapidRAW servers, with a subscription. Same results as self-hosting without setup or a strong GPU. It also supports the project.",
-          "signedIn": {
-            "active": "Cloud Subscription Active",
-            "inactive": "No Active Subscription",
-            "logout": "Log Out",
-            "manage": "Manage",
-            "usage": "Monthly Usage",
-            "usageStats": "{{requests}} / {{limit}} requests"
-          },
-          "signedOut": {
-            "noAccount": "Don't have an account?",
-            "signup": "Sign up on the website",
-            "upgradeBtn": "Upgrade on Website",
-            "upgradeDesc": "To use Cloud AI features, you need a Cloud subscription."
-          },
-          "statuses": {
-            "connecting": "Connecting…",
-            "retry": "Retry Connection",
-            "unsupported": "Cloud sign-in is currently only available on desktop."
-          },
-          "title": "Cloud Service"
-        },
         "connector": {
           "address": "AI Connector Address",
           "addressDesc": "Address and port of your running AI Connector.",
@@ -2747,7 +2723,6 @@
         "providers": {
           "aiConnector": "AI Connector",
           "aiFree": "AI-Free",
-          "cloud": "Cloud",
           "cpu": "Built-in"
         },
         "title": "Generative AI"
@@ -2830,7 +2805,7 @@
         "title": "Edit In"
       },
       "ffmpeg": "FFmpeg",
-      "ffmpegDesc": "Decodes and encodes video and audio. RapidRAW ships its own copy.",
+      "ffmpegDesc": "Decodes and encodes video and audio. LotusRaw ships its own copy.",
       "ffmpegBundledDesc": "Videos use the built-in FFmpeg {{version}}.",
       "ffmpegMissing": "The FFmpeg libraries could not be loaded, so videos stay hidden.",
       "hdr": {
@@ -2911,7 +2886,7 @@
       "rawDecodingUnavailable": "This GPU can't run RAW decoding, so RAW files are decoded on the CPU.",
       "renderScale": "Render Resolution Scale",
       "renderScaleDesc": "Relative to your display. Lower values are faster on high-resolution screens but less sharp.",
-      "restartRequired": "Restart RapidRAW to apply these changes.",
+      "restartRequired": "Restart LotusRaw to apply these changes.",
       "saveRelaunch": "Save & Relaunch",
       "smallThumbnailRes": "Grid Thumbnail Resolution",
       "smallThumbnailResDesc": "Size of the thumbnails in the library grid. Higher is sharper but takes longer to generate.",
@@ -2948,30 +2923,31 @@
       "listImported_other": "{{count}} new keywords imported"
     },
     "thanks": {
-      "description": "A huge thank you to the following projects that were very important in the development of RapidRAW:",
+      "description": "A huge thank you to the following projects that were very important in the development of LotusRaw:",
       "list": {
         "birefnet": "For the high-resolution segmentation model that powers the AI foreground detection.",
         "darktable": "For some reference implementations that guided parts of this work.",
+        "deepfilternet": "For the speech enhancement model that separates voices from background noise in video audio (MIT/Apache-2.0).",
+        "demucs": "For the Hybrid Transformer Demucs model that separates music into drums, bass, vocals and other instruments (MIT).",
         "depth": "For the powerful monocular depth estimation model that enables the AI depth masking capabilities.",
+        "depthAnything3": "For the monocular depth model behind the surface normals of the Relight effect and the Ken Burns 3D Camera (Apache-2.0).",
         "efficientsam3": "For the efficient promptable segmentation model distilled from SAM 3 that powers the AI sky and text masks.",
         "ffmpeg": "For the libraries that decode, play and export video and audio (LGPL).",
         "fftformer": "For the AI deblurring model behind Shake Reduction, trained on the RealBlur dataset (MIT).",
         "lama": "For the powerful & simple image inpainting model, which enables content-aware fill and object removal.",
         "lensfun": "For its invaluable open-source library and comprehensive database for automatic lens correction.",
-        "libgphoto2": "For the comprehensive camera communication library powering RapidRAW's tethering and remote capture subsystem.",
+        "libgphoto2": "For the comprehensive camera communication library powering LotusRaw's tethering and remote capture subsystem.",
         "mediapipe": "For the fast face landmark and segmentation models that power the AI face masks.",
         "negpy": "For the inspiration behind the negative conversion logic.",
-        "nind": "For providing AI models that power the AI noise reduction capabilities in RapidRAW.",
+        "nind": "For providing AI models that power the AI noise reduction capabilities in LotusRaw.",
         "parakeet": "For the speech recognition model that creates automatic video captions (CC BY 4.0, ONNX export by istupakov).",
+        "rapidraw": "For the RAW editor by Timon Käch that LotusRaw is based on. Licensed AGPL-3.0.",
         "rawler": "For the excellent Rust crate that provides the foundation for RAW file processing in this project.",
         "sam2": "For providing the foundation model used for the AI subject detection capabilities.",
         "span": "For the base AI model behind RapidRes, RapidRAW's 2x AI upscaling, fine-tuned by RapidRAW on its own raw pipeline (by Philip Hofmann, CC BY 4.0).",
-        "spektrafilm": "For the spectrally-based film emulation LUTs by Andrea Volpato, used to power RapidRAW's built-in film emulations. Licensed CC BY-SA 4.0.",
-        "you": "For using and supporting RapidRAW. Your interest keeps this project alive and evolving.",
-        "youLabel": "You",
-        "deepfilternet": "For the speech enhancement model that separates voices from background noise in video audio (MIT/Apache-2.0).",
-        "demucs": "For the Hybrid Transformer Demucs model that separates music into drums, bass, vocals and other instruments (MIT).",
-        "depthAnything3": "For the monocular depth model behind the surface normals of the Relight effect and the Ken Burns 3D Camera (Apache-2.0)."
+        "spektrafilm": "For the spectrally-based film emulation LUTs by Andrea Volpato, used to power LotusRaw's built-in film emulations. Licensed CC BY-SA 4.0.",
+        "you": "For using and supporting LotusRaw. Your interest keeps this project alive and evolving.",
+        "youLabel": "You"
       },
       "title": "Special Thanks"
     },
@@ -3008,7 +2984,7 @@
         "stopSyncing": "Stop Syncing",
         "lastRead": "read from Lightroom {{date}}",
         "closeLightroom": "Lightroom has this catalog open. Its changes are read once Lightroom is closed.",
-        "stopSyncingMessage": "RapidRAW stops reading changes from {{name}} and stops sending changes to it. Photos, keywords and albums that were already imported stay."
+        "stopSyncingMessage": "LotusRaw stops reading changes from {{name}} and stops sending changes to it. Photos, keywords and albums that were already imported stay."
       },
       "importDescription": "Brings ratings, labels, keywords and albums over from Lightroom Classic, Capture One, darktable or digiKam."
     }
@@ -3855,7 +3831,7 @@
       "text": "Text"
     },
     "toasts": {
-      "invalidProject": "Not a RapidRAW video project.",
+      "invalidProject": "Not a LotusRaw video project.",
       "openFailed": "Could not open project.",
       "playbackFailed": "Could not play.",
       "saveFailed": "Could not save project.",
@@ -3869,7 +3845,7 @@
     },
     "gpuRenderer": {
       "title": "Video editing is unavailable",
-      "message": "Video editing needs {{setting}}. Turn it on in {{settings}} › {{category}}, then relaunch RapidRAW.",
+      "message": "Video editing needs {{setting}}. Turn it on in {{settings}} › {{category}}, then relaunch LotusRaw.",
       "openSettings": "Open Settings"
     },
     "tracking": {

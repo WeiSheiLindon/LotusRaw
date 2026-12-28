@@ -648,19 +648,13 @@
       "comingSoon": "Již brzy",
       "connection": {
         "backendLabel": "AI Backend:",
-        "builtinDesc": "Používá se základní vestavěná AI. Pro generativní náhradu vyberte v nastavení Cloud nebo AI konektor.",
+        "builtinDesc": "Používá se základní vestavěná AI. Pro generativní náhradu vyberte v nastavení AI konektor.",
         "builtinLabel": "Vestavěná AI:",
-        "cloudLabel": "Cloud AI:",
         "connectorConnectedDesc": "Připojeno k místnímu generativnímu backendu.",
         "connectorDisconnectedDesc": "K dispozici je pouze jednoduchá retuš. Spusťte lokální backend.",
         "connectorLabel": "AI konektor:",
-        "loginRequiredDesc": "Chcete-li používat Cloud AI, přihlaste se přes nastavení.",
-        "monthlyUsage": "Měsíční využití",
         "notDetected": "Nezjištěno",
-        "notLoggedIn": "Nepřihlášen",
-        "proRequiredDesc": "Vyžaduje se předplatné Pro. Upgrade provedete v nastavení.",
-        "ready": "Připraven",
-        "upgradeRequired": "Je vyžadován upgrade"
+        "ready": "Připraven"
       },
       "createNewTitle": "Vytvořit novou generativní úpravu",
       "createNewTooltip": "Vytvořit novou úpravu: {{name}}",
@@ -1137,7 +1131,7 @@
       }
     },
     "toasts": {
-      "embeddedPreview": "RapidRAW nedokázal dekódovat tento soubor RAW, takže vidíte a upravujete vložený náhled JPEG z fotoaparátu. Počítejte s nižší kvalitou a menší rezervou pro úpravy než u skutečného RAW."
+      "embeddedPreview": "LotusRaw nedokázal dekódovat tento soubor RAW, takže vidíte a upravujete vložený náhled JPEG z fotoaparátu. Počítejte s nižší kvalitou a menší rezervou pro úpravy než u skutečného RAW."
     },
     "toolbar": {
       "history": "Historie",
@@ -1158,7 +1152,7 @@
     },
     "viewer": {
       "openFailed": "Druhé okno nelze otevřít: {{error}}",
-      "windowTitle": "Prohlížeč RapidRAW"
+      "windowTitle": "Prohlížeč LotusRaw"
     }
   },
   "export": {
@@ -1314,7 +1308,7 @@
     "close": {
       "cancel": "Zrušit",
       "closeAnyway": "Přesto zavřít",
-      "message": "Úpravy čekající na Immich: {{number}}. Zůstávají v tomto počítači a odešlou se, až RapidRAW příště poběží a Immich bude dostupný.",
+      "message": "Úpravy čekající na Immich: {{number}}. Zůstávají v tomto počítači a odešlou se, až LotusRaw příště poběží a Immich bude dostupný.",
       "title": "Úpravy ještě nejsou v Immichi"
     },
     "export": {
@@ -1686,12 +1680,11 @@
     },
     "splash": {
       "addFolder": "Přidat složku",
-      "brand": "RapidRAW",
+      "brand": "LotusRaw",
       "continueSession": "Pokračovat v relaci",
       "contribute": "Přispějte na GitHubu",
       "descriptionAndroid": "Ohromně rychlý editor snímků RAW s akcelerací GPU. Otevřete knihovnu a začněte.",
       "descriptionDesktop": "Ohromně rychlý editor snímků RAW s akcelerací GPU. Otevřete složku a začněte.",
-      "donate": "Darujte na Ko-Fi",
       "downloadVersion": "Kliknutím stáhnete verzi {{version}}",
       "goToSettings": "Přejít do nastavení",
       "imagesBy": "snímky od",
@@ -1699,7 +1692,6 @@
       "newVersionAvailable": "Je k dispozici nová verze!",
       "openFolder": "Otevřít složku",
       "openLibrary": "Otevřít knihovnu",
-      "or": "nebo",
       "version": "Verze {{version}}",
       "welcomeBack": "Vítejte zpět!",
       "welcomeBackDesc": "Pokračujte tam, kde jste přestali, nebo začněte novou relaci."
@@ -1930,7 +1922,7 @@
         "smartAsAlbums": "Chytrá alba uložená jako běžná alba"
       },
       "startFromEdits": "Začít z úprav Lightroomu",
-      "startFromEditsTooltip": "Fotky, které ještě nebyly upraveny v RapidRAW, začnou z úprav z Lightroomu včetně oříznutí a narovnání. Masky, odstranění skvrn, korekce objektivu a profily fotoaparátu se nepřenesou.",
+      "startFromEditsTooltip": "Fotky, které ještě nebyly upraveny v LotusRaw, začnou z úprav z Lightroomu včetně oříznutí a narovnání. Masky, odstranění skvrn, korekce objektivu a profily fotoaparátu se nepřenesou.",
       "warnings_one": "{{count}} upozornění",
       "warnings_few": "{{count}} upozornění",
       "warnings_many": "{{count}} upozornění",
@@ -1952,7 +1944,7 @@
       "synced_many": "{{count}} změny z {{name}} použito",
       "synced_other": "{{count}} změn z {{name}} použito",
       "keepSynced": "Udržovat synchronizaci s Lightroomem",
-      "keepSyncedTooltip": "RapidRAW načte změny tohoto katalogu, kdykoli ho má Lightroom zavřený. S pluginem RapidRAW v Lightroomu se změny provedené zde vracejí i do katalogu."
+      "keepSyncedTooltip": "LotusRaw načte změny tohoto katalogu, kdykoli ho má Lightroom zavřený. S pluginem LotusRaw v Lightroomu se změny provedené zde vracejí i do katalogu."
     },
     "navigator": {
       "sections": {
@@ -2649,7 +2641,7 @@
       },
       "storageTitle": "Úložiště",
       "title": "Správa dat",
-      "totalUsed": "RapidRAW na tomto zařízení zabírá {{size}}."
+      "totalUsed": "LotusRaw na tomto zařízení zabírá {{size}}."
     },
     "general": {
       "checkForUpdates": "Kontrolovat aktualizace",
@@ -2667,7 +2659,7 @@
       "hideCollapsedPanels": "Skrýt sbalené panely",
       "hideCollapsedPanelsDesc": "Sbalené boční panely zmizí, místo aby po nich zůstal úzký pruh. Znovu je otevřete ze spodní lišty nebo jejich zkratkami.",
       "nativeTitlebar": "Nativní záhlaví",
-      "nativeTitlebarDesc": "Použije systémové záhlaví okna místo vlastního záhlaví RapidRAW.",
+      "nativeTitlebarDesc": "Použije systémové záhlaví okna místo vlastního záhlaví LotusRaw.",
       "neutralGreyCanvas": "Neutrální šedé plátno",
       "neutralGreyCanvasDesc": "Zobrazí fotografie na neutrální šedé pro posouzení barev a expozice bez ohledu na motiv.",
       "poppins": "Poppins",
@@ -2866,29 +2858,6 @@
           "description": "Skryje všechny ovládací prvky AI. Stávající AI úpravy se stále vykreslují.",
           "title": "Bez AI"
         },
-        "cloud": {
-          "description": "S předplatným spouští generativní úpravy na serverech RapidRAW. Stejné výsledky jako vlastní hosting bez nastavování a výkonného GPU. Zároveň tím podpoříte projekt.",
-          "signedIn": {
-            "active": "Cloudové předplatné je aktivní",
-            "inactive": "Žádné aktivní předplatné",
-            "logout": "Odhlásit se",
-            "manage": "Spravovat",
-            "usage": "Měsíční využití",
-            "usageStats": "{{requests}} / {{limit}} žádostí"
-          },
-          "signedOut": {
-            "noAccount": "Nemáte účet?",
-            "signup": "Zaregistrujte se na webu",
-            "upgradeBtn": "Upgrade na webu",
-            "upgradeDesc": "Chcete-li používat funkce Cloud AI, potřebujete cloudové předplatné."
-          },
-          "statuses": {
-            "connecting": "Připojování…",
-            "retry": "Opakovat připojení",
-            "unsupported": "Přihlášení do cloudu je momentálně k dispozici pouze na počítači."
-          },
-          "title": "Cloudová služba"
-        },
         "connector": {
           "address": "Adresa konektoru AI",
           "addressDesc": "Adresa a port vašeho spuštěného AI Connectoru.",
@@ -2911,7 +2880,6 @@
         "providers": {
           "aiConnector": "AI konektor",
           "aiFree": "Bez AI",
-          "cloud": "Cloud",
           "cpu": "Vestavěná"
         },
         "title": "Generativní AI"
@@ -2994,7 +2962,7 @@
         "title": "Upravit v"
       },
       "ffmpeg": "FFmpeg",
-      "ffmpegDesc": "Dekóduje a kóduje video a zvuk. RapidRAW obsahuje vlastní kopii.",
+      "ffmpegDesc": "Dekóduje a kóduje video a zvuk. LotusRaw obsahuje vlastní kopii.",
       "ffmpegBundledDesc": "Videa používají vestavěné FFmpeg {{version}}.",
       "ffmpegMissing": "Knihovny FFmpeg se nepodařilo načíst, proto zůstanou videa skrytá.",
       "hdr": {
@@ -3075,7 +3043,7 @@
       "rawDecodingUnavailable": "Tato GPU nezvládne dekódování RAW, proto se soubory RAW dekódují na CPU.",
       "renderScale": "Měřítko rozlišení vykreslení",
       "renderScaleDesc": "Vzhledem k vašemu displeji. Nižší hodnoty jsou na obrazovkách s vysokým rozlišením rychlejší, ale méně ostré.",
-      "restartRequired": "Pro použití změn restartujte RapidRAW.",
+      "restartRequired": "Pro použití změn restartujte LotusRaw.",
       "saveRelaunch": "Uložit a znovu spustit",
       "smallThumbnailRes": "Rozlišení miniatur mřížky",
       "smallThumbnailResDesc": "Velikost miniatur v mřížce knihovny. Vyšší je ostřejší, ale generuje se déle.",
@@ -3114,7 +3082,7 @@
       "listImported_other": "Importováno {{count}} nových klíčových slov"
     },
     "thanks": {
-      "description": "Velké poděkování patří následujícím projektům, které byly velmi důležité při vývoji RapidRAW:",
+      "description": "Velké poděkování patří následujícím projektům, které byly velmi důležité při vývoji LotusRaw:",
       "list": {
         "birefnet": "Za segmentační model s vysokým rozlišením, který pohání detekci popředí pomocí AI.",
         "darktable": "Za některé referenční implementace, podle kterých vznikly části této práce.",
@@ -3124,16 +3092,16 @@
         "fftformer": "Za AI model pro odstranění rozmazání, na kterém stojí redukce roztřesení, trénovaný na datové sadě RealBlur (MIT).",
         "lama": "Za výkonný a jednoduchý model pro retuš snímků, který umožňuje výplň podle obsahu a odstraňování objektů.",
         "lensfun": "Za neocenitelnou open-source knihovnu a komplexní databázi pro automatickou korekci objektivů.",
-        "libgphoto2": "Za komplexní knihovnu pro komunikaci s fotoaparátem, která pohání tethering a vzdálené snímání v RapidRAW.",
+        "libgphoto2": "Za komplexní knihovnu pro komunikaci s fotoaparátem, která pohání tethering a vzdálené snímání v LotusRaw.",
         "mediapipe": "Za rychlé modely obličejových bodů a segmentace, které pohánějí AI masky obličeje.",
         "negpy": "Za inspiraci pro logiku převodu negativů.",
-        "nind": "Za poskytování modelů AI, které pohánějí funkce redukce šumu AI v RapidRAW.",
+        "nind": "Za poskytování modelů AI, které pohánějí funkce redukce šumu AI v LotusRaw.",
         "parakeet": "Za model rozpoznávání řeči, který vytváří automatické titulky k videu (CC BY 4.0, export ONNX od istupakov).",
         "rawler": "Za vynikající knihovnu (crate) v Rustu, která poskytuje základ pro zpracování souborů RAW v tomto projektu.",
         "sam2": "Za poskytnutí základního modelu používaného pro AI detekci objektů.",
         "span": "Za základní model AI pro RapidRes, 2x AI zvětšování v RapidRAW, který RapidRAW doladil na vlastním zpracování RAW (autor Philip Hofmann, CC BY 4.0).",
-        "spektrafilm": "Za spektrálně založené filmové emulační LUT od Andrey Volpata, použité pro vestavěné filmové emulace v RapidRAW. Licence CC BY-SA 4.0.",
-        "you": "Za používání a podporu RapidRAW. Váš zájem udržuje tento projekt živý a rozvíjející se.",
+        "spektrafilm": "Za spektrálně založené filmové emulační LUT od Andrey Volpata, použité pro vestavěné filmové emulace v LotusRaw. Licence CC BY-SA 4.0.",
+        "you": "Za používání a podporu LotusRaw. Váš zájem udržuje tento projekt živý a rozvíjející se.",
         "youLabel": "Vy",
         "deepfilternet": "Za model pro vylepšení řeči, který ve zvuku videí odděluje hlasy od hluku v pozadí (MIT/Apache-2.0).",
         "demucs": "Za model Hybrid Transformer Demucs, který rozděluje hudbu na bicí, basu, zpěv a ostatní nástroje (MIT).",
@@ -3180,7 +3148,7 @@
         "stopSyncing": "Ukončit synchronizaci",
         "lastRead": "načteno z Lightroomu {{date}}",
         "closeLightroom": "Lightroom má tento katalog otevřený. Změny se načtou po zavření Lightroomu.",
-        "stopSyncingMessage": "RapidRAW přestane načítat změny z {{name}} a odesílat do něj změny. Již importované fotky, klíčová slova a alba zůstanou."
+        "stopSyncingMessage": "LotusRaw přestane načítat změny z {{name}} a odesílat do něj změny. Již importované fotky, klíčová slova a alba zůstanou."
       },
       "importDescription": "Převezme hodnocení, štítky, klíčová slova a alba z Lightroomu Classic, Capture One, darktable nebo digiKamu."
     }
@@ -4052,7 +4020,7 @@
       "text": "Text"
     },
     "toasts": {
-      "invalidProject": "Nejde o video projekt RapidRAW.",
+      "invalidProject": "Nejde o video projekt LotusRaw.",
       "openFailed": "Projekt se nepodařilo otevřít.",
       "playbackFailed": "Přehrávání se nezdařilo.",
       "saveFailed": "Projekt se nepodařilo uložit.",
@@ -4068,7 +4036,7 @@
     },
     "gpuRenderer": {
       "title": "Úpravy videa nejsou k dispozici",
-      "message": "Úpravy videa vyžadují {{setting}}. Zapněte je v {{settings}} › {{category}} a restartujte RapidRAW.",
+      "message": "Úpravy videa vyžadují {{setting}}. Zapněte je v {{settings}} › {{category}} a restartujte LotusRaw.",
       "openSettings": "Otevřít nastavení"
     },
     "tracking": {

@@ -564,19 +564,13 @@
       "comingSoon": "Kommer snart",
       "connection": {
         "backendLabel": "AI-motor:",
-        "builtinDesc": "Använder enkel inbyggd AI. Välj molnet eller AI Connector i inställningarna för generativ ersättning.",
+        "builtinDesc": "Använder enkel inbyggd AI. Välj AI Connector i inställningarna för generativ ersättning.",
         "builtinLabel": "Inbyggd AI:",
-        "cloudLabel": "Molnbaserad AI:",
         "connectorConnectedDesc": "Ansluten till lokal generativ AI-motor.",
         "connectorDisconnectedDesc": "Endast enkel ifyllning är tillgänglig. Starta din lokala AI-motor.",
         "connectorLabel": "AI Connector:",
-        "loginRequiredDesc": "Logga in via inställningarna för att använda molnbaserad AI.",
-        "monthlyUsage": "Månadsanvändning",
         "notDetected": "Hittades inte",
-        "notLoggedIn": "Inte inloggad",
-        "proRequiredDesc": "Pro-prenumeration krävs. Uppgradera i inställningarna.",
-        "ready": "Klar",
-        "upgradeRequired": "Uppgradering krävs"
+        "ready": "Klar"
       },
       "createNewTitle": "Skapa ny generativ redigering",
       "createNewTooltip": "Skapa ny redigering: {{name}}",
@@ -1039,7 +1033,7 @@
       }
     },
     "toasts": {
-      "embeddedPreview": "RapidRAW kunde inte avkoda den här RAW-filen, så du ser och redigerar kamerans inbäddade JPEG-förhandsvisning. Räkna med lägre kvalitet och mindre redigeringsmarginal än med en riktig RAW-bild."
+      "embeddedPreview": "LotusRaw kunde inte avkoda den här RAW-filen, så du ser och redigerar kamerans inbäddade JPEG-förhandsvisning. Räkna med lägre kvalitet och mindre redigeringsmarginal än med en riktig RAW-bild."
     },
     "toolbar": {
       "history": "Historik",
@@ -1060,7 +1054,7 @@
     },
     "viewer": {
       "openFailed": "Kunde inte öppna det andra fönstret: {{error}}",
-      "windowTitle": "RapidRAW-bildvisare"
+      "windowTitle": "LotusRaw-bildvisare"
     }
   },
   "export": {
@@ -1212,7 +1206,7 @@
     "close": {
       "cancel": "Avbryt",
       "closeAnyway": "Stäng ändå",
-      "message": "Redigeringar som väntar på Immich: {{number}}. De sparas på den här datorn och skickas nästa gång RapidRAW körs och Immich går att nå.",
+      "message": "Redigeringar som väntar på Immich: {{number}}. De sparas på den här datorn och skickas nästa gång LotusRaw körs och Immich går att nå.",
       "title": "Redigeringarna finns ännu inte i Immich"
     },
     "export": {
@@ -1564,12 +1558,11 @@
     },
     "splash": {
       "addFolder": "Lägg till mapp",
-      "brand": "RapidRAW",
+      "brand": "LotusRaw",
       "continueSession": "Fortsätt session",
       "contribute": "Bidra på GitHub",
       "descriptionAndroid": "En blixtsnabb, GPU-accelererad redigerare för RAW-bilder. Öppna biblioteket för att börja.",
       "descriptionDesktop": "En blixtsnabb, GPU-accelererad redigerare för RAW-bilder. Öppna en mapp för att börja.",
-      "donate": "Donera på Ko-Fi",
       "downloadVersion": "Klicka för att hämta version {{version}}",
       "goToSettings": "Gå till inställningar",
       "imagesBy": "Bilder av",
@@ -1577,7 +1570,6 @@
       "newVersionAvailable": "En ny version finns tillgänglig!",
       "openFolder": "Öppna mapp",
       "openLibrary": "Öppna bibliotek",
-      "or": "eller",
       "version": "Version {{version}}",
       "welcomeBack": "Välkommen tillbaka!",
       "welcomeBackDesc": "Fortsätt där du slutade eller starta en ny session."
@@ -1798,7 +1790,7 @@
         "smartAsAlbums": "Smarta album sparade som vanliga album"
       },
       "startFromEdits": "Utgå från Lightrooms redigeringar",
-      "startFromEditsTooltip": "Foton som ännu inte redigerats i RapidRAW utgår från sina redigeringar i Lightroom, inklusive beskärning och uträtning. Masker, fläckborttagning, objektivkorrigeringar och kameraprofiler följer inte med.",
+      "startFromEditsTooltip": "Foton som ännu inte redigerats i LotusRaw utgår från sina redigeringar i Lightroom, inklusive beskärning och uträtning. Masker, fläckborttagning, objektivkorrigeringar och kameraprofiler följer inte med.",
       "warnings_one": "{{count}} varning",
       "warnings_other": "{{count}} varningar",
       "import": "Importera",
@@ -1816,7 +1808,7 @@
       "synced_one": "{{count}} ändring från {{name}} tillämpad",
       "synced_other": "{{count}} ändringar från {{name}} tillämpade",
       "keepSynced": "Håll synkroniserad med Lightroom",
-      "keepSyncedTooltip": "RapidRAW hämtar ändringar i den här katalogen när Lightroom har stängt den. Med RapidRAW-pluginet i Lightroom går ändringar som görs här också tillbaka till katalogen."
+      "keepSyncedTooltip": "LotusRaw hämtar ändringar i den här katalogen när Lightroom har stängt den. Med LotusRaw-pluginet i Lightroom går ändringar som görs här också tillbaka till katalogen."
     },
     "navigator": {
       "sections": {
@@ -2455,7 +2447,7 @@
       },
       "storageTitle": "Lagring",
       "title": "Datahantering",
-      "totalUsed": "RapidRAW använder {{size}} på den här enheten."
+      "totalUsed": "LotusRaw använder {{size}} på den här enheten."
     },
     "general": {
       "checkForUpdates": "Sök efter uppdateringar",
@@ -2473,7 +2465,7 @@
       "hideCollapsedPanels": "Dölj hopfällda paneler",
       "hideCollapsedPanelsDesc": "Hopfällda sidopaneler försvinner i stället för att lämna en smal remsa. Öppna dem igen från det nedre fältet eller med deras kortkommandon.",
       "nativeTitlebar": "Systemets namnlist",
-      "nativeTitlebarDesc": "Använder systemets namnlist för fönster i stället för RapidRAW:s egen.",
+      "nativeTitlebarDesc": "Använder systemets namnlist för fönster i stället för LotusRaw:s egen.",
       "neutralGreyCanvas": "Neutralgrå bildyta",
       "neutralGreyCanvasDesc": "Visar foton på neutralgrått för bedömning av färg och exponering, oavsett tema.",
       "poppins": "Poppins",
@@ -2672,29 +2664,6 @@
           "description": "Döljer alla AI-kontroller. Befintliga AI-redigeringar renderas fortfarande.",
           "title": "Utan AI"
         },
-        "cloud": {
-          "description": "Kör generativa redigeringar på RapidRAW:s servrar, med en prenumeration. Samma resultat som egen drift, utan installation eller kraftfullt grafikkort. Det stöder också projektet.",
-          "signedIn": {
-            "active": "Molnprenumerationen är aktiv",
-            "inactive": "Ingen aktiv prenumeration",
-            "logout": "Logga ut",
-            "manage": "Hantera",
-            "usage": "Månatlig användning",
-            "usageStats": "{{requests}} / {{limit}} förfrågningar"
-          },
-          "signedOut": {
-            "noAccount": "Har du inget konto?",
-            "signup": "Registrera dig på webbplatsen",
-            "upgradeBtn": "Uppgradera på webbplatsen",
-            "upgradeDesc": "Du behöver en molnprenumeration för att använda AI-funktionerna i molnet."
-          },
-          "statuses": {
-            "connecting": "Ansluter…",
-            "retry": "Försök ansluta igen",
-            "unsupported": "Molninloggning är för närvarande endast tillgänglig på datorer."
-          },
-          "title": "Molntjänst"
-        },
         "connector": {
           "address": "Adress till AI Connector",
           "addressDesc": "Adress och port för din körande AI Connector.",
@@ -2717,7 +2686,6 @@
         "providers": {
           "aiConnector": "AI Connector",
           "aiFree": "Utan AI",
-          "cloud": "Moln",
           "cpu": "Inbyggd"
         },
         "title": "Generativ AI"
@@ -2800,7 +2768,7 @@
         "title": "Redigera i"
       },
       "ffmpeg": "FFmpeg",
-      "ffmpegDesc": "Avkodar och kodar video och ljud. RapidRAW har en egen kopia med sig.",
+      "ffmpegDesc": "Avkodar och kodar video och ljud. LotusRaw har en egen kopia med sig.",
       "ffmpegBundledDesc": "Videor använder det inbyggda FFmpeg {{version}}.",
       "ffmpegMissing": "FFmpeg-biblioteken kunde inte läsas in, så videor förblir dolda.",
       "hdr": {
@@ -2881,7 +2849,7 @@
       "rawDecodingUnavailable": "Den här GPU:n kan inte köra RAW-avkodningen, så RAW-filer avkodas på CPU:n.",
       "renderScale": "Skala för renderingsupplösning",
       "renderScaleDesc": "I förhållande till din skärm. Lägre värden är snabbare på högupplösta skärmar men mindre skarpa.",
-      "restartRequired": "Starta om RapidRAW för att tillämpa ändringarna.",
+      "restartRequired": "Starta om LotusRaw för att tillämpa ändringarna.",
       "saveRelaunch": "Spara och starta om",
       "smallThumbnailRes": "Miniatyrupplösning i rutnätet",
       "smallThumbnailResDesc": "Storleken på miniatyrerna i bibliotekets rutnät. Högre är skarpare men tar längre tid att skapa.",
@@ -2918,7 +2886,7 @@
       "listImported_other": "{{count}} nya nyckelord importerade"
     },
     "thanks": {
-      "description": "Ett stort tack till följande projekt, som var mycket viktiga för utvecklingen av RapidRAW:",
+      "description": "Ett stort tack till följande projekt, som var mycket viktiga för utvecklingen av LotusRaw:",
       "list": {
         "birefnet": "För den högupplösta segmenteringsmodellen som används för AI-baserad förgrundsidentifiering.",
         "darktable": "För referensimplementationer som har väglett delar av detta arbete.",
@@ -2928,16 +2896,16 @@
         "fftformer": "För AI-modellen för borttagning av oskärpa bakom skakreduceringen, tränad på datamängden RealBlur (MIT).",
         "lama": "För den kraftfulla och enkla modellen för bildifyllning, som möjliggör innehållsanpassad fyllning och borttagning av objekt.",
         "lensfun": "För dess ovärderliga bibliotek med öppen källkod och omfattande databas för automatisk objektivkorrigering.",
-        "libgphoto2": "För det omfattande biblioteket för kamerakommunikation som används för RapidRAW:s direktfotografering och fjärrstyrda fotografering.",
+        "libgphoto2": "För det omfattande biblioteket för kamerakommunikation som används för LotusRaw:s direktfotografering och fjärrstyrda fotografering.",
         "mediapipe": "För de snabba modellerna för ansiktsreferenspunkter och segmentering som används för AI-baserade ansiktsmasker.",
         "negpy": "För inspirationen bakom logiken för negativkonvertering.",
-        "nind": "För AI-modellerna som används för AI-brusreduceringen i RapidRAW.",
+        "nind": "För AI-modellerna som används för AI-brusreduceringen i LotusRaw.",
         "parakeet": "För taligenkänningsmodellen som skapar automatiska undertexter för video (CC BY 4.0, ONNX-export av istupakov).",
         "rawler": "För det utmärkta Rust-paket som utgör grunden för RAW-filbearbetningen i det här projektet.",
         "sam2": "För grundmodellen som används för AI-baserad motividentifiering.",
         "span": "För AI-grundmodellen bakom RapidRes, RapidRAW:s AI-uppskalning med 2×, som RapidRAW har finjusterat för sin egen RAW-bearbetning (av Philip Hofmann, CC BY 4.0).",
-        "spektrafilm": "För Andrea Volpatos spektralt baserade LUT:ar för filmsimulering, som används i RapidRAW:s inbyggda filmsimuleringar. Licensierade under CC BY-SA 4.0.",
-        "you": "För att du använder och stöder RapidRAW. Ditt intresse håller projektet vid liv och driver det framåt.",
+        "spektrafilm": "För Andrea Volpatos spektralt baserade LUT:ar för filmsimulering, som används i LotusRaw:s inbyggda filmsimuleringar. Licensierade under CC BY-SA 4.0.",
+        "you": "För att du använder och stöder LotusRaw. Ditt intresse håller projektet vid liv och driver det framåt.",
         "youLabel": "Du",
         "deepfilternet": "För talförbättringsmodellen som skiljer röster från bakgrundsljud i videoljud (MIT/Apache-2.0).",
         "demucs": "För Hybrid Transformer Demucs-modellen som delar upp musik i trummor, bas, sång och andra instrument (MIT).",
@@ -2978,7 +2946,7 @@
         "stopSyncing": "Sluta synkronisera",
         "lastRead": "läst från Lightroom {{date}}",
         "closeLightroom": "Lightroom har den här katalogen öppen. Ändringarna läses när Lightroom har stängts.",
-        "stopSyncingMessage": "RapidRAW slutar läsa ändringar från {{name}} och slutar skicka ändringar dit. Foton, nyckelord och album som redan importerats finns kvar."
+        "stopSyncingMessage": "LotusRaw slutar läsa ändringar från {{name}} och slutar skicka ändringar dit. Foton, nyckelord och album som redan importerats finns kvar."
       },
       "importDescription": "Hämtar betyg, etiketter, nyckelord och album från Lightroom Classic, Capture One, darktable eller digiKam."
     }
@@ -3824,7 +3792,7 @@
       "text": "Text"
     },
     "toasts": {
-      "invalidProject": "Inte ett RapidRAW-videoprojekt.",
+      "invalidProject": "Inte ett LotusRaw-videoprojekt.",
       "openFailed": "Kunde inte öppna projektet.",
       "playbackFailed": "Kunde inte spela upp.",
       "saveFailed": "Kunde inte spara projektet.",
@@ -3838,7 +3806,7 @@
     },
     "gpuRenderer": {
       "title": "Videoredigering är inte tillgänglig",
-      "message": "Videoredigering kräver {{setting}}. Aktivera det under {{settings}} › {{category}} och starta om RapidRAW.",
+      "message": "Videoredigering kräver {{setting}}. Aktivera det under {{settings}} › {{category}} och starta om LotusRaw.",
       "openSettings": "Öppna inställningar"
     },
     "tracking": {

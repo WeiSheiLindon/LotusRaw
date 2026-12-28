@@ -1,4 +1,4 @@
-package io.github.CyberTimon.RapidRAW
+package io.github.WeiSheiLindon.LotusRaw
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -39,7 +39,7 @@ class FolderPickerPlugin(private val activity: Activity) : Plugin(activity) {
 
   @RequiresApi(Build.VERSION_CODES.R)
   private fun requestAccess(invoke: Invoke) {
-    val message = "Allow access to all files for RapidRAW, then go back"
+    val message = "Allow access to all files for LotusRaw, then go back"
     activity.runOnUiThread { Toast.makeText(activity, message, Toast.LENGTH_LONG).show() }
     val appPage = Intent(
       Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
@@ -60,7 +60,7 @@ class FolderPickerPlugin(private val activity: Activity) : Plugin(activity) {
     if (Environment.isExternalStorageManager()) {
       openPicker(invoke)
     } else {
-      invoke.reject("RapidRAW needs access to all files to edit photos inside a folder.")
+      invoke.reject("LotusRaw needs access to all files to edit photos inside a folder.")
     }
   }
 

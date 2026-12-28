@@ -114,7 +114,7 @@ const CLIP_MODEL_SHA256: &str = "57879bb1c23cdeb350d23569dd251ed4b740a96d747c529
 
 // RawNIND linear Rec.2020 UtNet2 (trougnouf/rawnind_jddc, GPL-3.0; ONNX from darktable-ai 5.8.0), 512x512 input.
 // The layers are rescaled so activations fit fp16 and the output has the brightness of the input; same function.
-const RAWNIND_URL: &str = "https://github.com/WeiSheiLindon391/LotusRaw/releases/download/models-v1/rawnind_linear_fp16safe_512.onnx";
+const RAWNIND_URL: &str = "https://github.com/WeiSheiLindon/LotusRaw/releases/download/models-v1/rawnind_linear_fp16safe_512.onnx";
 
 const RAWNIND_FILENAME: &str = "rawnind_linear_fp16safe_512.onnx";
 

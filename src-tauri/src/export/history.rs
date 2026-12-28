@@ -155,9 +155,11 @@ pub fn get_export_history(app_handle: AppHandle) -> Vec<ExportHistoryEntry> {
 pub fn clear_export_history(app_handle: AppHandle) -> Result<(), String> {
     let _guard = LOCK.lock().unwrap_or_else(PoisonError::into_inner);
     match history_file(&app_handle).filter(|file| file.exists()) {
-        Some(file) => std::fs::remove_file(file).map_err(|e| e.to_string()),
-        None => Ok(()),
+        Some(file) => std::fs::remove_file(file).map_err(|e| e.to_string())?,
+        None => return Ok(()),
     }
+    let _ = app_handle.emit("export-history-changed", ());
+    Ok(())
 }
 
 #[cfg(test)]

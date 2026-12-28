@@ -572,7 +572,7 @@ pub fn save_image_bytes_to_android_gallery(
     save_bytes_to_android_media_store(
         file_name,
         mime_type,
-        "Pictures/RapidRaw",
+        "Pictures/LotusRaw",
         "android/provider/MediaStore$Images$Media",
         bytes,
     )
@@ -587,10 +587,44 @@ pub fn save_file_bytes_to_android_downloads(
     save_bytes_to_android_media_store(
         file_name,
         mime_type,
-        "Download/RapidRaw",
+        "Download/LotusRaw",
         "android/provider/MediaStore$Downloads",
         bytes,
     )
+}
+
+/// Makes a file written by path show up in gallery apps. Android only notices those by itself when
+/// they were made through the media store.
+#[cfg(target_os = "android")]
+pub fn announce_file_to_android_gallery(path: &std::path::Path) -> Result<(), String> {
+    let vm = unsafe { JavaVM::from_raw(android_context().vm().cast()) }
+        .map_err(|e| format!("Failed to access Android JVM: {}", e))?;
+    let mut env = vm
+        .attach_current_thread()
+        .map_err(|e| format!("Failed to attach current thread: {}", e))?;
+    let context = env
+        .new_local_ref(unsafe { JObject::from_raw(android_context().context().cast()) })
+        .map_err(|e| map_android_jni_error(&mut env, e))?;
+
+    let path = env
+        .new_string(path.to_string_lossy())
+        .map_err(|e| map_android_jni_error(&mut env, e))?;
+    let paths = env
+        .new_object_array(1, "java/lang/String", &path)
+        .map_err(|e| map_android_jni_error(&mut env, e))?;
+    env.call_static_method(
+        "android/media/MediaScannerConnection",
+        "scanFile",
+        "(Landroid/content/Context;[Ljava/lang/String;[Ljava/lang/String;Landroid/media/MediaScannerConnection$OnScanCompletedListener;)V",
+        &[
+            (&context).into(),
+            (&paths).into(),
+            (&JObject::null()).into(),
+            (&JObject::null()).into(),
+        ],
+    )
+    .map_err(|e| map_android_jni_error(&mut env, e))?;
+    Ok(())
 }
 
 #[cfg(target_os = "android")]

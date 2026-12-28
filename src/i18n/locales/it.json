@@ -606,19 +606,13 @@
       "comingSoon": "Prossimamente",
       "connection": {
         "backendLabel": "Backend AI:",
-        "builtinDesc": "Utilizza l'AI integrata di base. Seleziona Cloud o Connettore AI nelle impostazioni per la sostituzione generativa.",
+        "builtinDesc": "Utilizza l'AI integrata di base. Seleziona Connettore AI nelle impostazioni per la sostituzione generativa.",
         "builtinLabel": "AI Integrata:",
-        "cloudLabel": "AI Cloud:",
         "connectorConnectedDesc": "Connesso al backend generativo locale.",
         "connectorDisconnectedDesc": "Solo inpainting semplice disponibile. Avvia il tuo backend locale.",
         "connectorLabel": "Connettore AI:",
-        "loginRequiredDesc": "Accedi tramite Impostazioni per utilizzare l'AI Cloud.",
-        "monthlyUsage": "Utilizzo Mensile",
         "notDetected": "Non Rilevato",
-        "notLoggedIn": "Non Connesso",
-        "proRequiredDesc": "Abbonamento Pro richiesto. Esegui l'upgrade nelle Impostazioni.",
-        "ready": "Pronto",
-        "upgradeRequired": "Upgrade Richiesto"
+        "ready": "Pronto"
       },
       "createNewTitle": "Crea Nuova Modifica Generativa",
       "createNewTooltip": "Crea Nuova Modifica {{name}}",
@@ -1088,7 +1082,7 @@
       }
     },
     "toasts": {
-      "embeddedPreview": "RapidRAW non è riuscito a decodificare questo file RAW, quindi stai vedendo e modificando l'anteprima JPEG incorporata della fotocamera. Aspettati una qualità inferiore e meno margine di modifica rispetto a un vero RAW."
+      "embeddedPreview": "LotusRaw non è riuscito a decodificare questo file RAW, quindi stai vedendo e modificando l'anteprima JPEG incorporata della fotocamera. Aspettati una qualità inferiore e meno margine di modifica rispetto a un vero RAW."
     },
     "toolbar": {
       "history": "Cronologia",
@@ -1109,7 +1103,7 @@
     },
     "viewer": {
       "openFailed": "Impossibile aprire la seconda finestra: {{error}}",
-      "windowTitle": "Visualizzatore RapidRAW"
+      "windowTitle": "Visualizzatore LotusRaw"
     }
   },
   "export": {
@@ -1263,7 +1257,7 @@
     "close": {
       "cancel": "Annulla",
       "closeAnyway": "Chiudi comunque",
-      "message": "Modifiche in attesa di Immich: {{number}}. Restano su questo computer e verranno inviate la prossima volta che RapidRAW è in esecuzione e Immich è raggiungibile.",
+      "message": "Modifiche in attesa di Immich: {{number}}. Restano su questo computer e verranno inviate la prossima volta che LotusRaw è in esecuzione e Immich è raggiungibile.",
       "title": "Modifiche non ancora su Immich"
     },
     "export": {
@@ -1625,12 +1619,11 @@
     },
     "splash": {
       "addFolder": "Aggiungi Cartella",
-      "brand": "RapidRAW",
+      "brand": "LotusRaw",
       "continueSession": "Continua Sessione",
       "contribute": "Contribuisci su GitHub",
       "descriptionAndroid": "Un editor di immagini RAW velocissimo e con accelerazione GPU. Apri la libreria per iniziare.",
       "descriptionDesktop": "Un editor di immagini RAW velocissimo e con accelerazione GPU. Apri una cartella per iniziare.",
-      "donate": "Dona su Ko-Fi",
       "downloadVersion": "Clicca per scaricare la versione {{version}}",
       "goToSettings": "Vai alle Impostazioni",
       "imagesBy": "Immagini di",
@@ -1638,7 +1631,6 @@
       "newVersionAvailable": "Nuova versione disponibile!",
       "openFolder": "Apri Cartella",
       "openLibrary": "Apri Libreria",
-      "or": "oppure",
       "version": "Versione {{version}}",
       "welcomeBack": "Bentornato!",
       "welcomeBackDesc": "Continua da dove avevi interrotto o inizia una nuova sessione."
@@ -1864,7 +1856,7 @@
         "smartAsAlbums": "Album smart mantenuti come album"
       },
       "startFromEdits": "Parti dalle modifiche di Lightroom",
-      "startFromEditsTooltip": "Le foto non ancora modificate in RapidRAW partono dalle modifiche di Lightroom, inclusi ritaglio e raddrizzamento. Maschere, rimozione macchie, correzioni dell’obiettivo e profili fotocamera non vengono trasferiti.",
+      "startFromEditsTooltip": "Le foto non ancora modificate in LotusRaw partono dalle modifiche di Lightroom, inclusi ritaglio e raddrizzamento. Maschere, rimozione macchie, correzioni dell’obiettivo e profili fotocamera non vengono trasferiti.",
       "warnings_one": "{{count}} avviso",
       "warnings_many": "{{count}} avvisi",
       "warnings_other": "{{count}} avvisi",
@@ -1884,7 +1876,7 @@
       "synced_many": "{{count}} modifiche da {{name}} applicate",
       "synced_other": "{{count}} modifiche da {{name}} applicate",
       "keepSynced": "Mantieni sincronizzato con Lightroom",
-      "keepSyncedTooltip": "RapidRAW acquisisce le modifiche a questo catalogo ogni volta che Lightroom lo ha chiuso. Con il plug-in RapidRAW in Lightroom, anche le modifiche fatte qui tornano nel catalogo."
+      "keepSyncedTooltip": "LotusRaw acquisisce le modifiche a questo catalogo ogni volta che Lightroom lo ha chiuso. Con il plug-in LotusRaw in Lightroom, anche le modifiche fatte qui tornano nel catalogo."
     },
     "navigator": {
       "sections": {
@@ -2552,7 +2544,7 @@
       },
       "storageTitle": "Archiviazione",
       "title": "Gestione Dati",
-      "totalUsed": "RapidRAW sta usando {{size}} su questo dispositivo."
+      "totalUsed": "LotusRaw sta usando {{size}} su questo dispositivo."
     },
     "general": {
       "checkForUpdates": "Controlla Aggiornamenti",
@@ -2570,7 +2562,7 @@
       "hideCollapsedPanels": "Nascondi Pannelli Ridotti",
       "hideCollapsedPanelsDesc": "I pannelli laterali ridotti scompaiono invece di lasciare una striscia stretta. Riaprili dalla barra inferiore o con le relative scorciatoie.",
       "nativeTitlebar": "Barra del Titolo Nativa",
-      "nativeTitlebarDesc": "Usa la barra del titolo di sistema invece di quella di RapidRAW.",
+      "nativeTitlebarDesc": "Usa la barra del titolo di sistema invece di quella di LotusRaw.",
       "neutralGreyCanvas": "Tela grigio neutro",
       "neutralGreyCanvasDesc": "Mostra le foto su grigio neutro per valutare colore ed esposizione, con qualsiasi tema.",
       "poppins": "Poppins",
@@ -2769,29 +2761,6 @@
           "description": "Nasconde tutti i controlli IA. Le modifiche IA esistenti vengono comunque applicate.",
           "title": "Senza IA"
         },
-        "cloud": {
-          "description": "Esegue le modifiche generative sui server di RapidRAW, con un abbonamento. Stessi risultati del self-hosting senza configurazione né una GPU potente. Inoltre sostiene il progetto.",
-          "signedIn": {
-            "active": "Abbonamento Cloud Attivo",
-            "inactive": "Nessun Abbonamento Attivo",
-            "logout": "Disconnettiti",
-            "manage": "Gestisci",
-            "usage": "Utilizzo Mensile",
-            "usageStats": "{{requests}} / {{limit}} richieste"
-          },
-          "signedOut": {
-            "noAccount": "Non hai un account?",
-            "signup": "Iscriviti sul sito web",
-            "upgradeBtn": "Esegui l'upgrade sul Sito Web",
-            "upgradeDesc": "Per utilizzare le funzionalità dell'AI Cloud, è necessario un abbonamento Cloud."
-          },
-          "statuses": {
-            "connecting": "Connessione in corso…",
-            "retry": "Riprova connessione",
-            "unsupported": "L'accesso al cloud è attualmente disponibile solo su desktop."
-          },
-          "title": "Servizio Cloud"
-        },
         "connector": {
           "address": "Indirizzo Connettore AI",
           "addressDesc": "Indirizzo e porta del tuo AI Connector in esecuzione.",
@@ -2814,7 +2783,6 @@
         "providers": {
           "aiConnector": "Connettore AI",
           "aiFree": "Senza IA",
-          "cloud": "Cloud",
           "cpu": "Integrata"
         },
         "title": "AI Generativa"
@@ -2897,7 +2865,7 @@
         "title": "Modifica in"
       },
       "ffmpeg": "FFmpeg",
-      "ffmpegDesc": "Decodifica e codifica video e audio. RapidRAW include una propria copia.",
+      "ffmpegDesc": "Decodifica e codifica video e audio. LotusRaw include una propria copia.",
       "ffmpegBundledDesc": "I video usano FFmpeg {{version}} integrato.",
       "ffmpegMissing": "Impossibile caricare le librerie FFmpeg, quindi i video restano nascosti.",
       "hdr": {
@@ -2978,7 +2946,7 @@
       "rawDecodingUnavailable": "Questa GPU non può eseguire la decodifica RAW, quindi i file RAW vengono decodificati sulla CPU.",
       "renderScale": "Scala Risoluzione Render",
       "renderScaleDesc": "Rispetto al display. Valori inferiori sono più veloci sugli schermi ad alta risoluzione, ma meno nitidi.",
-      "restartRequired": "Riavvia RapidRAW per applicare queste modifiche.",
+      "restartRequired": "Riavvia LotusRaw per applicare queste modifiche.",
       "saveRelaunch": "Salva e Riavvia",
       "smallThumbnailRes": "Risoluzione delle miniature della griglia",
       "smallThumbnailResDesc": "Dimensione delle miniature nella griglia della libreria. Più alta è più nitida, ma richiede più tempo.",
@@ -3016,7 +2984,7 @@
       "listImported_other": "{{count}} nuove parole chiave importate"
     },
     "thanks": {
-      "description": "Un enorme grazie ai seguenti progetti che sono stati molto importanti nello sviluppo di RapidRAW:",
+      "description": "Un enorme grazie ai seguenti progetti che sono stati molto importanti nello sviluppo di LotusRaw:",
       "list": {
         "birefnet": "Per il modello di segmentazione ad alta risoluzione che alimenta il rilevamento AI del primo piano.",
         "darktable": "Per alcune implementazioni di riferimento che hanno guidato parti di questo lavoro.",
@@ -3026,16 +2994,16 @@
         "fftformer": "Per il modello AI di rimozione della sfocatura alla base della riduzione del mosso, addestrato sul dataset RealBlur (MIT).",
         "lama": "Per il potente e semplice modello di inpainting delle immagini, che permette il riempimento in base al contenuto e la rimozione di oggetti.",
         "lensfun": "Per la sua inestimabile libreria open source e il database completo per la correzione automatica dell'obiettivo.",
-        "libgphoto2": "Per la completa libreria di comunicazione con le fotocamere che alimenta il tethering e lo scatto remoto di RapidRAW.",
+        "libgphoto2": "Per la completa libreria di comunicazione con le fotocamere che alimenta il tethering e lo scatto remoto di LotusRaw.",
         "mediapipe": "Per i rapidi modelli di punti del viso e segmentazione che alimentano le maschere viso IA.",
         "negpy": "Per l'ispirazione dietro alla logica di conversione dei negativi.",
-        "nind": "Per aver fornito i modelli AI che alimentano le capacità di riduzione del rumore AI in RapidRAW.",
+        "nind": "Per aver fornito i modelli AI che alimentano le capacità di riduzione del rumore AI in LotusRaw.",
         "parakeet": "Per il modello di riconoscimento vocale che crea i sottotitoli automatici dei video (CC BY 4.0, esportazione ONNX di istupakov).",
         "rawler": "Per l'eccellente crate Rust che fornisce le basi per l'elaborazione dei file RAW in questo progetto.",
         "sam2": "Per aver fornito il modello fondamentale usato per le funzionalità di rilevamento del soggetto tramite AI.",
         "span": "Per il modello IA di base di RapidRes, l'ingrandimento 2x con IA di RapidRAW, perfezionato da RapidRAW sulla propria elaborazione RAW (di Philip Hofmann, CC BY 4.0).",
-        "spektrafilm": "Per le LUT di emulazione pellicola su base spettrale di Andrea Volpato, che alimentano le emulazioni integrate di RapidRAW. Concesse in licenza CC BY-SA 4.0.",
-        "you": "Per utilizzare e supportare RapidRAW. Il tuo interesse mantiene questo progetto vivo e in evoluzione.",
+        "spektrafilm": "Per le LUT di emulazione pellicola su base spettrale di Andrea Volpato, che alimentano le emulazioni integrate di LotusRaw. Concesse in licenza CC BY-SA 4.0.",
+        "you": "Per utilizzare e supportare LotusRaw. Il tuo interesse mantiene questo progetto vivo e in evoluzione.",
         "youLabel": "Te",
         "deepfilternet": "Per il modello di miglioramento del parlato che separa le voci dal rumore di fondo nell'audio dei video (MIT/Apache-2.0).",
         "demucs": "Per il modello Hybrid Transformer Demucs che separa la musica in batteria, basso, voce e altri strumenti (MIT).",
@@ -3079,7 +3047,7 @@
         "stopSyncing": "Interrompi sincronizzazione",
         "lastRead": "letto da Lightroom {{date}}",
         "closeLightroom": "Lightroom ha questo catalogo aperto. Le modifiche vengono lette quando Lightroom viene chiuso.",
-        "stopSyncingMessage": "RapidRAW smetterà di leggere le modifiche da {{name}} e di inviargliene. Foto, parole chiave e album già importati restano."
+        "stopSyncingMessage": "LotusRaw smetterà di leggere le modifiche da {{name}} e di inviargliene. Foto, parole chiave e album già importati restano."
       },
       "importDescription": "Porta valutazioni, etichette, parole chiave e album da Lightroom Classic, Capture One, darktable o digiKam."
     }
@@ -3938,7 +3906,7 @@
       "text": "Testo"
     },
     "toasts": {
-      "invalidProject": "Non è un progetto video di RapidRAW.",
+      "invalidProject": "Non è un progetto video di LotusRaw.",
       "openFailed": "Impossibile aprire il progetto.",
       "playbackFailed": "Impossibile riprodurre.",
       "saveFailed": "Impossibile salvare il progetto.",
@@ -3953,7 +3921,7 @@
     },
     "gpuRenderer": {
       "title": "Montaggio video non disponibile",
-      "message": "Il montaggio video richiede {{setting}}. Attivalo in {{settings}} › {{category}}, poi riavvia RapidRAW.",
+      "message": "Il montaggio video richiede {{setting}}. Attivalo in {{settings}} › {{category}}, poi riavvia LotusRaw.",
       "openSettings": "Apri impostazioni"
     },
     "tracking": {

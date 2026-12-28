@@ -564,19 +564,13 @@
       "comingSoon": "Binnenkort beschikbaar",
       "connection": {
         "backendLabel": "AI-backend:",
-        "builtinDesc": "Gebruikt de ingebouwde basis-AI. Selecteer Cloud of AI Connector in instellingen voor generatieve vervanging.",
+        "builtinDesc": "Gebruikt de ingebouwde basis-AI. Selecteer AI Connector in instellingen voor generatieve vervanging.",
         "builtinLabel": "Ingebouwde AI:",
-        "cloudLabel": "Cloud AI:",
         "connectorConnectedDesc": "Verbonden met lokale generatieve backend.",
         "connectorDisconnectedDesc": "Alleen eenvoudig inpainting beschikbaar. Start uw lokale backend.",
         "connectorLabel": "AI Connector:",
-        "loginRequiredDesc": "Meld u aan via Instellingen om Cloud AI te gebruiken.",
-        "monthlyUsage": "Maandelijks gebruik",
         "notDetected": "Niet gedetecteerd",
-        "notLoggedIn": "Niet aangemeld",
-        "proRequiredDesc": "Pro-abonnement vereist. Upgrade in Instellingen.",
-        "ready": "Gereed",
-        "upgradeRequired": "Upgrade vereist"
+        "ready": "Gereed"
       },
       "createNewTitle": "Nieuwe generatieve bewerking maken",
       "createNewTooltip": "Nieuwe {{name}} bewerking maken",
@@ -1039,7 +1033,7 @@
       }
     },
     "toasts": {
-      "embeddedPreview": "RapidRAW kon dit RAW-bestand niet decoderen, dus je ziet en bewerkt de ingesloten JPEG-preview van de camera. Verwacht een lagere kwaliteit en minder bewerkingsruimte dan bij een echte RAW."
+      "embeddedPreview": "LotusRaw kon dit RAW-bestand niet decoderen, dus je ziet en bewerkt de ingesloten JPEG-preview van de camera. Verwacht een lagere kwaliteit en minder bewerkingsruimte dan bij een echte RAW."
     },
     "toolbar": {
       "history": "Geschiedenis",
@@ -1060,7 +1054,7 @@
     },
     "viewer": {
       "openFailed": "Kan het tweede venster niet openen: {{error}}",
-      "windowTitle": "RapidRAW-viewer"
+      "windowTitle": "LotusRaw-viewer"
     }
   },
   "export": {
@@ -1212,7 +1206,7 @@
     "close": {
       "cancel": "Annuleren",
       "closeAnyway": "Toch sluiten",
-      "message": "Bewerkingen die op Immich wachten: {{number}}. Ze blijven op deze computer en worden verstuurd zodra RapidRAW weer draait en Immich bereikbaar is.",
+      "message": "Bewerkingen die op Immich wachten: {{number}}. Ze blijven op deze computer en worden verstuurd zodra LotusRaw weer draait en Immich bereikbaar is.",
       "title": "Bewerkingen nog niet in Immich"
     },
     "export": {
@@ -1564,12 +1558,11 @@
     },
     "splash": {
       "addFolder": "Map toevoegen",
-      "brand": "RapidRAW",
+      "brand": "LotusRaw",
       "continueSession": "Sessie voortzetten",
       "contribute": "Bijdragen op GitHub",
       "descriptionAndroid": "Een razendsnelle, GPU-versnelde RAW-beeldeditor. Open de bibliotheek om te beginnen.",
       "descriptionDesktop": "Een razendsnelle, GPU-versnelde RAW-beeldeditor. Open een map om te beginnen.",
-      "donate": "Doneren op Ko-Fi",
       "downloadVersion": "Klik om versie {{version}} te downloaden",
       "goToSettings": "Naar instellingen",
       "imagesBy": "Afbeeldingen door",
@@ -1577,7 +1570,6 @@
       "newVersionAvailable": "Nieuwe versie beschikbaar!",
       "openFolder": "Map openen",
       "openLibrary": "Bibliotheek openen",
-      "or": "of",
       "version": "Versie {{version}}",
       "welcomeBack": "Welkom terug!",
       "welcomeBackDesc": "Ga verder waar u gebleven was of begin een nieuwe sessie."
@@ -1798,7 +1790,7 @@
         "smartAsAlbums": "Slimme albums bewaard als gewone albums"
       },
       "startFromEdits": "Beginnen vanaf Lightroom-bewerkingen",
-      "startFromEditsTooltip": "Foto’s die nog niet in RapidRAW zijn bewerkt, beginnen met hun Lightroom-bewerkingen, inclusief uitsnijden en rechtzetten. Maskers, vlekverwijdering, lenscorrecties en cameraprofielen worden niet overgenomen.",
+      "startFromEditsTooltip": "Foto’s die nog niet in LotusRaw zijn bewerkt, beginnen met hun Lightroom-bewerkingen, inclusief uitsnijden en rechtzetten. Maskers, vlekverwijdering, lenscorrecties en cameraprofielen worden niet overgenomen.",
       "warnings_one": "{{count}} waarschuwing",
       "warnings_other": "{{count}} waarschuwingen",
       "import": "Importeren",
@@ -1816,7 +1808,7 @@
       "synced_one": "{{count}} wijziging uit {{name}} toegepast",
       "synced_other": "{{count}} wijzigingen uit {{name}} toegepast",
       "keepSynced": "Gesynchroniseerd houden met Lightroom",
-      "keepSyncedTooltip": "RapidRAW neemt wijzigingen in deze catalogus over zodra Lightroom hem gesloten heeft. Met de RapidRAW-plug-in in Lightroom gaan wijzigingen van hier ook terug naar de catalogus."
+      "keepSyncedTooltip": "LotusRaw neemt wijzigingen in deze catalogus over zodra Lightroom hem gesloten heeft. Met de LotusRaw-plug-in in Lightroom gaan wijzigingen van hier ook terug naar de catalogus."
     },
     "navigator": {
       "sections": {
@@ -2455,7 +2447,7 @@
       },
       "storageTitle": "Opslag",
       "title": "Gegevensbeheer",
-      "totalUsed": "RapidRAW gebruikt {{size}} op dit apparaat."
+      "totalUsed": "LotusRaw gebruikt {{size}} op dit apparaat."
     },
     "general": {
       "checkForUpdates": "Controleren op updates",
@@ -2473,7 +2465,7 @@
       "hideCollapsedPanels": "Ingeklapte panelen verbergen",
       "hideCollapsedPanelsDesc": "Ingeklapte zijpanelen verdwijnen in plaats van een smalle strook achter te laten. Open ze opnieuw via de onderste balk of met hun sneltoetsen.",
       "nativeTitlebar": "Systeemeigen titelbalk",
-      "nativeTitlebarDesc": "Gebruikt de venstertitelbalk van het systeem in plaats van die van RapidRAW.",
+      "nativeTitlebarDesc": "Gebruikt de venstertitelbalk van het systeem in plaats van die van LotusRaw.",
       "neutralGreyCanvas": "Neutraal grijs canvas",
       "neutralGreyCanvasDesc": "Toont foto's op neutraal grijs om kleur en belichting te beoordelen, ongeacht het thema.",
       "poppins": "Poppins",
@@ -2672,29 +2664,6 @@
           "description": "Verbergt alle AI-bedieningselementen. Bestaande AI-bewerkingen worden nog steeds gerenderd.",
           "title": "Zonder AI"
         },
-        "cloud": {
-          "description": "Voert generatieve bewerkingen uit op RapidRAW-servers, met een abonnement. Dezelfde resultaten als zelfhosting, zonder installatie of krachtige GPU. Het steunt ook het project.",
-          "signedIn": {
-            "active": "Cloudabonnement actief",
-            "inactive": "Geen actief abonnement",
-            "logout": "Afmelden",
-            "manage": "Beheren",
-            "usage": "Maandelijks gebruik",
-            "usageStats": "{{requests}} / {{limit}} verzoeken"
-          },
-          "signedOut": {
-            "noAccount": "Nog geen account?",
-            "signup": "Registreren op de website",
-            "upgradeBtn": "Upgraden op website",
-            "upgradeDesc": "Om Cloud AI-functies te gebruiken heeft u een cloudabonnement nodig."
-          },
-          "statuses": {
-            "connecting": "Verbinden…",
-            "retry": "Verbinding opnieuw proberen",
-            "unsupported": "Aanmelden bij de cloud is momenteel alleen beschikbaar op desktop."
-          },
-          "title": "Cloudservice"
-        },
         "connector": {
           "address": "Adres van AI Connector",
           "addressDesc": "Adres en poort van je actieve AI Connector.",
@@ -2717,7 +2686,6 @@
         "providers": {
           "aiConnector": "AI Connector",
           "aiFree": "Zonder AI",
-          "cloud": "Cloud",
           "cpu": "Ingebouwd"
         },
         "title": "Generatieve AI"
@@ -2800,7 +2768,7 @@
         "title": "Bewerken in"
       },
       "ffmpeg": "FFmpeg",
-      "ffmpegDesc": "Decodeert en codeert video en audio. RapidRAW levert een eigen kopie mee.",
+      "ffmpegDesc": "Decodeert en codeert video en audio. LotusRaw levert een eigen kopie mee.",
       "ffmpegBundledDesc": "Video's gebruiken de ingebouwde FFmpeg {{version}}.",
       "ffmpegMissing": "De FFmpeg-bibliotheken konden niet worden geladen, dus video's blijven verborgen.",
       "hdr": {
@@ -2881,7 +2849,7 @@
       "rawDecodingUnavailable": "Deze GPU kan de RAW-decodering niet uitvoeren, dus RAW-bestanden worden op de CPU gedecodeerd.",
       "renderScale": "Renderresolutieschaal",
       "renderScaleDesc": "Ten opzichte van je scherm. Lagere waarden zijn sneller op schermen met hoge resolutie, maar minder scherp.",
-      "restartRequired": "Start RapidRAW opnieuw om deze wijzigingen toe te passen.",
+      "restartRequired": "Start LotusRaw opnieuw om deze wijzigingen toe te passen.",
       "saveRelaunch": "Opslaan & opnieuw starten",
       "smallThumbnailRes": "Rasterminiatuurresolutie",
       "smallThumbnailResDesc": "Grootte van de miniaturen in het bibliotheekraster. Hoger is scherper, maar duurt langer om te maken.",
@@ -2918,7 +2886,7 @@
       "listImported_other": "{{count}} nieuwe trefwoorden geïmporteerd"
     },
     "thanks": {
-      "description": "Veel dank aan de volgende projecten die zeer belangrijk waren bij de ontwikkeling van RapidRAW:",
+      "description": "Veel dank aan de volgende projecten die zeer belangrijk waren bij de ontwikkeling van LotusRaw:",
       "list": {
         "birefnet": "Voor het segmentatiemodel met hoge resolutie dat de AI-voorgronddetectie aandrijft.",
         "darktable": "Voor enkele referentie-implementaties die delen van dit werk hebben geleid.",
@@ -2928,16 +2896,16 @@
         "fftformer": "Voor het AI-model voor het verwijderen van onscherpte achter Bewegingsonscherpte verminderen, getraind op de RealBlur-dataset (MIT).",
         "lama": "Voor het krachtige en eenvoudige afbeeldingsinpainting-model dat inhoudsgebaseerde opvulling en objectverwijdering mogelijk maakt.",
         "lensfun": "Voor de onschatbare open-source bibliotheek en uitgebreide database voor automatische lenscorrectie.",
-        "libgphoto2": "Voor de uitgebreide cameracommuicatiebibliotheek die het tethering- en afstandsbedieningssysteem van RapidRAW aandrijft.",
+        "libgphoto2": "Voor de uitgebreide cameracommuicatiebibliotheek die het tethering- en afstandsbedieningssysteem van LotusRaw aandrijft.",
         "mediapipe": "Voor de snelle gezichtslandmark- en segmentatiemodellen achter de AI-gezichtsmaskers.",
         "negpy": "Voor de inspiratie achter de negatief-omzetlogica.",
-        "nind": "Voor het leveren van AI-modellen die de AI-ruisonderdrukkingsmogelijkheden in RapidRAW aandrijven.",
+        "nind": "Voor het leveren van AI-modellen die de AI-ruisonderdrukkingsmogelijkheden in LotusRaw aandrijven.",
         "parakeet": "Voor het spraakherkenningsmodel dat automatische video-ondertitels maakt (CC BY 4.0, ONNX-export door istupakov).",
         "rawler": "Voor de uitstekende Rust-crate die de basis vormt voor RAW-bestandsverwerking in dit project.",
         "sam2": "Voor het leveren van het basismodel dat wordt gebruikt voor de AI-onderwerpdetectiemogelijkheden.",
         "span": "Voor het basis-AI-model achter RapidRes, de 2x AI-vergroting van RapidRAW, door RapidRAW verfijnd op de eigen RAW-verwerking (door Philip Hofmann, CC BY 4.0).",
-        "spektrafilm": "Voor de spectraalgebaseerde filmemulatie-LUT's door Andrea Volpato, gebruikt voor de ingebouwde filmemulaties van RapidRAW. Gelicenseerd onder CC BY-SA 4.0.",
-        "you": "Voor het gebruiken en ondersteunen van RapidRAW. Uw interesse houdt dit project levend en evoluerend.",
+        "spektrafilm": "Voor de spectraalgebaseerde filmemulatie-LUT's door Andrea Volpato, gebruikt voor de ingebouwde filmemulaties van LotusRaw. Gelicenseerd onder CC BY-SA 4.0.",
+        "you": "Voor het gebruiken en ondersteunen van LotusRaw. Uw interesse houdt dit project levend en evoluerend.",
         "youLabel": "U",
         "deepfilternet": "Voor het spraakverbeteringsmodel dat stemmen scheidt van achtergrondgeluid in video-audio (MIT/Apache-2.0).",
         "demucs": "Voor het Hybrid Transformer Demucs-model dat muziek splitst in drums, bas, zang en andere instrumenten (MIT).",
@@ -2978,7 +2946,7 @@
         "stopSyncing": "Synchronisatie stoppen",
         "lastRead": "gelezen uit Lightroom {{date}}",
         "closeLightroom": "Lightroom heeft deze catalogus geopend. De wijzigingen worden gelezen zodra Lightroom gesloten is.",
-        "stopSyncingMessage": "RapidRAW leest dan geen wijzigingen meer uit {{name}} en stuurt er geen meer naartoe. Al geïmporteerde foto’s, trefwoorden en albums blijven behouden."
+        "stopSyncingMessage": "LotusRaw leest dan geen wijzigingen meer uit {{name}} en stuurt er geen meer naartoe. Al geïmporteerde foto’s, trefwoorden en albums blijven behouden."
       },
       "importDescription": "Haalt beoordelingen, labels, trefwoorden en albums over uit Lightroom Classic, Capture One, darktable of digiKam."
     }
@@ -3824,7 +3792,7 @@
       "text": "Tekst"
     },
     "toasts": {
-      "invalidProject": "Geen RapidRAW-videoproject.",
+      "invalidProject": "Geen LotusRaw-videoproject.",
       "openFailed": "Kon project niet openen.",
       "playbackFailed": "Kon niet afspelen.",
       "saveFailed": "Kon project niet opslaan.",
@@ -3838,7 +3806,7 @@
     },
     "gpuRenderer": {
       "title": "Videobewerking niet beschikbaar",
-      "message": "Videobewerking vereist {{setting}}. Schakel het in via {{settings}} › {{category}} en start RapidRAW opnieuw.",
+      "message": "Videobewerking vereist {{setting}}. Schakel het in via {{settings}} › {{category}} en start LotusRaw opnieuw.",
       "openSettings": "Instellingen openen"
     },
     "tracking": {

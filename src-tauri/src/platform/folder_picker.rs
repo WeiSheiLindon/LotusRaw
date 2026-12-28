@@ -17,7 +17,7 @@ pub fn init() -> TauriPlugin<Wry> {
             {
                 use tauri::Manager;
                 let handle = _api.register_android_plugin(
-                    "io.github.CyberTimon.RapidRAW",
+                    "io.github.WeiSheiLindon.LotusRaw",
                     "FolderPickerPlugin",
                 )?;
                 _app.manage(FolderPicker(handle));

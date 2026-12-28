@@ -606,19 +606,13 @@
       "comingSoon": "Aviat disponible",
       "connection": {
         "backendLabel": "Rerefons d'IA:",
-        "builtinDesc": "Ús de la IA integrada bàsica. Seleccioneu Núvol o AI Connector a Configuració per a la substitució generativa.",
+        "builtinDesc": "Ús de la IA integrada bàsica. Seleccioneu AI Connector a Configuració per a la substitució generativa.",
         "builtinLabel": "IA integrada:",
-        "cloudLabel": "IA al núvol:",
         "connectorConnectedDesc": "Connectat al rerefons generatiu local.",
         "connectorDisconnectedDesc": "Només està disponible l'inpainting simple. Inicieu el vostre rerefons local.",
         "connectorLabel": "AI Connector:",
-        "loginRequiredDesc": "Inicieu sessió des de Configuració per utilitzar l'IA al núvol.",
-        "monthlyUsage": "Ús mensual",
         "notDetected": "No detectat",
-        "notLoggedIn": "No heu iniciat sessió",
-        "proRequiredDesc": "Cal una subscripció Pro. Actualitzeu a Configuració.",
-        "ready": "A punt",
-        "upgradeRequired": "Cal una subscripció Pro"
+        "ready": "A punt"
       },
       "createNewTitle": "Crear nova edició generativa",
       "createNewTooltip": "Crear nova edició {{name}}",
@@ -1088,7 +1082,7 @@
       }
     },
     "toasts": {
-      "embeddedPreview": "RapidRAW no ha pogut descodificar aquest fitxer RAW, així que estàs veient i editant la previsualització JPEG incrustada de la càmera. Espera menys qualitat i menys marge d'edició que amb un RAW real."
+      "embeddedPreview": "LotusRaw no ha pogut descodificar aquest fitxer RAW, així que estàs veient i editant la previsualització JPEG incrustada de la càmera. Espera menys qualitat i menys marge d'edició que amb un RAW real."
     },
     "toolbar": {
       "history": "Historial",
@@ -1109,7 +1103,7 @@
     },
     "viewer": {
       "openFailed": "No s'ha pogut obrir la segona finestra: {{error}}",
-      "windowTitle": "Visor del RapidRAW"
+      "windowTitle": "Visor del LotusRaw"
     }
   },
   "export": {
@@ -1263,7 +1257,7 @@
     "close": {
       "cancel": "Cancel·la",
       "closeAnyway": "Tanca igualment",
-      "message": "Edicions pendents d'enviar a Immich: {{number}}. Es queden en aquest ordinador i s'enviaran la propera vegada que RapidRAW s'executi i Immich estigui disponible.",
+      "message": "Edicions pendents d'enviar a Immich: {{number}}. Es queden en aquest ordinador i s'enviaran la propera vegada que LotusRaw s'executi i Immich estigui disponible.",
       "title": "Edicions encara no a Immich"
     },
     "export": {
@@ -1625,12 +1619,11 @@
     },
     "splash": {
       "addFolder": "Afegir carpeta",
-      "brand": "RapidRAW",
+      "brand": "LotusRaw",
       "continueSession": "Continuar sessió",
       "contribute": "Contribuir a GitHub",
       "descriptionAndroid": "Un editor d'imatges RAW increïblement ràpid i accelerat per GPU. Obriu la biblioteca per començar.",
       "descriptionDesktop": "Un editor d'imatges RAW increïblement ràpid i accelerat per GPU. Obriu una carpeta per començar.",
-      "donate": "Fer una donació a Ko-Fi",
       "downloadVersion": "Feu clic per baixar la versió {{version}}",
       "goToSettings": "Anar a Configuració",
       "imagesBy": "Imatges per",
@@ -1638,7 +1631,6 @@
       "newVersionAvailable": "Nova versió disponible!",
       "openFolder": "Obrir carpeta",
       "openLibrary": "Obrir biblioteca",
-      "or": "o",
       "version": "Versió {{version}}",
       "welcomeBack": "Benvingut/da de nou!",
       "welcomeBackDesc": "Continueu on ho vau deixar o inicieu una nova sessió."
@@ -1864,7 +1856,7 @@
         "smartAsAlbums": "Àlbums intel·ligents desats com a àlbums"
       },
       "startFromEdits": "Parteix de les edicions de Lightroom",
-      "startFromEditsTooltip": "Les fotos encara no editades a RapidRAW parteixen de les edicions de Lightroom, inclosos el retall i l’adreçament. Les màscares, l’eliminació de taques, les correccions d’objectiu i els perfils de càmera no es traslladen.",
+      "startFromEditsTooltip": "Les fotos encara no editades a LotusRaw parteixen de les edicions de Lightroom, inclosos el retall i l’adreçament. Les màscares, l’eliminació de taques, les correccions d’objectiu i els perfils de càmera no es traslladen.",
       "warnings_one": "{{count}} avís",
       "warnings_many": "{{count}} avisos",
       "warnings_other": "{{count}} avisos",
@@ -1884,7 +1876,7 @@
       "synced_many": "{{count}} canvis de {{name}} aplicats",
       "synced_other": "{{count}} canvis de {{name}} aplicats",
       "keepSynced": "Mantén sincronitzat amb Lightroom",
-      "keepSyncedTooltip": "RapidRAW recull els canvis d’aquest catàleg sempre que Lightroom el té tancat. Amb el connector de RapidRAW a Lightroom, els canvis fets aquí també tornen al catàleg."
+      "keepSyncedTooltip": "LotusRaw recull els canvis d’aquest catàleg sempre que Lightroom el té tancat. Amb el connector de LotusRaw a Lightroom, els canvis fets aquí també tornen al catàleg."
     },
     "navigator": {
       "sections": {
@@ -2552,7 +2544,7 @@
       },
       "storageTitle": "Emmagatzematge",
       "title": "Gestió de dades",
-      "totalUsed": "RapidRAW està fent servir {{size}} en aquest dispositiu."
+      "totalUsed": "LotusRaw està fent servir {{size}} en aquest dispositiu."
     },
     "general": {
       "checkForUpdates": "Cercar actualitzacions",
@@ -2570,7 +2562,7 @@
       "hideCollapsedPanels": "Amagar els panells plegats",
       "hideCollapsedPanelsDesc": "Els taulers laterals plegats desapareixen en lloc de deixar una franja estreta. Torna'ls a obrir des de la barra inferior o amb les seves dreceres.",
       "nativeTitlebar": "Barra de títol nativa",
-      "nativeTitlebarDesc": "Utilitza la barra de títol del sistema en lloc de la de RapidRAW.",
+      "nativeTitlebarDesc": "Utilitza la barra de títol del sistema en lloc de la de LotusRaw.",
       "neutralGreyCanvas": "Llenç gris neutre",
       "neutralGreyCanvasDesc": "Mostra les fotos sobre gris neutre per valorar el color i l'exposició, sigui quin sigui el tema.",
       "poppins": "Poppins",
@@ -2769,29 +2761,6 @@
           "description": "Amaga tots els controls d'IA. Les edicions d'IA existents es continuen renderitzant.",
           "title": "Sense IA"
         },
-        "cloud": {
-          "description": "Executa les edicions generatives als servidors de RapidRAW, amb una subscripció. Els mateixos resultats que l'autoallotjament sense configuració ni una GPU potent. A més, dona suport al projecte.",
-          "signedIn": {
-            "active": "Subscripció al núvol Activa",
-            "inactive": "Sense subscripció activa",
-            "logout": "Tancar sessió",
-            "manage": "Gestionar",
-            "usage": "Ús mensual",
-            "usageStats": "{{requests}} / {{limit}} peticions"
-          },
-          "signedOut": {
-            "noAccount": "No teniu compte?",
-            "signup": "Registreu-vos al lloc web",
-            "upgradeBtn": "Actualitzar al lloc web",
-            "upgradeDesc": "Per utilitzar les funcions de la IA al núvol, us cal una subscripció al núvol."
-          },
-          "statuses": {
-            "connecting": "Connectant…",
-            "retry": "Tornar a intentar la connexió",
-            "unsupported": "L'inici de sessió al núvol actualment només està disponible a l'escriptori."
-          },
-          "title": "Servei al núvol"
-        },
         "connector": {
           "address": "Adreça de l'AI Connector",
           "addressDesc": "Adreça i port del teu AI Connector en execució.",
@@ -2814,7 +2783,6 @@
         "providers": {
           "aiConnector": "AI Connector",
           "aiFree": "Sense IA",
-          "cloud": "Núvol",
           "cpu": "Integrada"
         },
         "title": "IA Generativa"
@@ -2897,7 +2865,7 @@
         "title": "Edita a"
       },
       "ffmpeg": "FFmpeg",
-      "ffmpegDesc": "Descodifica i codifica vídeo i àudio. RapidRAW n'inclou la seva pròpia còpia.",
+      "ffmpegDesc": "Descodifica i codifica vídeo i àudio. LotusRaw n'inclou la seva pròpia còpia.",
       "ffmpegBundledDesc": "Els vídeos fan servir l'FFmpeg {{version}} integrat.",
       "ffmpegMissing": "No s'han pogut carregar les biblioteques d'FFmpeg, per això els vídeos queden ocults.",
       "hdr": {
@@ -2978,7 +2946,7 @@
       "rawDecodingUnavailable": "Aquesta GPU no pot fer la descodificació RAW, així que els fitxers RAW es descodifiquen a la CPU.",
       "renderScale": "Escala de resolució de renderització",
       "renderScaleDesc": "Respecte a la teva pantalla. Els valors més baixos són més ràpids en pantalles d'alta resolució, però menys nítids.",
-      "restartRequired": "Reinicia RapidRAW per aplicar aquests canvis.",
+      "restartRequired": "Reinicia LotusRaw per aplicar aquests canvis.",
       "saveRelaunch": "Desar i Reiniciar",
       "smallThumbnailRes": "Resolució de les miniatures de la quadrícula",
       "smallThumbnailResDesc": "Mida de les miniatures de la quadrícula de la biblioteca. Més alta és més nítida, però triga més a generar-se.",
@@ -3016,7 +2984,7 @@
       "listImported_other": "{{count}} paraules clau noves importades"
     },
     "thanks": {
-      "description": "Un enorme agraïment als projectes següents que van ser molt importants per al desenvolupament de RapidRAW:",
+      "description": "Un enorme agraïment als projectes següents que van ser molt importants per al desenvolupament de LotusRaw:",
       "list": {
         "birefnet": "Pel model de segmentació d'alta resolució que impulsa la detecció de primer pla per IA.",
         "darktable": "Per algunes implementacions de referència que van guiar certes parts d'aquest treball.",
@@ -3026,16 +2994,16 @@
         "fftformer": "Pel model d'IA que elimina el desenfocament a la reducció de la trepidació, entrenat amb el conjunt de dades RealBlur (MIT).",
         "lama": "Pel potent i senzill model d'inpainting d'imatges, que permet el farciment i l'eliminació d'objectes segons el contingut.",
         "lensfun": "Per la seva inestimable biblioteca de codi obert i la completa base de dades per a la correcció automàtica d'objectius.",
-        "libgphoto2": "Per la completa biblioteca de comunicació amb càmeres que impulsa el sistema de tethering i captura remota de RapidRAW.",
+        "libgphoto2": "Per la completa biblioteca de comunicació amb càmeres que impulsa el sistema de tethering i captura remota de LotusRaw.",
         "mediapipe": "Pels models ràpids de punts facials i segmentació que impulsen les màscares de cara amb IA.",
         "negpy": "Per la inspiració que hi ha darrere de la lògica de conversió de negatius.",
-        "nind": "Per proporcionar els models d'IA que impulsen les capacitats de reducció de soroll per IA a RapidRAW.",
+        "nind": "Per proporcionar els models d'IA que impulsen les capacitats de reducció de soroll per IA a LotusRaw.",
         "parakeet": "Pel model de reconeixement de veu que crea els subtítols automàtics de vídeo (CC BY 4.0, exportació ONNX d'istupakov).",
         "rawler": "Per l'excel·lent component de Rust que proporciona la base per al processament de fitxers RAW en aquest projecte.",
         "sam2": "Per proporcionar el model de base utilitzat per a les capacitats de detecció de subjectes per IA.",
         "span": "Pel model d'IA base de RapidRes, l'ampliació 2x amb IA de RapidRAW, ajustat per RapidRAW al seu propi processament RAW (de Philip Hofmann, CC BY 4.0).",
-        "spektrafilm": "Per les LUTs d'emulació de pel·lícula basades en espectres, d'Andrea Volpato, que impulsen les emulacions integrades de RapidRAW. Amb llicència CC BY-SA 4.0.",
-        "you": "A vosaltres, per utilitzar i donar suport a RapidRAW. El vostre interès manté aquest projecte viu i en evolució.",
+        "spektrafilm": "Per les LUTs d'emulació de pel·lícula basades en espectres, d'Andrea Volpato, que impulsen les emulacions integrades de LotusRaw. Amb llicència CC BY-SA 4.0.",
+        "you": "A vosaltres, per utilitzar i donar suport a LotusRaw. El vostre interès manté aquest projecte viu i en evolució.",
         "youLabel": "Vosaltres",
         "deepfilternet": "Pel model de millora de la veu que separa les veus del soroll de fons a l'àudio dels vídeos (MIT/Apache-2.0).",
         "demucs": "Pel model Hybrid Transformer Demucs que separa la música en bateria, baix, veus i altres instruments (MIT).",
@@ -3079,7 +3047,7 @@
         "stopSyncing": "Deixa de sincronitzar",
         "lastRead": "llegit de Lightroom {{date}}",
         "closeLightroom": "Lightroom té aquest catàleg obert. Els canvis es llegeixen quan es tanca Lightroom.",
-        "stopSyncingMessage": "RapidRAW deixarà de llegir canvis de {{name}} i d’enviar-n’hi. Les fotos, paraules clau i àlbums ja importats es conserven."
+        "stopSyncingMessage": "LotusRaw deixarà de llegir canvis de {{name}} i d’enviar-n’hi. Les fotos, paraules clau i àlbums ja importats es conserven."
       },
       "importDescription": "Porta puntuacions, etiquetes, paraules clau i àlbums des de Lightroom Classic, Capture One, darktable o digiKam."
     }
@@ -3938,7 +3906,7 @@
       "text": "Text"
     },
     "toasts": {
-      "invalidProject": "No és un projecte de vídeo de RapidRAW.",
+      "invalidProject": "No és un projecte de vídeo de LotusRaw.",
       "openFailed": "No s'ha pogut obrir el projecte.",
       "playbackFailed": "No s'ha pogut reproduir.",
       "saveFailed": "No s'ha pogut desar el projecte.",
@@ -3953,7 +3921,7 @@
     },
     "gpuRenderer": {
       "title": "Edició de vídeo no disponible",
-      "message": "L'edició de vídeo necessita {{setting}}. Activa-ho a {{settings}} › {{category}} i reinicia RapidRAW.",
+      "message": "L'edició de vídeo necessita {{setting}}. Activa-ho a {{settings}} › {{category}} i reinicia LotusRaw.",
       "openSettings": "Obre la configuració"
     },
     "tracking": {
