@@ -380,7 +380,8 @@
       "focusStack": "フォーカススタッキング",
       "title": "結合",
       "burstDenoise": "連写ノイズ除去",
-      "longExposure": "長時間露光"
+      "longExposure": "長時間露光",
+      "astro": "天体スタッキング"
     },
     "thumbnail": {
       "addToAlbum": "アルバムに追加",
@@ -613,9 +614,6 @@
         "liquify": "ゆがみ {{count}}",
         "liquify_one": "ゆがみ {{count}}",
         "liquify_other": "ゆがみ {{count}}",
-        "quickErase": "クイック消去 {{count}}",
-        "quickErase_one": "クイック消去 {{count}}",
-        "quickErase_other": "クイック消去 {{count}}",
         "retouch": "レタッチ {{count}}",
         "retouch_one": "レタッチ {{count}}",
         "retouch_other": "レタッチ {{count}}"
@@ -624,20 +622,25 @@
       "resetInpaintingTooltip": "インペインティングをリセット",
       "settings": {
         "aiModelDownloading": "AIモデルをダウンロード中: ",
-        "basicInpaintTooltipDisabled": "生成バックエンドが利用できないか、設定されていません。簡易インペインティングが必要です。",
-        "basicInpaintTooltipEnabled": "簡易インペインティングは高速ですが、非生成式です。テキストプロンプトによるAIを使用する場合はチェックを外してください。",
         "cancelGeneration": "生成をキャンセル",
         "componentPropertiesTitle": "{{name}} のプロパティ",
         "downloading": "ダウンロード中: ",
         "generateWithAiButton": "AIで生成",
         "generating": "生成中...",
         "generativeReplaceTitle": "生成塗りつぶし",
+        "inpaintFast": "高速",
+        "inpaintFastTooltip": "小さな汚れやシンプルな背景をすばやく補完します",
+        "inpaintGenerative": "生成",
+        "inpaintGenerativeSetup": "設定で AI Connector を設定してください",
+        "inpaintGenerativeTooltip": "選択範囲を AI が生成した新しい内容で埋めます",
+        "inpaintObject": "オブジェクト",
+        "inpaintObjectSetup": "設定の「{{provider}}」で「{{setting}}」をオンにしてください",
+        "inpaintObjectTooltip": "人物や大きな物体を影や反射ごと取り除きます。初回使用時に 2.7 GB をダウンロードします。8 GB 以上のグラフィックメモリを推奨します。",
         "inpaintSelectionButton": "選択範囲を塗りつぶし",
         "invertComponent": "コンポーネントを反転",
         "invertSelection": "選択範囲を反転",
         "placeholder": "例: お花畑",
-        "selectionPropertiesTitle": "選択範囲のプロパティ",
-        "useBasicInpaint": "簡易インペインティングを使用"
+        "selectionPropertiesTitle": "選択範囲のプロパティ"
       },
       "touchUpTitle": "タッチアップ",
       "upscaling": "RapidResを実行中..."
@@ -1353,6 +1356,7 @@
         "all": "すべての画像",
         "excludeRejected": "除外を非表示"
       },
+      "hideVideos": "動画を非表示",
       "or": "または",
       "rating": {
         "all": "すべて表示",
@@ -1953,7 +1957,6 @@
       "luminance": "ルミナンス",
       "matchBrush": "スマートブラシ",
       "others": "その他",
-      "quickErase": "クイック消去",
       "quickEraser": "クイック消しゴム",
       "radial": "円形",
       "retouch": "レタッチ",
@@ -1965,6 +1968,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "天体スタッキング",
+      "description": "夜空の写真を合成し、シャープな星または星の軌跡とシャープな前景を持つノイズの少ない1枚にします。",
+      "processing": "星をスタック中",
+      "failed": "天体スタッキングに失敗しました",
+      "savedSuccess": "天体スタックを正常に保存しました！",
+      "skyMask": "空マスク",
+      "stars": "星",
+      "starsPoints": "点",
+      "starsTrails": "軌跡",
+      "lightPollution": "光害を軽減"
+    },
     "collage": {
       "aspectRatio": "アスペクト比",
       "background": "背景",
@@ -2655,8 +2670,6 @@
           "description": "マスク、タグ付け、シンプルな生成塗りつぶしをこのコンピューター上で実行します。",
           "gpuAcceleration": "GPUアクセラレーション",
           "gpuAccelerationDesc": "ノイズ除去、マスク、深度マップ、タグ付けをグラフィックカードで実行します。AI 機能がクラッシュしたり結果がおかしい場合はオフにしてください。",
-          "objectRemoval": "AI オブジェクト除去",
-          "objectRemovalDesc": "クイック消去と簡易インペインティングで影や反射も取り除き、より自然な背景を再現します。初回使用時に 2.7 GB をダウンロードします。8 GB 以上のグラフィックメモリを推奨します。",
           "title": "内蔵AI"
         },
         "description": "AI 機能を実行する場所を選択します。",
@@ -2930,6 +2943,7 @@
     "autoApplyPreset": "プリセット自動適用",
     "autoOpenCaptured": "撮影した画像を自動で開く",
     "cameraConnected": "カメラ接続中",
+    "cancelTimer": "キャンセル ({{seconds}})",
     "capturing": "撮影中...",
     "changePreset": "変更",
     "clearPreset": "プリセットを解除",
@@ -2953,6 +2967,8 @@
     "scanTooltip": "カメラをスキャン",
     "selectCamera": "カメラを選択",
     "selectCameraPlaceholder": "カメラを選択してください",
+    "selfTimer": "セルフタイマー",
+    "selfTimerSeconds": "{{seconds}} 秒",
     "shutter": "シャッター",
     "shutterPlaceholder": "例: 1/200",
     "startLiveView": "ライブビュー開始",

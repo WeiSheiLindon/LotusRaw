@@ -388,7 +388,8 @@
       "focusStack": "Стекинг по фокусу",
       "title": "Объединить",
       "burstDenoise": "Шумоподавление по серии",
-      "longExposure": "Длинная выдержка"
+      "longExposure": "Длинная выдержка",
+      "astro": "Астростекинг"
     },
     "thumbnail": {
       "addToAlbum": "Добавить в альбом",
@@ -705,11 +706,6 @@
         "liquify_few": "Пластика {{count}}",
         "liquify_many": "Пластика {{count}}",
         "liquify_other": "Пластика {{count}}",
-        "quickErase": "Быстрое стирание {{count}}",
-        "quickErase_one": "Быстрое стирание {{count}}",
-        "quickErase_few": "Быстрое стирание {{count}}",
-        "quickErase_many": "Быстрое стирание {{count}}",
-        "quickErase_other": "Быстрое стирание {{count}}",
         "retouch": "Ретушь {{count}}",
         "retouch_one": "Ретушь {{count}}",
         "retouch_few": "Ретушь {{count}}",
@@ -720,20 +716,25 @@
       "resetInpaintingTooltip": "Сбросить восстановление",
       "settings": {
         "aiModelDownloading": "Загрузка ИИ-модели: ",
-        "basicInpaintTooltipDisabled": "Генеративная платформа недоступна или не настроена. Требуется простое восстановление.",
-        "basicInpaintTooltipEnabled": "Простое восстановление работает быстрее, но оно не генеративное. Снимите флажок для использования текстовых промптов ИИ.",
         "cancelGeneration": "Отменить генерацию",
         "componentPropertiesTitle": "Свойства {{name}}",
         "downloading": "Загрузка: ",
         "generateWithAiButton": "Сгенерировать с ИИ",
         "generating": "Генерация...",
         "generativeReplaceTitle": "Генеративная замена",
+        "inpaintFast": "Быстро",
+        "inpaintFastTooltip": "Быстрая заливка для мелких пятен и простого фона",
+        "inpaintGenerative": "Генерация",
+        "inpaintGenerativeSetup": "Настройте AI Connector в настройках",
+        "inpaintGenerativeTooltip": "Заполняет выделение новым содержимым, созданным ИИ",
+        "inpaintObject": "Объект",
+        "inpaintObjectSetup": "Включите «{{setting}}» в настройках в разделе «{{provider}}»",
+        "inpaintObjectTooltip": "Для людей и крупных объектов вместе с их тенями и отражениями. При первом использовании загружается 2,7 ГБ, лучше всего работает с видеопамятью от 8 ГБ.",
         "inpaintSelectionButton": "Восстановить выделенную область",
         "invertComponent": "Инвертировать компонент",
         "invertSelection": "Инвертировать выделение",
         "placeholder": "например, поле цветов",
-        "selectionPropertiesTitle": "Свойства выделения",
-        "useBasicInpaint": "Использовать простое восстановление"
+        "selectionPropertiesTitle": "Свойства выделения"
       },
       "touchUpTitle": "Ретушь",
       "upscaling": "Выполняется RapidRes..."
@@ -1459,6 +1460,7 @@
         "all": "Все изображения",
         "excludeRejected": "Скрыть отклоненные"
       },
+      "hideVideos": "Скрыть видео",
       "or": "или",
       "rating": {
         "all": "Показать все",
@@ -2144,7 +2146,6 @@
       "luminance": "Яркость",
       "matchBrush": "Умная кисть",
       "others": "Другие",
-      "quickErase": "Быстрое стирание",
       "quickEraser": "Быстрый ластик",
       "radial": "Радиальный градиент",
       "retouch": "Ретушь",
@@ -2156,6 +2157,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Астростекинг",
+      "description": "Объединяет снимки ночного неба в одно чистое изображение с резкими звёздами или звёздными треками и резким передним планом.",
+      "processing": "Выполняется астростекинг",
+      "failed": "Астростекинг не удался",
+      "savedSuccess": "Астростек успешно сохранен!",
+      "skyMask": "Маска неба",
+      "stars": "Звёзды",
+      "starsPoints": "Точки",
+      "starsTrails": "Треки",
+      "lightPollution": "Уменьшить световое загрязнение"
+    },
     "collage": {
       "aspectRatio": "Соотношение сторон",
       "background": "Фон",
@@ -2872,8 +2885,6 @@
           "description": "Выполняет маски, расстановку тегов и простую генеративную замену на этом компьютере.",
           "gpuAcceleration": "Ускорение на GPU",
           "gpuAccelerationDesc": "Выполняет шумоподавление, маски, карты глубины и расстановку тегов на видеокарте. Отключите, если функции ИИ дают сбои или неверные результаты.",
-          "objectRemoval": "Удаление объектов с ИИ",
-          "objectRemovalDesc": "Быстрое стирание и простое восстановление убирают также тени и отражения и восстанавливают более реалистичный фон. При первом использовании загружается 2,7 ГБ, лучше всего работает с видеопамятью от 8 ГБ.",
           "title": "Встроенный ИИ"
         },
         "description": "Выберите, где выполняются функции ИИ.",
@@ -3159,6 +3170,7 @@
     "autoApplyPreset": "Авто-применение пресета",
     "autoOpenCaptured": "Автоматически открывать снимок",
     "cameraConnected": "Камера подключена",
+    "cancelTimer": "Отмена ({{seconds}})",
     "capturing": "Съемка...",
     "changePreset": "Изменить",
     "clearPreset": "Очистить пресет",
@@ -3182,6 +3194,8 @@
     "scanTooltip": "Поиск камер",
     "selectCamera": "Выбрать камеру",
     "selectCameraPlaceholder": "Выберите камеру",
+    "selfTimer": "Автоспуск",
+    "selfTimerSeconds": "{{seconds}} с",
     "shutter": "Выдержка",
     "shutterPlaceholder": "напр. 1/200",
     "startLiveView": "Запустить Live View",

@@ -380,7 +380,8 @@
       "focusStack": "Focusstapeling",
       "title": "Samenvoegen",
       "burstDenoise": "Burst-ruisonderdrukking",
-      "longExposure": "Lange belichting"
+      "longExposure": "Lange belichting",
+      "astro": "Astrostapeling"
     },
     "thumbnail": {
       "addToAlbum": "Aan album toevoegen",
@@ -613,9 +614,6 @@
         "liquify": "Uitvloeien {{count}}",
         "liquify_one": "Uitvloeien {{count}}",
         "liquify_other": "Uitvloeien {{count}}",
-        "quickErase": "Snel wissen {{count}}",
-        "quickErase_one": "Snel wissen {{count}}",
-        "quickErase_other": "Snel wissen {{count}}",
         "retouch": "Retouche {{count}}",
         "retouch_one": "Retouche {{count}}",
         "retouch_other": "Retouche {{count}}"
@@ -624,20 +622,25 @@
       "resetInpaintingTooltip": "Inpainting herstellen",
       "settings": {
         "aiModelDownloading": "AI-model downloaden: ",
-        "basicInpaintTooltipDisabled": "Generatieve backend niet beschikbaar of niet geconfigureerd. Basisinpainting is vereist.",
-        "basicInpaintTooltipEnabled": "Basisinpainting is sneller maar niet generatief. Uitvinken om generatieve AI met tekstprompt te gebruiken.",
         "cancelGeneration": "Genereren annuleren",
         "componentPropertiesTitle": "{{name}} eigenschappen",
         "downloading": "Downloaden: ",
         "generateWithAiButton": "Genereren met AI",
         "generating": "Genereren...",
         "generativeReplaceTitle": "Generatieve vervanging",
+        "inpaintFast": "Snel",
+        "inpaintFastTooltip": "Snelle vulling voor kleine vlekken en eenvoudige achtergronden",
+        "inpaintGenerative": "Generatief",
+        "inpaintGenerativeSetup": "Stel AI Connector in via de instellingen",
+        "inpaintGenerativeTooltip": "Vult de selectie met nieuwe, door AI gegenereerde inhoud",
+        "inpaintObject": "Object",
+        "inpaintObjectSetup": "Schakel \"{{setting}}\" in bij de instellingen onder \"{{provider}}\"",
+        "inpaintObjectTooltip": "Voor mensen en grotere objecten, inclusief schaduwen en weerspiegelingen. Downloadt 2,7 GB bij het eerste gebruik en werkt het best met minstens 8 GB grafisch geheugen.",
         "inpaintSelectionButton": "Selectie inpainten",
         "invertComponent": "Component omkeren",
         "invertSelection": "Selectie omkeren",
         "placeholder": "bijv. een bloemenveld",
-        "selectionPropertiesTitle": "Selectie-eigenschappen",
-        "useBasicInpaint": "Basisinpainting gebruiken"
+        "selectionPropertiesTitle": "Selectie-eigenschappen"
       },
       "touchUpTitle": "Retoucheren",
       "upscaling": "RapidRes wordt uitgevoerd..."
@@ -1353,6 +1356,7 @@
         "all": "Alle afbeeldingen",
         "excludeRejected": "Afgewezen verbergen"
       },
+      "hideVideos": "Video's verbergen",
       "or": "of",
       "rating": {
         "all": "Alles weergeven",
@@ -1976,7 +1980,6 @@
       "luminance": "Luminantie",
       "matchBrush": "Slim penseel",
       "others": "Overige",
-      "quickErase": "Snel wissen",
       "quickEraser": "Snel wissen",
       "radial": "Radiaal",
       "retouch": "Retoucheren",
@@ -1988,6 +1991,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Astrostapeling",
+      "description": "Combineert foto's van de nachthemel tot één schoon beeld met scherpe sterren of sterrensporen en een scherpe voorgrond.",
+      "processing": "Sterren stapelen",
+      "failed": "Astrostapeling mislukt",
+      "savedSuccess": "Astrostapeling succesvol opgeslagen!",
+      "skyMask": "Luchtmasker",
+      "stars": "Sterren",
+      "starsPoints": "Punten",
+      "starsTrails": "Sporen",
+      "lightPollution": "Lichtvervuiling verminderen"
+    },
     "collage": {
       "aspectRatio": "Beeldverhouding",
       "background": "Achtergrond",
@@ -2678,8 +2693,6 @@
           "description": "Voert maskers, tagging en eenvoudige generatieve vervanging uit op deze computer.",
           "gpuAcceleration": "GPU-versnelling",
           "gpuAccelerationDesc": "Voert ruisonderdrukking, maskers, dieptekaarten en tagging uit op de grafische kaart. Schakel dit uit als AI-functies crashen of er verkeerd uitzien.",
-          "objectRemoval": "AI-objectverwijdering",
-          "objectRemovalDesc": "Snel wissen en basisinpainting verwijderen ook schaduwen en weerspiegelingen en bouwen een realistischere achtergrond op. Downloadt 2,7 GB bij het eerste gebruik en werkt het best met minstens 8 GB grafisch geheugen.",
           "title": "Ingebouwde AI"
         },
         "description": "Kies waar AI-functies worden uitgevoerd.",
@@ -2957,6 +2970,7 @@
     "autoApplyPreset": "Voorinstelling automatisch toepassen",
     "autoOpenCaptured": "Vastgelegde afbeelding automatisch openen",
     "cameraConnected": "Camera verbonden",
+    "cancelTimer": "Annuleren ({{seconds}})",
     "capturing": "Vastleggen...",
     "changePreset": "Wijzigen",
     "clearPreset": "Voorinstelling wissen",
@@ -2980,6 +2994,8 @@
     "scanTooltip": "Scannen naar camera's",
     "selectCamera": "Camera selecteren",
     "selectCameraPlaceholder": "Selecteer een camera",
+    "selfTimer": "Zelfontspanner",
+    "selfTimerSeconds": "{{seconds}} s",
     "shutter": "Sluitertijd",
     "shutterPlaceholder": "bijv. 1/200",
     "startLiveView": "Live-weergave starten",

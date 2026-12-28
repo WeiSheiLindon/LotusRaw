@@ -388,7 +388,8 @@
       "focusStack": "Fokusavimo sujungimas (Focus Stacking)",
       "title": "Sujungti",
       "burstDenoise": "Serijos triukšmo slopinimas",
-      "longExposure": "Ilgas išlaikymas"
+      "longExposure": "Ilgas išlaikymas",
+      "astro": "Žvaigždėto dangaus sujungimas"
     },
     "thumbnail": {
       "addToAlbum": "Pridėti į albumą",
@@ -705,11 +706,6 @@
         "liquify_few": "Plastika {{count}}",
         "liquify_many": "Plastika {{count}}",
         "liquify_other": "Plastika {{count}}",
-        "quickErase": "Greitas trynimas {{count}}",
-        "quickErase_one": "Greitas trynimas {{count}}",
-        "quickErase_few": "Greitas trynimas {{count}}",
-        "quickErase_many": "Greitas trynimas {{count}}",
-        "quickErase_other": "Greitas trynimas {{count}}",
         "retouch": "Retušavimas {{count}}",
         "retouch_one": "Retušavimas {{count}}",
         "retouch_few": "Retušavimas {{count}}",
@@ -720,20 +716,25 @@
       "resetInpaintingTooltip": "Atstatyti visus generatyvinius redagavimus",
       "settings": {
         "aiModelDownloading": "Atsisiunčiamas DI modelis: ",
-        "basicInpaintTooltipDisabled": "Generatyvinė posistemė nepasiekiama arba nesukonfigūruota. Reikalingas bazinis objektų užpildymas.",
-        "basicInpaintTooltipEnabled": "Bazinis objektų užpildymas yra greitesnis, bet negeneratyvinis. Atžymėkite, norėdami naudoti generatyvinį DI su teksto užklausa.",
         "cancelGeneration": "Atšaukti generavimą",
         "componentPropertiesTitle": "„{{name}}“ savybės",
         "downloading": "Atsisiunčiama: ",
         "generateWithAiButton": "Generuoti su DI",
         "generating": "Generuojama...",
         "generativeReplaceTitle": "Generatyvinis pakeitimas",
+        "inpaintFast": "Greitas",
+        "inpaintFastTooltip": "Greitas mažų dėmių ir paprastų fonų užpildymas",
+        "inpaintGenerative": "Generatyvinis",
+        "inpaintGenerativeSetup": "Nustatymuose sukonfigūruokite „AI Connector“",
+        "inpaintGenerativeTooltip": "Užpildo pažymėtą sritį nauju DI sukurtu turiniu",
+        "inpaintObject": "Objektas",
+        "inpaintObjectSetup": "Nustatymuose, skiltyje „{{provider}}“, įjunkite „{{setting}}“",
+        "inpaintObjectTooltip": "Žmonėms ir didesniems objektams kartu su jų šešėliais ir atspindžiais. Pirmą kartą naudojant atsisiunčiama 2,7 GB, geriausiai veikia su bent 8 GB vaizdo atminties.",
         "inpaintSelectionButton": "Užpildyti pasirinkimą",
         "invertComponent": "Invertuoti komponentą",
         "invertSelection": "Invertuoti pasirinkimą",
         "placeholder": "pvz., gėlių laukas",
-        "selectionPropertiesTitle": "Pasirinkimo savybės",
-        "useBasicInpaint": "Naudoti bazinį objektų užpildymą"
+        "selectionPropertiesTitle": "Pasirinkimo savybės"
       },
       "touchUpTitle": "Smulkus retušavimas",
       "upscaling": "Vykdomas RapidRes..."
@@ -1459,6 +1460,7 @@
         "all": "Visos nuotraukos",
         "excludeRejected": "Slėpti atmestas"
       },
+      "hideVideos": "Slėpti vaizdo įrašus",
       "or": "arba",
       "rating": {
         "all": "Rodyti visas",
@@ -2144,7 +2146,6 @@
       "luminance": "Skaistis",
       "matchBrush": "Išmanusis teptukas",
       "others": "Kiti",
-      "quickErase": "Greitas trynimas",
       "quickEraser": "Greitas trintukas",
       "radial": "Radialinis gradientas",
       "retouch": "Retušavimas",
@@ -2156,6 +2157,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Žvaigždėto dangaus sujungimas",
+      "description": "Sujungia nakties dangaus nuotraukas į vieną švarų vaizdą su ryškiomis žvaigždėmis arba žvaigždžių pėdsakais ir ryškiu priekiniu planu.",
+      "processing": "Sujungiamos žvaigždės",
+      "failed": "Žvaigždėto dangaus sujungimas nepavyko",
+      "savedSuccess": "Žvaigždėto dangaus vaizdas sėkmingai išsaugotas!",
+      "skyMask": "Dangaus kaukė",
+      "stars": "Žvaigždės",
+      "starsPoints": "Taškai",
+      "starsTrails": "Pėdsakai",
+      "lightPollution": "Mažinti šviesos taršą"
+    },
     "collage": {
       "aspectRatio": "Kraštinių santykis",
       "background": "Fonas",
@@ -2872,8 +2885,6 @@
           "description": "Vykdo kaukes, žymėjimą ir paprastą generatyvinį pakeitimą šiame kompiuteryje.",
           "gpuAcceleration": "GPU spartinimas",
           "gpuAccelerationDesc": "Vykdo triukšmo slopinimą, kaukes, gylio žemėlapius ir žymėjimą vaizdo plokštėje. Išjunkite, jei DI funkcijos stringa ar veikia netinkamai.",
-          "objectRemoval": "DI objektų šalinimas",
-          "objectRemovalDesc": "Greitas trynimas ir bazinis objektų užpildymas taip pat pašalina šešėlius ir atspindžius bei sukuria tikroviškesnį foną. Pirmą kartą naudojant atsisiunčiama 2,7 GB, geriausiai veikia su bent 8 GB vaizdo atminties.",
           "title": "Integruotas DI"
         },
         "description": "Pasirinkite, kur veikia DI funkcijos.",
@@ -3159,6 +3170,7 @@
     "autoApplyPreset": "Automatiškai pritaikyti išankstinį nustatymą",
     "autoOpenCaptured": "Automatiškai atidaryti užfiksuotą nuotrauką",
     "cameraConnected": "Kamera prijungta",
+    "cancelTimer": "Atšaukti ({{seconds}})",
     "capturing": "Fotografuojama...",
     "changePreset": "Keisti",
     "clearPreset": "Išvalyti išankstinį nustatymą",
@@ -3182,6 +3194,8 @@
     "scanTooltip": "Ieškoti kamerų",
     "selectCamera": "Pasirinkti kamerą",
     "selectCameraPlaceholder": "Pasirinkite kamerą",
+    "selfTimer": "Automatinis laikmatis",
+    "selfTimerSeconds": "{{seconds}} s",
     "shutter": "Išlaikymas",
     "shutterPlaceholder": "pvz., 1/200",
     "startLiveView": "Pradėti tiesioginę peržiūrą",

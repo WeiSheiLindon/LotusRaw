@@ -384,7 +384,8 @@
       "focusStack": "Empilhamento de Foco",
       "title": "Mesclar",
       "burstDenoise": "Redução de ruído por rajada",
-      "longExposure": "Longa exposição"
+      "longExposure": "Longa exposição",
+      "astro": "Empilhamento Astro"
     },
     "thumbnail": {
       "addToAlbum": "Adicionar ao Álbum",
@@ -659,10 +660,6 @@
         "liquify_one": "Dissolver {{count}}",
         "liquify_many": "Dissolver {{count}}",
         "liquify_other": "Dissolver {{count}}",
-        "quickErase": "Apagamento Rápido {{count}}",
-        "quickErase_one": "Apagamento Rápido {{count}}",
-        "quickErase_many": "Apagamento Rápido {{count}}",
-        "quickErase_other": "Apagamento Rápido {{count}}",
         "retouch": "Retoque {{count}}",
         "retouch_one": "Retoque {{count}}",
         "retouch_many": "Retoque {{count}}",
@@ -672,20 +669,25 @@
       "resetInpaintingTooltip": "Redefinir Preenchimento",
       "settings": {
         "aiModelDownloading": "Baixando Modelo de IA: ",
-        "basicInpaintTooltipDisabled": "Backend generativo não disponível ou não configurado. O preenchimento básico é necessário.",
-        "basicInpaintTooltipEnabled": "O preenchimento básico é mais rápido, mas não é generativo. Desmarque para usar IA Generativa com um prompt de texto.",
         "cancelGeneration": "Cancelar geração",
         "componentPropertiesTitle": "Propriedades de {{name}}",
         "downloading": "Baixando: ",
         "generateWithAiButton": "Gerar com IA",
         "generating": "Gerando...",
         "generativeReplaceTitle": "Substituição Generativa",
+        "inpaintFast": "Rápido",
+        "inpaintFastTooltip": "Preenchimento rápido para pequenas manchas e fundos simples",
+        "inpaintGenerative": "Generativo",
+        "inpaintGenerativeSetup": "Configure AI Connector nas configurações",
+        "inpaintGenerativeTooltip": "Preenche a seleção com novo conteúdo gerado por IA",
+        "inpaintObject": "Objeto",
+        "inpaintObjectSetup": "Ative \"{{setting}}\" nas configurações, em \"{{provider}}\"",
+        "inpaintObjectTooltip": "Para pessoas e objetos maiores, incluindo sombras e reflexos. Baixa 2,7 GB no primeiro uso e funciona melhor com pelo menos 8 GB de memória gráfica.",
         "inpaintSelectionButton": "Preencher Seleção",
         "invertComponent": "Inverter Componente",
         "invertSelection": "Inverter Seleção",
         "placeholder": "ex.: um campo de flores",
-        "selectionPropertiesTitle": "Propriedades da Seleção",
-        "useBasicInpaint": "Usar preenchimento básico"
+        "selectionPropertiesTitle": "Propriedades da Seleção"
       },
       "touchUpTitle": "Retoques",
       "upscaling": "Executando RapidRes..."
@@ -1406,6 +1408,7 @@
         "all": "Todas as Imagens",
         "excludeRejected": "Ocultar Rejeitadas"
       },
+      "hideVideos": "Ocultar vídeos",
       "or": "ou",
       "rating": {
         "all": "Mostrar Tudo",
@@ -2060,7 +2063,6 @@
       "luminance": "Luminância",
       "matchBrush": "Pincel inteligente",
       "others": "Outros",
-      "quickErase": "Apagamento Rápido",
       "quickEraser": "Borracha Rápida",
       "radial": "Radial",
       "retouch": "Retoque",
@@ -2072,6 +2074,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Empilhamento Astro",
+      "description": "Combina fotos do céu noturno em uma única imagem limpa com estrelas nítidas ou rastros de estrelas e um primeiro plano nítido.",
+      "processing": "Empilhando Estrelas",
+      "failed": "Falha no Empilhamento Astro",
+      "savedSuccess": "Empilhamento astro salvo com sucesso!",
+      "skyMask": "Máscara do Céu",
+      "stars": "Estrelas",
+      "starsPoints": "Pontos",
+      "starsTrails": "Rastros",
+      "lightPollution": "Reduzir Poluição Luminosa"
+    },
     "collage": {
       "aspectRatio": "Proporção de Tela",
       "background": "Fundo",
@@ -2775,8 +2789,6 @@
           "description": "Executa máscaras, marcação e substituição generativa simples neste computador.",
           "gpuAcceleration": "Aceleração por GPU",
           "gpuAccelerationDesc": "Executa redução de ruído, máscaras, mapas de profundidade e marcação na placa de vídeo. Desative se os recursos de IA travarem ou parecerem errados.",
-          "objectRemoval": "Remoção de objetos com IA",
-          "objectRemovalDesc": "O apagamento rápido e o preenchimento básico também removem sombras e reflexos e reconstroem um fundo mais realista. Baixa 2,7 GB no primeiro uso e funciona melhor com pelo menos 8 GB de memória gráfica.",
           "title": "IA Integrada"
         },
         "description": "Escolha onde os recursos de IA são executados.",
@@ -3058,6 +3070,7 @@
     "autoApplyPreset": "Aplicar Predefinição Auto.",
     "autoOpenCaptured": "Abrir automaticamente imagem capturada",
     "cameraConnected": "Câmera Conectada",
+    "cancelTimer": "Cancelar ({{seconds}})",
     "capturing": "Capturando...",
     "changePreset": "Alterar",
     "clearPreset": "Limpar Predefinição",
@@ -3081,6 +3094,8 @@
     "scanTooltip": "Buscar Câmeras",
     "selectCamera": "Selecionar Câmera",
     "selectCameraPlaceholder": "Selecione uma câmera",
+    "selfTimer": "Temporizador",
+    "selfTimerSeconds": "{{seconds}} s",
     "shutter": "Obturador",
     "shutterPlaceholder": "ex. 1/200",
     "startLiveView": "Iniciar Live View",

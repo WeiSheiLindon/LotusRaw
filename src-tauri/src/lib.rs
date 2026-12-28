@@ -228,16 +228,6 @@ pub fn run() {
     #[cfg_attr(any(target_os = "android", target_os = "ios"), allow(unused_mut))]
     let mut builder = tauri::Builder::default();
 
-    #[cfg(target_os = "linux")]
-    {
-        if !is_headless {
-            builder = builder.setup(|app| {
-                platform::wayland_nvidia_quirk::setup(app.handle());
-                Ok(())
-            });
-        }
-    }
-
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         if !is_headless {
@@ -274,7 +264,7 @@ pub fn run() {
         .plugin(platform::folder_picker::init())
         .plugin(platform::system_bars::init())
         .plugin(tauri_plugin_process::init())
-        .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_opener::init())
         .plugin(PinchZoomDisablePlugin)
         .on_window_event(|window, event| match event {
             tauri::WindowEvent::Resized(size) => {
@@ -300,6 +290,11 @@ pub fn run() {
             _ => {}
         })
         .setup(move |app| {
+            #[cfg(target_os = "linux")]
+            if !is_headless {
+                platform::wayland_nvidia_quirk::setup(app.handle());
+            }
+
             platform::monitor::watch_screen_changes(app.handle());
 
             #[cfg(feature = "tethering")]
@@ -744,6 +739,7 @@ pub fn run() {
             merge::start_merge,
             merge::update_merge_preview,
             merge::save_merge,
+            merge::cancel_merge_save,
             merge::discard_merge,
             adjustments::lut_processing::load_and_parse_lut,
             adjustments::lut_processing::list_luts,

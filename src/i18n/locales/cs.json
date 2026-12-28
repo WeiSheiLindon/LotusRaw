@@ -388,7 +388,8 @@
       "focusStack": "Skládání zaostření",
       "title": "Sloučit",
       "burstDenoise": "Odšumění ze série",
-      "longExposure": "Dlouhá expozice"
+      "longExposure": "Dlouhá expozice",
+      "astro": "Skládání noční oblohy"
     },
     "thumbnail": {
       "addToAlbum": "Přidat do alba",
@@ -705,11 +706,6 @@
         "liquify_few": "Zkapalnění {{count}}",
         "liquify_many": "Zkapalnění {{count}}",
         "liquify_other": "Zkapalnění {{count}}",
-        "quickErase": "Rychlé vymazání {{count}}",
-        "quickErase_one": "Rychlé vymazání {{count}}",
-        "quickErase_few": "Rychlé vymazání {{count}}",
-        "quickErase_many": "Rychlé vymazání {{count}}",
-        "quickErase_other": "Rychlé vymazání {{count}}",
         "retouch": "Retuš {{count}}",
         "retouch_one": "Retuš {{count}}",
         "retouch_few": "Retuš {{count}}",
@@ -720,20 +716,25 @@
       "resetInpaintingTooltip": "Resetovat AI retuš",
       "settings": {
         "aiModelDownloading": "Stažení modelu AI: ",
-        "basicInpaintTooltipDisabled": "Generativní backend není k dispozici nebo není nakonfigurován. Je vyžadována základní retuš.",
-        "basicInpaintTooltipEnabled": "Základní retuš je rychlejší, ale není generativní. Zrušením zaškrtnutí použijete generativní AI s textovým pokynem.",
         "cancelGeneration": "Zrušit generování",
         "componentPropertiesTitle": "Vlastnosti: {{name}}",
         "downloading": "Stahování: ",
         "generateWithAiButton": "Generovat pomocí AI",
         "generating": "Generování...",
         "generativeReplaceTitle": "Generativní náhrada",
+        "inpaintFast": "Rychlý",
+        "inpaintFastTooltip": "Rychlé vyplnění malých skvrn a jednoduchého pozadí",
+        "inpaintGenerative": "Generativní",
+        "inpaintGenerativeSetup": "Nastavte AI konektor v nastavení",
+        "inpaintGenerativeTooltip": "Vyplní výběr novým obsahem vytvořeným pomocí AI",
+        "inpaintObject": "Objekt",
+        "inpaintObjectSetup": "Zapněte „{{setting}}“ v nastavení v části „{{provider}}“",
+        "inpaintObjectTooltip": "Pro osoby a větší objekty včetně jejich stínů a odrazů. Při prvním použití stáhne 2,7 GB a nejlépe funguje s alespoň 8 GB grafické paměti.",
         "inpaintSelectionButton": "Retušovat výběr",
         "invertComponent": "Invertovat komponentu",
         "invertSelection": "Invertovat výběr",
         "placeholder": "např. pole květin",
-        "selectionPropertiesTitle": "Vlastnosti výběru",
-        "useBasicInpaint": "Použít základní retuš"
+        "selectionPropertiesTitle": "Vlastnosti výběru"
       },
       "touchUpTitle": "Retuše",
       "upscaling": "Probíhá RapidRes..."
@@ -1459,6 +1460,7 @@
         "all": "Všechny snímky",
         "excludeRejected": "Skrýt odmítnuté"
       },
+      "hideVideos": "Skrýt videa",
       "or": "nebo",
       "rating": {
         "all": "Zobrazit vše",
@@ -2144,7 +2146,6 @@
       "luminance": "Jas",
       "matchBrush": "Chytrý štětec",
       "others": "Ostatní",
-      "quickErase": "Rychlé vymazání",
       "quickEraser": "Rychlá guma",
       "radial": "Radiální",
       "retouch": "Retuš",
@@ -2156,6 +2157,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Skládání noční oblohy",
+      "description": "Spojí snímky noční oblohy do jednoho čistého obrázku s ostrými hvězdami nebo hvězdnými stopami a ostrým popředím.",
+      "processing": "Skládání hvězd",
+      "failed": "Skládání noční oblohy se nezdařilo",
+      "savedSuccess": "Složený snímek oblohy byl úspěšně uložen!",
+      "skyMask": "Maska oblohy",
+      "stars": "Hvězdy",
+      "starsPoints": "Body",
+      "starsTrails": "Stopy",
+      "lightPollution": "Omezit světelné znečištění"
+    },
     "collage": {
       "aspectRatio": "Poměr stran",
       "background": "Pozadí",
@@ -2872,8 +2885,6 @@
           "description": "Spouští masky, značkování a jednoduchou generativní náhradu na tomto počítači.",
           "gpuAcceleration": "Akcelerace GPU",
           "gpuAccelerationDesc": "Spouští odšumění, masky, hloubkové mapy a značkování na grafické kartě. Vypněte, pokud funkce AI padají nebo dávají chybné výsledky.",
-          "objectRemoval": "Odstranění objektů pomocí AI",
-          "objectRemovalDesc": "Rychlé vymazání a základní retuš odstraní i stíny a odrazy a vytvoří realističtější pozadí. Při prvním použití stáhne 2,7 GB a nejlépe funguje s alespoň 8 GB grafické paměti.",
           "title": "Vestavěná AI"
         },
         "description": "Vyberte, kde běží funkce AI.",
@@ -3159,6 +3170,7 @@
     "autoApplyPreset": "Automaticky použít předvolbu",
     "autoOpenCaptured": "Automaticky otevírat nasnímané snímky",
     "cameraConnected": "Fotoaparát připojen",
+    "cancelTimer": "Zrušit ({{seconds}})",
     "capturing": "Snímání…",
     "changePreset": "Změnit",
     "clearPreset": "Odstranit předvolbu",
@@ -3182,6 +3194,8 @@
     "scanTooltip": "Vyhledat fotoaparáty",
     "selectCamera": "Vybrat fotoaparát",
     "selectCameraPlaceholder": "Vyberte fotoaparát",
+    "selfTimer": "Samospoušť",
+    "selfTimerSeconds": "{{seconds}} s",
     "shutter": "Závěrka",
     "shutterPlaceholder": "např. 1/200",
     "startLiveView": "Spustit živý náhled",

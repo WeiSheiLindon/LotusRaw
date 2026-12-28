@@ -126,11 +126,18 @@ fn runtime_libraries(
             "libonnxruntime.dylib",
             "8c9c78de65ea3786f987c0d980e9c1b13a3a5fbc6b3e2965ba05b450e6e4c054",
         )],
-        ("macos", "aarch64") => vec![(
-            "libonnxruntime-macos-aarch64.dylib",
-            "libonnxruntime.dylib",
-            "d306d2bc768540766c7ed8a1e0ff05d2870c77a934ebeee4a7bafa1b732ef299",
-        )],
+        ("macos", "aarch64") => vec![
+            (
+                "libonnxruntime-1.25.1-macos-aarch64.dylib",
+                "libonnxruntime.dylib",
+                "8fb965cb044a02621f3f2980df40ca583e3e15f0bdbac0fa9e89b3300ef8a670",
+            ),
+            (
+                "libonnxruntime-providers-webgpu-macos-aarch64.dylib",
+                "libonnxruntime_providers_webgpu.dylib",
+                "5a52ebaa356ccee1e3ce115793466839571ea906b4b37cbc68aef579f4464792",
+            ),
+        ],
         // Android takes ONNX Runtime from the QNN build instead, see ensure_android_libraries.
         ("android", "aarch64") => Vec::new(),
         _ => panic!("Unsupported target: {}-{}", target_os, target_arch),

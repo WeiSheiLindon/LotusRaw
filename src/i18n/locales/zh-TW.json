@@ -380,7 +380,8 @@
       "focusStack": "焦距合成",
       "title": "合併",
       "burstDenoise": "連拍降噪",
-      "longExposure": "長曝光"
+      "longExposure": "長曝光",
+      "astro": "星空堆疊"
     },
     "thumbnail": {
       "addToAlbum": "新增到相簿",
@@ -613,9 +614,6 @@
         "liquify": "液化 {{count}}",
         "liquify_one": "液化 {{count}}",
         "liquify_other": "液化 {{count}}",
-        "quickErase": "快速擦除 {{count}}",
-        "quickErase_one": "快速擦除 {{count}}",
-        "quickErase_other": "快速擦除 {{count}}",
         "retouch": "修飾 {{count}}",
         "retouch_one": "修飾 {{count}}",
         "retouch_other": "修飾 {{count}}"
@@ -624,20 +622,25 @@
       "resetInpaintingTooltip": "重置影像修復",
       "settings": {
         "aiModelDownloading": "AI 模型下載中：",
-        "basicInpaintTooltipDisabled": "生成式後端不可用或未設定。需要基礎影像修復。",
-        "basicInpaintTooltipEnabled": "基礎影像修復更快但不具備生成式能力。取消勾選以使用生成式 AI 並輸入文字提示。",
         "cancelGeneration": "取消生成",
         "componentPropertiesTitle": "{{name}} 屬性",
         "downloading": "下載中：",
         "generateWithAiButton": "使用 AI 生成",
         "generating": "生成中...",
         "generativeReplaceTitle": "生成式替換",
+        "inpaintFast": "快速",
+        "inpaintFastTooltip": "快速填補小瑕疵和簡單背景",
+        "inpaintGenerative": "生成式",
+        "inpaintGenerativeSetup": "請在設定中配置 AI 聯結器",
+        "inpaintGenerativeTooltip": "以 AI 生成的新內容填滿選取範圍",
+        "inpaintObject": "物件",
+        "inpaintObjectSetup": "請在設定的「{{provider}}」中開啟「{{setting}}」",
+        "inpaintObjectTooltip": "適合人物和較大的物件，連同其陰影和倒影一起移除。首次使用時下載 2.7 GB，建議顯示記憶體不低於 8 GB。",
         "inpaintSelectionButton": "修復選區",
         "invertComponent": "反轉元件",
         "invertSelection": "反轉選區",
         "placeholder": "例如，一片花海",
-        "selectionPropertiesTitle": "選區屬性",
-        "useBasicInpaint": "使用基礎影像修復"
+        "selectionPropertiesTitle": "選區屬性"
       },
       "touchUpTitle": "潤色",
       "upscaling": "正在執行 RapidRes..."
@@ -1353,6 +1356,7 @@
         "all": "所有影像",
         "excludeRejected": "隱藏已拒絕"
       },
+      "hideVideos": "隱藏影片",
       "or": "或",
       "rating": {
         "all": "顯示全部",
@@ -1953,7 +1957,6 @@
       "luminance": "亮度",
       "matchBrush": "智慧畫筆",
       "others": "其他",
-      "quickErase": "快速擦除",
       "quickEraser": "快速橡皮擦",
       "radial": "徑向",
       "retouch": "修飾",
@@ -1965,6 +1968,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "星空堆疊",
+      "description": "將多張夜空照片合成為一張純淨的影像，星點銳利或呈現星軌，前景清晰。",
+      "processing": "正在堆疊星空",
+      "failed": "星空堆疊失敗",
+      "savedSuccess": "星空堆疊已成功儲存！",
+      "skyMask": "天空遮罩",
+      "stars": "星星",
+      "starsPoints": "星點",
+      "starsTrails": "星軌",
+      "lightPollution": "減少光害"
+    },
     "collage": {
       "aspectRatio": "寬高比",
       "background": "背景",
@@ -2655,8 +2670,6 @@
           "description": "在這台電腦上執行遮色片、標籤和簡單的生成式替換。",
           "gpuAcceleration": "GPU 加速",
           "gpuAccelerationDesc": "在顯示卡上執行降噪、遮色片、深度圖和標籤。如果 AI 功能當機或結果異常，請關閉此選項。",
-          "objectRemoval": "AI 物件移除",
-          "objectRemovalDesc": "快速擦除和基礎影像修復會同時移除陰影和倒影，並重建更真實的背景。首次使用時下載 2.7 GB，建議顯示記憶體不低於 8 GB。",
           "title": "內建 AI"
         },
         "description": "選擇 AI 功能的執行位置。",
@@ -2930,6 +2943,7 @@
     "autoApplyPreset": "自動套用預設集",
     "autoOpenCaptured": "自動開啟拍攝的影像",
     "cameraConnected": "相機已連線",
+    "cancelTimer": "取消 ({{seconds}})",
     "capturing": "正在拍攝...",
     "changePreset": "變更",
     "clearPreset": "清除預設集",
@@ -2953,6 +2967,8 @@
     "scanTooltip": "掃描相機",
     "selectCamera": "選擇相機",
     "selectCameraPlaceholder": "選擇一台相機",
+    "selfTimer": "自拍計時器",
+    "selfTimerSeconds": "{{seconds}} 秒",
     "shutter": "快門",
     "shutterPlaceholder": "例如 1/200",
     "startLiveView": "開啟即時取景",

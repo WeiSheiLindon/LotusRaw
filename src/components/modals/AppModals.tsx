@@ -24,8 +24,9 @@ import { HAS_VIDEO } from '../../utils/platform';
 
 export interface AppModalsProps {
   handleImageSelect: (path: string) => void;
-  handleMergeSettingsChange: (settings: MergeSettings) => void;
-  handleSaveMerge: () => Promise<string>;
+  handleMergeSettingsChange: (settings: MergeSettings) => Promise<void>;
+  handleCancelMergeSave: () => void;
+  handleSaveMerge: () => Promise<string | null>;
   handleStartMerge: () => void;
   handleCreateFolder: (folderName: string) => Promise<void>;
   handleRenameFolder: (newName: string) => Promise<void>;
@@ -130,6 +131,7 @@ export default function AppModals(props: AppModalsProps) {
       <ExportHistoryModal isOpen={isExportHistoryOpen} onClose={() => setUI({ isExportHistoryOpen: false })} />
       <MergeModal
         loadingImageUrl={mergeThumbnail || null}
+        onCancelSave={props.handleCancelMergeSave}
         onClose={closeMergeModal}
         onOpenFile={(path: string) => props.handleImageSelect(path)}
         onSave={props.handleSaveMerge}

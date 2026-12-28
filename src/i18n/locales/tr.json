@@ -380,7 +380,8 @@
       "focusStack": "Odak Yığınlama",
       "title": "Birleştir",
       "burstDenoise": "Seri Çekim Gürültü Giderme",
-      "longExposure": "Uzun Pozlama"
+      "longExposure": "Uzun Pozlama",
+      "astro": "Astro Yığınlama"
     },
     "thumbnail": {
       "addToAlbum": "Albüme Ekle",
@@ -613,9 +614,6 @@
         "liquify": "Sıvılaştırma {{count}}",
         "liquify_one": "Sıvılaştırma {{count}}",
         "liquify_other": "Sıvılaştırma {{count}}",
-        "quickErase": "Hızlı Silme {{count}}",
-        "quickErase_one": "Hızlı Silme {{count}}",
-        "quickErase_other": "Hızlı Silme {{count}}",
         "retouch": "Rötuş {{count}}",
         "retouch_one": "Rötuş {{count}}",
         "retouch_other": "Rötuş {{count}}"
@@ -624,20 +622,25 @@
       "resetInpaintingTooltip": "Onarımı Sıfırla",
       "settings": {
         "aiModelDownloading": "Yapay Zekâ Modeli İndiriliyor: ",
-        "basicInpaintTooltipDisabled": "Üretken altyapı kullanılamıyor veya yapılandırılmamış. Temel onarım gereklidir.",
-        "basicInpaintTooltipEnabled": "Temel onarım daha hızlıdır ancak üretken değildir. Metin istemiyle Üretken Yapay Zekâ'yı kullanmak için işareti kaldırın.",
         "cancelGeneration": "Üretimi İptal Et",
         "componentPropertiesTitle": "{{name}} Özellikleri",
         "downloading": "İndiriliyor: ",
         "generateWithAiButton": "Yapay Zekâ ile Üret",
         "generating": "Üretiliyor...",
         "generativeReplaceTitle": "Üretken Değiştirme",
+        "inpaintFast": "Hızlı",
+        "inpaintFastTooltip": "Küçük lekeler ve sade arka planlar için hızlı doldurma",
+        "inpaintGenerative": "Üretken",
+        "inpaintGenerativeSetup": "Ayarlardan Yapay Zekâ Bağlayıcısı'nı yapılandırın",
+        "inpaintGenerativeTooltip": "Seçimi yapay zekâ ile üretilen yeni içerikle doldurur",
+        "inpaintObject": "Nesne",
+        "inpaintObjectSetup": "Ayarlarda \"{{provider}}\" altında \"{{setting}}\" seçeneğini açın",
+        "inpaintObjectTooltip": "Gölgeleri ve yansımalarıyla birlikte insanlar ve büyük nesneler için. İlk kullanımda 2,7 GB indirir ve en az 8 GB grafik belleğiyle en iyi şekilde çalışır.",
         "inpaintSelectionButton": "Seçimi Onar",
         "invertComponent": "Bileşeni Ters Çevir",
         "invertSelection": "Seçimi Ters Çevir",
         "placeholder": "örn. çiçek tarlası",
-        "selectionPropertiesTitle": "Seçim Özellikleri",
-        "useBasicInpaint": "Temel Onarımı Kullan"
+        "selectionPropertiesTitle": "Seçim Özellikleri"
       },
       "touchUpTitle": "Rötuş",
       "upscaling": "RapidRes çalışıyor..."
@@ -1353,6 +1356,7 @@
         "all": "Tüm Görüntüler",
         "excludeRejected": "Reddedilenleri Gizle"
       },
+      "hideVideos": "Videoları Gizle",
       "or": "veya",
       "rating": {
         "all": "Tümünü Göster",
@@ -1976,7 +1980,6 @@
       "luminance": "Luminans",
       "matchBrush": "Akıllı Fırça",
       "others": "Diğerleri",
-      "quickErase": "Hızlı Silme",
       "quickEraser": "Hızlı Silgi",
       "radial": "Radyal",
       "retouch": "Rötuş",
@@ -1988,6 +1991,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "Astro Yığınlama",
+      "description": "Gece gökyüzü fotoğraflarını keskin yıldızlar veya yıldız izleri ve keskin bir ön plan içeren tek bir temiz görüntüde birleştirir.",
+      "processing": "Yıldızlar Yığınlanıyor",
+      "failed": "Astro Yığınlama Başarısız Oldu",
+      "savedSuccess": "Astro Yığını Başarıyla Kaydedildi!",
+      "skyMask": "Gökyüzü Maskesi",
+      "stars": "Yıldızlar",
+      "starsPoints": "Noktalar",
+      "starsTrails": "İzler",
+      "lightPollution": "Işık Kirliliğini Azalt"
+    },
     "collage": {
       "aspectRatio": "En Boy Oranı",
       "background": "Arka Plan",
@@ -2678,8 +2693,6 @@
           "description": "Maskeleri, etiketlemeyi ve basit üretken değiştirmeyi bu bilgisayarda çalıştırır.",
           "gpuAcceleration": "GPU Hızlandırma",
           "gpuAccelerationDesc": "Gürültü gidermeyi, maskeleri, derinlik haritalarını ve etiketlemeyi grafik kartında çalıştırır. Yapay zekâ özellikleri çöküyor veya yanlış görünüyorsa kapatın.",
-          "objectRemoval": "Yapay Zekâ ile Nesne Silme",
-          "objectRemovalDesc": "Hızlı Silme ve temel onarım, gölgeleri ve yansımaları da siler ve daha gerçekçi bir arka plan oluşturur. İlk kullanımda 2,7 GB indirir ve en az 8 GB grafik belleğiyle en iyi şekilde çalışır.",
           "title": "Yerleşik Yapay Zekâ"
         },
         "description": "Yapay zekâ özelliklerinin nerede çalışacağını seçin.",
@@ -2957,6 +2970,7 @@
     "autoApplyPreset": "Ön Ayarı Otomatik Uygula",
     "autoOpenCaptured": "Yakalanan görüntüyü otomatik aç",
     "cameraConnected": "Kamera Bağlı",
+    "cancelTimer": "İptal ({{seconds}})",
     "capturing": "Yakalanıyor...",
     "changePreset": "Değiştir",
     "clearPreset": "Ön Ayarı Temizle",
@@ -2980,6 +2994,8 @@
     "scanTooltip": "Kameraları Tara",
     "selectCamera": "Kamera Seç",
     "selectCameraPlaceholder": "Bir kamera seçin",
+    "selfTimer": "Otomatik Zamanlayıcı",
+    "selfTimerSeconds": "{{seconds}} sn",
     "shutter": "Enstantane",
     "shutterPlaceholder": "örn. 1/200",
     "startLiveView": "Canlı Görüntüyü Başlat",

@@ -276,7 +276,7 @@ export default function Editor({
 
   const isAndroid = osPlatform === 'android';
 
-  const { handleGenerateAiMask, handleQuickErase, handleStampSource } = useAiMasking();
+  const { handleGenerateAiMask, handleStampSource } = useAiMasking();
   const { setAdjustments, toggleCompare, selectCompareMode, handleZoomChange } = useEditorActions();
 
   const [crop, setCrop] = useState<Crop | null>(null);
@@ -2127,6 +2127,7 @@ export default function Editor({
       'lensDistortionEnabled',
       'lensTcaEnabled',
       'lensVignetteEnabled',
+      'lensNoZoomOut',
     ];
 
     const geometry: any = {};
@@ -2955,7 +2956,6 @@ export default function Editor({
                 onSelectMaskContainer={handleSelectMaskContainer}
                 onLiveMaskPreview={handleLiveMaskPreview}
                 onStampSource={handleStampSource}
-                onQuickErase={handleQuickErase}
                 onSelectAiSubMask={handleSelectAiSubMask}
                 onSelectMask={handleSelectMask}
                 onStraighten={handleStraighten}

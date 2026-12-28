@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { getVersion } from '@tauri-apps/api/app';
-import { open } from '@tauri-apps/plugin-shell';
+import { openUrl } from '@tauri-apps/plugin-opener';
 import {
   History,
   CheckCheck,
@@ -486,7 +486,7 @@ export default function MainLibrary(props: MainLibraryProps) {
                             }`}
                             onClick={() => {
                               if (isUpdateAvailable) {
-                                open('https://github.com/WeiSheiLindon/LotusRaw/releases/latest');
+                                openUrl('https://github.com/WeiSheiLindon/LotusRaw/releases/latest');
                               }
                             }}
                             data-tooltip={

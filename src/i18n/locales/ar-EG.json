@@ -396,7 +396,8 @@
       "focusStack": "تكديس التركيز",
       "title": "دمج",
       "burstDenoise": "إزالة تشويش التصوير المتتابع",
-      "longExposure": "التعريض الطويل"
+      "longExposure": "التعريض الطويل",
+      "astro": "تكديس صور النجوم"
     },
     "thumbnail": {
       "addToAlbum": "إضافة إلى ألبوم",
@@ -797,13 +798,6 @@
         "liquify_few": "تمييع {{count}}",
         "liquify_many": "تمييع {{count}}",
         "liquify_other": "تمييع {{count}}",
-        "quickErase": "محو سريع {{count}}",
-        "quickErase_zero": "محو سريع {{count}}",
-        "quickErase_one": "محو سريع {{count}}",
-        "quickErase_two": "محو سريع {{count}}",
-        "quickErase_few": "محو سريع {{count}}",
-        "quickErase_many": "محو سريع {{count}}",
-        "quickErase_other": "محو سريع {{count}}",
         "retouch": "تنقيح {{count}}",
         "retouch_zero": "تنقيح {{count}}",
         "retouch_one": "تنقيح {{count}}",
@@ -816,20 +810,25 @@
       "resetInpaintingTooltip": "إعادة تعيين الملء التوليدي",
       "settings": {
         "aiModelDownloading": "جارٍ تنزيل نموذج الذكاء الاصطناعي: ",
-        "basicInpaintTooltipDisabled": "الواجهة الخلفية التوليدية غير متاحة أو غير مُعدّة. الملء الأساسي مطلوب.",
-        "basicInpaintTooltipEnabled": "الملء الأساسي أسرع لكنه غير توليدي. ألغِ تحديد الخيار لاستخدام الذكاء الاصطناعي التوليدي مع موجّه نصي.",
         "cancelGeneration": "إلغاء التوليد",
         "componentPropertiesTitle": "خصائص {{name}}",
         "downloading": "جارٍ التنزيل: ",
         "generateWithAiButton": "التوليد بالذكاء الاصطناعي",
         "generating": "جارٍ التوليد...",
         "generativeReplaceTitle": "الاستبدال التوليدي",
+        "inpaintFast": "سريع",
+        "inpaintFastTooltip": "ملء سريع للبقع الصغيرة والخلفيات البسيطة",
+        "inpaintGenerative": "توليدي",
+        "inpaintGenerativeSetup": "اضبط موصل الذكاء الاصطناعي في الإعدادات",
+        "inpaintGenerativeTooltip": "يملأ التحديد بمحتوى جديد من إنشاء الذكاء الاصطناعي",
+        "inpaintObject": "عنصر",
+        "inpaintObjectSetup": "فعّل «{{setting}}» في الإعدادات ضمن «{{provider}}»",
+        "inpaintObjectTooltip": "للأشخاص والعناصر الكبيرة مع ظلالها وانعكاساتها. يُنزّل 2.7 غيغابايت عند أول استخدام ويعمل بأفضل شكل مع ذاكرة رسومات 8 غيغابايت أو أكثر.",
         "inpaintSelectionButton": "ملء التحديد",
         "invertComponent": "عكس المكوّن",
         "invertSelection": "عكس التحديد",
         "placeholder": "مثلًا: حقل من الزهور",
-        "selectionPropertiesTitle": "خصائص التحديد",
-        "useBasicInpaint": "استخدام الملء الأساسي"
+        "selectionPropertiesTitle": "خصائص التحديد"
       },
       "touchUpTitle": "التنقيح",
       "upscaling": "RapidRes قيد التشغيل..."
@@ -1570,6 +1569,7 @@
         "picked": "المختارة",
         "rejected": "المرفوضة"
       },
+      "hideVideos": "إخفاء الفيديوهات",
       "or": "أو",
       "rating": {
         "all": "عرض الكل",
@@ -2312,7 +2312,6 @@
       "luminance": "الإضاءة اللونية",
       "matchBrush": "فرشاة ذكية",
       "others": "أخرى",
-      "quickErase": "محو سريع",
       "quickEraser": "ممحاة سريعة",
       "radial": "شعاعي",
       "retouch": "التنقيح",
@@ -2324,6 +2323,18 @@
     }
   },
   "modals": {
+    "astro": {
+      "title": "تكديس صور النجوم",
+      "description": "يدمج صور السماء الليلية في صورة واحدة نقية بنجوم حادة أو مسارات نجوم ومقدمة حادة.",
+      "processing": "جارٍ تكديس النجوم",
+      "failed": "تعذّر تكديس صور النجوم",
+      "savedSuccess": "تم حفظ صورة النجوم المكدسة بنجاح!",
+      "skyMask": "قناع السماء",
+      "stars": "النجوم",
+      "starsPoints": "نقاط",
+      "starsTrails": "مسارات",
+      "lightPollution": "تقليل التلوث الضوئي"
+    },
     "collage": {
       "aspectRatio": "نسبة الأبعاد",
       "background": "الخلفية",
@@ -3066,8 +3077,6 @@
           "description": "يُشغّل الأقنعة والوسم والاستبدال التوليدي البسيط على هذا الحاسوب.",
           "gpuAcceleration": "تسريع GPU",
           "gpuAccelerationDesc": "يُشغّل إزالة التشويش والأقنعة وخرائط العمق والوسم على معالج الرسومات. أوقفه إذا تعطلت ميزات الذكاء الاصطناعي أو ظهرت نتائجها خاطئة.",
-          "objectRemoval": "إزالة العناصر بالذكاء الاصطناعي",
-          "objectRemovalDesc": "يزيل المحو السريع والملء الأساسي الظلال والانعكاسات أيضًا ويعيدان بناء خلفية أكثر واقعية. يُنزّل 2.7 غيغابايت عند أول استخدام ويعمل بأفضل شكل مع ذاكرة رسومات 8 غيغابايت أو أكثر.",
           "title": "الذكاء الاصطناعي المدمج"
         },
         "description": "اختر مكان تشغيل ميزات الذكاء الاصطناعي.",
@@ -3361,6 +3370,7 @@
     "autoApplyPreset": "تطبيق الإعداد المسبق تلقائيًا",
     "autoOpenCaptured": "فتح الصورة الملتقطة تلقائيًا",
     "cameraConnected": "الكاميرا متصلة",
+    "cancelTimer": "إلغاء ({{seconds}})",
     "capturing": "جارٍ الالتقاط...",
     "changePreset": "تغيير",
     "clearPreset": "مسح الإعداد المسبق",
@@ -3384,6 +3394,8 @@
     "scanTooltip": "البحث عن الكاميرات",
     "selectCamera": "اختيار كاميرا",
     "selectCameraPlaceholder": "اختر كاميرا",
+    "selfTimer": "المؤقت الذاتي",
+    "selfTimerSeconds": "{{seconds}} ث",
     "shutter": "سرعة الغالق",
     "shutterPlaceholder": "مثال: 1/200",
     "startLiveView": "بدء العرض المباشر",
