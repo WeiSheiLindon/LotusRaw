@@ -1223,6 +1223,30 @@
     "notDenoised": "AI Denoise off",
     "title": "Export History"
   },
+  "folderPicker": {
+    "back": "Back",
+    "cancel": "Cancel",
+    "clearSearch": "Clear search",
+    "empty": "No folders in here.",
+    "folders_one": "{{count}} folder",
+    "folders_other": "{{count}} folders",
+    "homes": "Ticked folders are searched and show how many photos they have.",
+    "index": "Search in {{name}}",
+    "newFolder": "New folder",
+    "noResults": "No folder with that name.",
+    "noResultsYet": "Nothing found yet. Still checking for changed folders.",
+    "photos_one": "{{count}} photo",
+    "photos_other": "{{count}} photos",
+    "rescan": "Rescan this folder",
+    "rescanned_one": "Read {{count}} folder again",
+    "rescanned_other": "Read {{count}} folders again",
+    "scanning": "Looking for changed folders: {{count}} checked",
+    "search": "Search folders",
+    "select": "Use “{{name}}”",
+    "sortAscending": "Sort from A to Z",
+    "sortDescending": "Sort from Z to A",
+    "title": "Choose a folder"
+  },
   "immich": {
     "close": {
       "cancel": "Cancel",

@@ -44,6 +44,7 @@ import {
   ExportColorSpace,
   LAST_USED_PRESET_ID,
 } from '../../../types/export';
+import { pickAndroidFolder } from '../../../store/folderPicker';
 import { Invokes } from '../../../types/invokes';
 import { SelectedImage } from '../../../types/editor';
 import { AppSettings } from '../../../types/settings';
@@ -576,7 +577,7 @@ export default function ExportPanel({
 
   const chooseAndroidFolder = async () => {
     try {
-      const folder = await invoke<string | null>(Invokes.PickAndroidFolder);
+      const folder = await pickAndroidFolder(lastExportPath);
       if (folder) saveLastUsedPreset({ lastExportPath: folder });
     } catch (error) {
       toast.error(String(error));

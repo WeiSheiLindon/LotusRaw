@@ -1,6 +1,7 @@
 pub mod albums;
 pub mod culling;
 pub mod file_ops;
+pub mod folder_index;
 pub mod folders;
 pub mod history;
 pub mod listing;

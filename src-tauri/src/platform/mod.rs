@@ -1,10 +1,10 @@
 pub mod android;
-pub mod folder_picker;
 pub mod haptics;
 #[cfg(target_os = "linux")]
 pub mod linux_graphics;
 pub mod main_window;
 pub mod monitor;
+pub mod storage;
 pub mod system_bars;
 pub mod viewer_window;
 #[cfg(target_os = "linux")]

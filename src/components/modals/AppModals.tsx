@@ -11,6 +11,7 @@ import CreateFolderModal from './CreateFolderModal';
 import RenameFolderModal from './RenameFolderModal';
 import RenameFileModal from './RenameFileModal';
 import ConfirmModal from './ConfirmModal';
+import FolderPickerModal from './FolderPickerModal';
 import NpuDownloadModal from './NpuDownloadModal';
 import ImportSettingsModal from './ImportSettingsModal';
 import CullingModal from './CullingModal';
@@ -181,6 +182,7 @@ export default function AppModals(props: AppModalsProps) {
         onSave={props.handleSaveRename}
       />
       <ConfirmModal {...confirmModalState} onClose={closeConfirmModal} />
+      <FolderPickerModal />
       <NpuDownloadModal />
       <ImportSettingsModal
         fileCount={importSourcePaths.length}

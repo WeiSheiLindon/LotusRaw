@@ -11,6 +11,7 @@ import { useUIStore } from '../store/useUIStore';
 import { useProcessStore } from '../store/useProcessStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { confirmProjectLeave, enterLibrary, routeLibraryOpen } from '../store/videoIntegration';
+import { pickAndroidFolder } from '../store/folderPicker';
 import { Invokes } from '../types/invokes';
 import { LibraryViewMode } from '../types/settings';
 import { AlbumItem, ExifSortValues, ImageFile } from '../types/library';
@@ -616,7 +617,7 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
 
     try {
       const selectedPath = isAndroid
-        ? await invoke<string | null>(Invokes.PickAndroidFolder)
+        ? await pickAndroidFolder()
         : await open({ directory: true, multiple: false, defaultPath: await homeDir() });
       if (typeof selectedPath === 'string') await openLibraryRoot(selectedPath);
     } catch (err) {
