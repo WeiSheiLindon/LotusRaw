@@ -10,6 +10,20 @@ body:
 
         > **Note:** This template is for reporting bugs and issues only. For feature requests, please use the [Discussions page](discussions) instead.
 
+  - type: dropdown
+    id: topic
+    attributes:
+      label: What is it about?
+      options:
+        - AI denoise
+        - Editing or masks
+        - Exporting
+        - Folders and library
+        - Crash
+        - Something else
+    validations:
+      required: true
+
   - type: textarea
     id: what-happened
     attributes:
@@ -42,19 +56,20 @@ body:
     attributes:
       value: '### Your Environment'
 
-  - type: dropdown
-    id: operating-system
+  - type: input
+    id: phone
     attributes:
-      label: Operating System
-      options:
-        - Windows 11
-        - Windows 10
-        - macOS Apple Silicon
-        - macOS Intel
-        - Ubuntu 24.04
-        - Ubuntu 22.04
-        - Other Linux
-        - Other (please specify in additional info)
+      label: Phone
+      description: Include the chip if you know it.
+      placeholder: e.g., Samsung Galaxy S24 Ultra, Snapdragon 8 Gen 3
+    validations:
+      required: true
+
+  - type: input
+    id: android-version
+    attributes:
+      label: Android Version
+      placeholder: e.g., Android 16
     validations:
       required: true
 
@@ -63,7 +78,7 @@ body:
     attributes:
       label: LotusRaw Version
       description: What version of LotusRaw are you using?
-      placeholder: e.g., v1.4.3
+      placeholder: e.g., 1.9.1
     validations:
       required: true
 
@@ -72,7 +87,7 @@ body:
     attributes:
       label: Additional information
       description: Any other details that might help us understand the problem?
-      placeholder: Any other context, workarounds you've tried, GPU driver version, etc...
+      placeholder: Any other context, workarounds you've tried, whether denoise ran on the NPU or GPU, etc...
 
   - type: markdown
     attributes:

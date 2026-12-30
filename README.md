@@ -1,12 +1,12 @@
 # LotusRaw
 
-**A RAW photo editor for Android phones, with AI denoise that always runs locally.**
+**A RAW photo editor for Android phones, with AI denoise and subject masking that always run locally.**
 
-LotusRaw is based on [RapidRAW](https://github.com/CyberTimon/RapidRAW) by Timon Käch, reworked for Android phones. LotusRaw will always be free and open source.
+LotusRaw is based on [RapidRAW](https://github.com/CyberTimon/RapidRAW) by Timon Käch, reworked for phone screens. LotusRaw will always be free and open source.
 
 ## AI Use Disclaimer
 
-The modifications made to this program are fully AI generated. The main page is human-reviewed.
+The code modifications made to this program are fully AI generated. The main page is human-reviewed. The ideas for what features to add and how they should function are mostly human with the exception of some utilities.
 
 **[Download the latest APK](https://github.com/WeiSheiLindon/LotusRaw/releases/latest)**
 
@@ -28,33 +28,33 @@ The modifications made to this program are fully AI generated. The main page is 
 
 RAW files from most camera makers work, including Sony, Canon, Nikon, Fujifilm, Panasonic and Olympus. See the [full camera list](https://github.com/dnglab/dnglab/blob/main/SUPPORTED_CAMERAS.md).
 
-## Will it run on my phone?
+## Will this run on my phone?
 
-You need Android 11 or newer and at least 8 GB of RAM. These are the phones we have tested LotusRaw on:
+You need a device with Android 11 or newer and at least 8 GB of RAM. These are the phones we have tested LotusRaw on:
 
 | Phone | Chip | AI denoise runs on |
 | ----- | ---- | ------------------ |
 | Sony Xperia 1 VII | Snapdragon 8 Elite | NPU |
-| Fairphone 6 | Snapdragon 7s Gen 3 | GPU |
+| Fairphone 6 (v1.9) | Snapdragon 7s Gen 3 | GPU |
 | LG V60 | Snapdragon 865 | GPU |
 
-NPU support is also included for the Snapdragon 8 Gen 1, 8+ Gen 1, 8 Gen 2, 8 Gen 3, 8 Gen 5 and 8 Elite Gen 5, but due to the small scope of this project at launch, those devices haven't been tested yet. If you have one of them, or any other phone, please [tell us how denoise worked on it](https://github.com/WeiSheiLindon/LotusRaw/issues/new?template=denoise_report.yml).
+NPU support is also included for the Snapdragon 8 Gen 1, 8+ Gen 1, 8 Gen 2, 8 Gen 3, 8 Gen 5 and 8 Elite Gen 5, but due to the small scope of this project at launch, those devices haven't been tested yet. If you have a device which uses one of those chips, or are experiencing issues with any other phone, please [fill out a report](https://github.com/WeiSheiLindon/LotusRaw/issues/new?template=bug_template.yml). If it's about denoise, choose that as the topic.
 
 ## Install
 
 1. Download the APK from the [latest release](https://github.com/WeiSheiLindon/LotusRaw/releases/latest).
-2. Open it on your phone and install it. Your phone will ask you to allow installs from your browser or file manager. LotusRaw isn't registered with Google's developer verification, so your phone may make you use Android's advanced installation steps after January 2027. This is intentional, see why [here](https://keepandroidopen.org/).
+2. Open it on your phone and install it. Your phone may ask you to allow installs from your browser or file manager if this is your first time sideloading. LotusRaw isn't registered with Google's developer verification, so your phone may make you use Android's advanced installation steps after January 2027. This is intentional, see why [here](https://keepandroidopen.org/).
 3. Open a folder. Android will ask for "All files access", which LotusRaw needs to edit photos in their own folders.
 
 ## Important information
 
 * **Deleting is permanent.** Deleting a photo in LotusRaw deletes the original file. There is no trash like you may be used to.
-* **AI features download their models the first time you use them.** After that they work offline, and never need to talk to a server.
-* **NPU denoise uses Qualcomm's libraries.** These cannot be distributed as part of the APK due to Qualcomm's licensing, so you will be prompted to download these libraries. If you don't agree to their terms, you can still use AI denoise on the GPU, which will be \~4x slower than the NPU on supported devices.
+* **AI features must download their models before the first use.** After that they work offline, and never need to connect to a server.
+* **NPU denoise uses Qualcomm's libraries.** These cannot be distributed as part of the APK due to Qualcomm's licensing terms, so you will be prompted to download these libraries on Snapdragon platforms that support NPU acceleration. If you don't agree to their terms, you can still use AI denoise on the GPU, which will be \~4x slower than the NPU on devices which support both.
 
 ## What's different from RapidRAW?
 
-LotusRaw is based on RapidRAW 1.7.5, including its changes up to December 28, 2026. These are the major changes made in LotusRaw since work on it began in December 2026.
+LotusRaw is based on RapidRAW 1.7.5, including its changes up to December 28, 2026. These are the major changes made in LotusRaw since development began.
 
 ### AI denoise
 
@@ -64,7 +64,7 @@ LotusRaw is based on RapidRAW 1.7.5, including its changes up to December 28, 20
 * Denoise can be part of the default preset, so denoising begins as soon as a photo is opened in the editing page, or when it is exported from the library page.
 * An icon shows which hardware denoise is running on, and a warning appears if it fails. Exports wait for denoise to finish.
 
-### Made for phones
+### Made for slab phone screens
 
 * New phone layout, vertical and horizontal, that gives the photo as much room as possible on a small cell phone screen.
 * Swipe between photos in the editing page, similar to any gallery app.
@@ -82,17 +82,19 @@ LotusRaw is based on RapidRAW 1.7.5, including its changes up to December 28, 20
 
 ### Fixes
 
-* Match Camera no longer gives some upright photos a washed-out teal look.
+* Match Camera no longer gives some vertical photos a washed-out teal look.
 * Automatic lens detection recognizes more lenses.
-* Graphics settings that were lost after a restart, which broke exports and thumbnails. Android now always uses OpenGL because Vulkan was found to be non-functional on both the Fairphone 6, and Xperia 1 VII we tested on.
+* Graphics settings that were lost after a restart, which broke exports and thumbnails. Android now always uses OpenGL because Vulkan was found to be non-functional on both the Fairphone 6, and Xperia 1 VII we tested it on.
 * Photos and panels getting stuck while being dragged. Dragging them is turned off on Android.
 * Web links that didn't open on Android.
+* Exports and editing now work on the Snapdragon 865, where long graphics work used to crash the app.
+* Black and white photos and the color mixer inside masks now show the right colors on Snapdragon phones.
 
 ### Left out
 
 * The video editor
 * The RapidRAW cloud service. Object removal still works on the phone, and you can still connect your own AI server if you wish.
-* Windows, macOS and Linux versions - this is made specifically for phones.
+* Windows, macOS and Linux versions - this is made specifically for Android phones.
 
 ## About this project
 
@@ -107,7 +109,7 @@ LotusRaw is an unofficial fork. It is not affiliated with or supported by RapidR
 * [Lensfun](https://lensfun.github.io/), source of lens correction data
 * [MNN](https://github.com/alibaba/MNN) and [ONNX Runtime](https://github.com/microsoft/onnxruntime), which run the AI models
 
-The app's settings list everyone else whose work is included.
+The full list of credits is in the app's settings.
 
 ## License
 
