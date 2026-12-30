@@ -30,12 +30,13 @@ RAW files from most camera makers work, including Sony, Canon, Nikon, Fujifilm, 
 
 ## Will it run on my phone?
 
-You need a 64-bit phone with Android 11 or newer. These are the phones we have tested LotusRaw on:
+You need Android 11 or newer and at least 8 GB of RAM. These are the phones we have tested LotusRaw on:
 
 | Phone | Chip | AI denoise runs on |
 | ----- | ---- | ------------------ |
 | Sony Xperia 1 VII | Snapdragon 8 Elite | NPU |
 | Fairphone 6 | Snapdragon 7s Gen 3 | GPU |
+| LG V60 | Snapdragon 865 | GPU |
 
 NPU support is also included for the Snapdragon 8 Gen 1, 8+ Gen 1, 8 Gen 2, 8 Gen 3, 8 Gen 5 and 8 Elite Gen 5, but due to the small scope of this project at launch, those devices haven't been tested yet. If you have one of them, or any other phone, please [tell us how denoise worked on it](https://github.com/WeiSheiLindon/LotusRaw/issues/new?template=denoise_report.yml).
 
