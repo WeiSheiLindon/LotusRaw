@@ -339,31 +339,38 @@ fn sweep(i: i32, group: vec2<u32>, mode: u32, stride: i32) {
                 }
             }
         }
+        // The Adreno 650 driver loses the other barriers of the loop without this one.
+        workgroupBarrier();
     }
 }
 
 @compute @workgroup_size(128, 1, 1)
-fn dn_hard(@builtin(local_invocation_index) i: u32, @builtin(workgroup_id) g: vec3<u32>) {
+fn dn_hard(@builtin(local_invocation_index) i: u32, @builtin(workgroup_id) local_g: vec3<u32>) {
+    let g = local_g + vec3<u32>(params.grid.first, 0u);
     sweep(i32(i), g.xy, PILOT, 2);
 }
 
 @compute @workgroup_size(128, 1, 1)
-fn dn_wiener(@builtin(local_invocation_index) i: u32, @builtin(workgroup_id) g: vec3<u32>) {
+fn dn_wiener(@builtin(local_invocation_index) i: u32, @builtin(workgroup_id) local_g: vec3<u32>) {
+    let g = local_g + vec3<u32>(params.grid.first, 0u);
     sweep(i32(i), g.xy, WIENER, 2);
 }
 
 @compute @workgroup_size(128, 1, 1)
-fn dn_hard3(@builtin(local_invocation_index) i: u32, @builtin(workgroup_id) g: vec3<u32>) {
+fn dn_hard3(@builtin(local_invocation_index) i: u32, @builtin(workgroup_id) local_g: vec3<u32>) {
+    let g = local_g + vec3<u32>(params.grid.first, 0u);
     sweep(i32(i), g.xy, PILOT, 3);
 }
 
 @compute @workgroup_size(128, 1, 1)
-fn dn_wiener3(@builtin(local_invocation_index) i: u32, @builtin(workgroup_id) g: vec3<u32>) {
+fn dn_wiener3(@builtin(local_invocation_index) i: u32, @builtin(workgroup_id) local_g: vec3<u32>) {
+    let g = local_g + vec3<u32>(params.grid.first, 0u);
     sweep(i32(i), g.xy, WIENER, 3);
 }
 
 @compute @workgroup_size(128, 1, 1)
-fn dn_single(@builtin(local_invocation_index) i: u32, @builtin(workgroup_id) g: vec3<u32>) {
+fn dn_single(@builtin(local_invocation_index) i: u32, @builtin(workgroup_id) local_g: vec3<u32>) {
+    let g = local_g + vec3<u32>(params.grid.first, 0u);
     sweep(i32(i), g.xy, SINGLE, 2);
 }
 
@@ -393,7 +400,9 @@ fn small_block(i: i32, o: vec2<i32>, base: vec2<i32>, wiener: bool) {
     let ph = select(0, 1, i >= 60);
     let j = i - ph * 60;
     let n = 10 - ph;
-    let bo = o - 3 + ph + 2 * vec2<i32>(j % n, j / n);
+    // Adreno 8xx can't compile a division by a variable here.
+    let row = select(j / 10, j / 9, ph == 1);
+    let bo = o - 3 + ph + 2 * vec2<i32>(j - row * n, row);
     let lo = bo - base;
     let dt = transpose(DCT4);
     let c = DCT4 * small_mat(lo.y * SIN + lo.x) * dt;
@@ -469,12 +478,14 @@ fn small(i: i32, group: vec2<u32>, wiener: bool) {
 }
 
 @compute @workgroup_size(128, 1, 1)
-fn dn_hard4(@builtin(local_invocation_index) i: u32, @builtin(workgroup_id) g: vec3<u32>) {
+fn dn_hard4(@builtin(local_invocation_index) i: u32, @builtin(workgroup_id) local_g: vec3<u32>) {
+    let g = local_g + vec3<u32>(params.grid.first, 0u);
     small(i32(i), g.xy, false);
 }
 
 @compute @workgroup_size(128, 1, 1)
-fn dn_wiener4(@builtin(local_invocation_index) i: u32, @builtin(workgroup_id) g: vec3<u32>) {
+fn dn_wiener4(@builtin(local_invocation_index) i: u32, @builtin(workgroup_id) local_g: vec3<u32>) {
+    let g = local_g + vec3<u32>(params.grid.first, 0u);
     small(i32(i), g.xy, true);
 }
 
@@ -484,7 +495,8 @@ fn chroma_load(t: texture_2d<f32>, p: vec2<i32>, channel: u32) -> f32 {
 }
 
 @compute @workgroup_size(128, 1, 1)
-fn dn_guided(@builtin(local_invocation_index) i: u32, @builtin(workgroup_id) g: vec3<u32>) {
+fn dn_guided(@builtin(local_invocation_index) i: u32, @builtin(workgroup_id) local_g: vec3<u32>) {
+    let g = local_g + vec3<u32>(params.grid.first, 0u);
     let size = vec2<i32>(params.grid.dst);
     let channel = params.grid.channel;
     let t = i32(i);
@@ -542,11 +554,13 @@ fn dn_guided(@builtin(local_invocation_index) i: u32, @builtin(workgroup_id) g: 
             let out = ab.x * textureLoad(t0, q, 0).r + ab.y;
             textureStore(out_r32, q, vec4<f32>(mix(v, out, blend_of(amount_at(q)) * ab.z), 0.0, 0.0, 0.0));
         }
+        workgroupBarrier();
     }
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn dn_stab(@builtin(global_invocation_id) id: vec3<u32>) {
+fn dn_stab(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let src = linear_at(vec2<i32>(id.xy));
     let c = src.rgb;
@@ -593,14 +607,17 @@ fn down_tile(l: vec2<u32>, g: vec2<u32>, planes: bool) -> vec4<f32> {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn dn_down(@builtin(global_invocation_id) id: vec3<u32>, @builtin(local_invocation_id) l: vec3<u32>, @builtin(workgroup_id) g: vec3<u32>) {
+fn dn_down(@builtin(global_invocation_id) local_id: vec3<u32>, @builtin(local_invocation_id) l: vec3<u32>, @builtin(workgroup_id) local_g: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
+    let g = local_g + vec3<u32>(params.grid.first, 0u);
     let v = down_tile(l.xy, g.xy, false);
     if (outside(id)) { return; }
     textureStore(out_f32, id.xy, v);
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn dn_strength(@builtin(global_invocation_id) id: vec3<u32>) {
+fn dn_strength(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     var a = params.amount.xy;
     for (var i = 0u; i < u32(params.amount.z); i = i + 1u) {
@@ -611,7 +628,9 @@ fn dn_strength(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn dn_resid(@builtin(global_invocation_id) id: vec3<u32>, @builtin(local_invocation_id) l: vec3<u32>, @builtin(workgroup_id) g: vec3<u32>) {
+fn dn_resid(@builtin(global_invocation_id) local_id: vec3<u32>, @builtin(local_invocation_id) l: vec3<u32>, @builtin(workgroup_id) local_g: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
+    let g = local_g + vec3<u32>(params.grid.first, 0u);
     let d = down_tile(l.xy, g.xy, true).xyz;
     if (outside(id)) { return; }
     let r = textureLoad(t0, id.xy, 0).xyz - d;
@@ -619,7 +638,8 @@ fn dn_resid(@builtin(global_invocation_id) id: vec3<u32>, @builtin(local_invocat
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn dn_fuse(@builtin(global_invocation_id) id: vec3<u32>) {
+fn dn_fuse(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let p = vec2<i32>(id.xy);
     let o = planes_at(p) + up_resid(p);
@@ -627,7 +647,8 @@ fn dn_fuse(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn dn_final(@builtin(global_invocation_id) id: vec3<u32>) {
+fn dn_final(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let p = vec2<i32>(id.xy);
     let src = linear_at(p);
@@ -661,7 +682,8 @@ fn dn_final(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn dn_opaque(@builtin(global_invocation_id) id: vec3<u32>) {
+fn dn_opaque(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let src = textureLoad(t0, id.xy, 0);
     textureStore(out_f16, id.xy, vec4<f32>(src.rgb, select(src.a, 1.0, src.a > 1.0)));
@@ -689,7 +711,8 @@ fn luma_at(p: vec2<i32>) -> f32 {
 }
 
 @compute @workgroup_size(128, 1, 1)
-fn dn_floor(@builtin(local_invocation_index) li: u32, @builtin(workgroup_id) g: vec3<u32>) {
+fn dn_floor(@builtin(local_invocation_index) li: u32, @builtin(workgroup_id) local_g: vec3<u32>) {
+    let g = local_g + vec3<u32>(params.grid.first, 0u);
     let i = i32(li);
     let t = i / 8;
     let r = i % 8;
@@ -756,21 +779,25 @@ fn block_pass(li: u32, g: vec3<u32>, coefs: bool) {
                 atomicAdd(&scratch[base + 56u * HIST + hist_key(abs(c.hi.w))], 1u);
             }
         }
+        workgroupBarrier();
     }
 }
 
 @compute @workgroup_size(128, 1, 1)
-fn dn_activity(@builtin(local_invocation_index) li: u32, @builtin(workgroup_id) g: vec3<u32>) {
+fn dn_activity(@builtin(local_invocation_index) li: u32, @builtin(workgroup_id) local_g: vec3<u32>) {
+    let g = local_g + vec3<u32>(params.grid.first, 0u);
     block_pass(li, g, false);
 }
 
 @compute @workgroup_size(128, 1, 1)
-fn dn_coefs(@builtin(local_invocation_index) li: u32, @builtin(workgroup_id) g: vec3<u32>) {
+fn dn_coefs(@builtin(local_invocation_index) li: u32, @builtin(workgroup_id) local_g: vec3<u32>) {
+    let g = local_g + vec3<u32>(params.grid.first, 0u);
     block_pass(li, g, true);
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn dn_select(@builtin(global_invocation_id) id: vec3<u32>) {
+fn dn_select(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (id.x >= 3u || id.y > 0u) { return; }
     let base = params.level.x + id.x * HIST;
     var seen = 0u;
@@ -806,6 +833,9 @@ var<workgroup> fre: array<f32, 1056>;
 var<workgroup> fim: array<f32, 1056>;
 var<workgroup> dpsd: array<f32, 289>;
 var<workgroup> dcount: u32;
+// Kept here because Adreno 8xx hangs when a group with barriers needs too many registers.
+var<workgroup> dy: array<vec4<f32>, 256>;
+var<workgroup> dg: array<vec4<f32>, 256>;
 
 struct Quad {
     a: vec2<f32>,
@@ -1001,7 +1031,11 @@ struct Spread {
     den: vec4<f32>,
 }
 
-fn da_patch(center: vec2<i32>, t: u32, w: Eight) -> Spread {
+fn da_near(d: vec4<f32>, white: f32, rd: vec4<f32>) -> vec4<f32> {
+    return exp(-d * d / (DA_RANGE * white) - rd / (2.0 * DA_SPREAD));
+}
+
+fn da_patch(center: vec2<i32>, t: u32) -> Spread {
     let size = vec2<i32>(params.grid.dst);
     let line = t & 31u;
     let n = t >> 5u;
@@ -1024,6 +1058,8 @@ fn da_patch(center: vec2<i32>, t: u32, w: Eight) -> Spread {
     let dr = g - gc;
     let kr = exp(-dr * dr / (DA_RANGE * 10.0 * white) - rd / (4.0 * DA_SPREAD));
     let e = g - gc;
+    dy[t] = y;
+    dg[t] = g;
     let r = da_sum(t, vec3<f32>(oy * oy * dot(kr, vec4<f32>(1.0)), oy * dot(kr, ox), dot(kr, ox * ox)), vec3<f32>(oy * dot(kr, e), dot(kr * ox, e), 0.0));
     let det = r.a.x * r.a.z - r.a.y * r.a.y;
     var plane = vec2<f32>(0.0);
@@ -1031,21 +1067,24 @@ fn da_patch(center: vec2<i32>, t: u32, w: Eight) -> Spread {
         plane = vec2<f32>(r.a.z * r.b.x - r.a.y * r.b.y, r.a.x * r.b.y - r.a.y * r.b.x) / det;
     }
     var pl = plane.x * oy + plane.y * ox;
-    y -= pl;
-    g -= pl;
-    let dg = g - gc;
-    let k = exp(-dg * dg / (DA_RANGE * white) - rd / (2.0 * DA_SPREAD));
+    y = dy[t] - pl;
+    g = dg[t] - pl;
+    var k = da_near(g - gc, white, rd);
     let q = da_sum(t, vec3<f32>(dot(k, vec4<f32>(1.0)), dot(k, y), dot(k, g)), vec3<f32>(dot(k, k), 0.0, 0.0));
     let wsum = q.a.x;
+    pl = plane.x * oy + plane.y * ox;
+    y = dy[t] - pl;
+    g = dg[t] - pl;
+    k = da_near(g - gc, white, rd);
     let ym = q.a.y / wsum;
     let gm = q.a.z / wsum;
     let spread = q.b.x * k2;
     let dm = ym - gm;
     let vm = DA_MEAN * dpsd[0] * spread / (wsum * wsum);
-    pl -= select(0.0, dm * vm / max(dm * dm + vm, 1e-30), wsum >= DA_SMALL);
+    let shift = select(0.0, dm * vm / max(dm * dm + vm, 1e-30), wsum >= DA_SMALL);
     let zr = k * y + (1.0 - k) * ym;
     let zi = k * g + (1.0 - k) * gm;
-    da_store4(line * DA_ROW + n, 8u, dft4(vec2<f32>(zr.x, zi.x), vec2<f32>(zr.y, zi.y), vec2<f32>(zr.z, zi.z), vec2<f32>(zr.w, zi.w)), w);
+    da_store4(line * DA_ROW + n, 8u, dft4(vec2<f32>(zr.x, zi.x), vec2<f32>(zr.y, zi.y), vec2<f32>(zr.z, zi.z), vec2<f32>(zr.w, zi.w)), da_turn(n));
     workgroupBarrier();
     let half = t < 128u;
     if (half) {
@@ -1054,7 +1093,7 @@ fn da_patch(center: vec2<i32>, t: u32, w: Eight) -> Spread {
     }
     workgroupBarrier();
     let c = n * DA_ROW + line;
-    da_store4(c, 8u * DA_ROW, dft4(da_get(c), da_get(c + 8u * DA_ROW), da_get(c + 16u * DA_ROW), da_get(c + 24u * DA_ROW)), w);
+    da_store4(c, 8u * DA_ROW, dft4(da_get(c), da_get(c + 8u * DA_ROW), da_get(c + 16u * DA_ROW), da_get(c + 24u * DA_ROW)), da_turn(n));
     workgroupBarrier();
     if (half) {
         let i = 8u * n * DA_ROW + line;
@@ -1071,7 +1110,7 @@ fn da_patch(center: vec2<i32>, t: u32, w: Eight) -> Spread {
     }
     workgroupBarrier();
     if (half) {
-        da_put8(8u * n * DA_ROW + line, DA_ROW, da_turn8(dft8(z), w));
+        da_put8(8u * n * DA_ROW + line, DA_ROW, da_turn8(dft8(z), da_turn(n)));
     }
     workgroupBarrier();
     let v = dft4(da_get(c), da_get(c + 8u * DA_ROW), da_get(c + 16u * DA_ROW), da_get(c + 24u * DA_ROW));
@@ -1082,9 +1121,13 @@ fn da_patch(center: vec2<i32>, t: u32, w: Eight) -> Spread {
     workgroupBarrier();
     if (half) {
         let i = line * DA_ROW + 8u * n;
-        da_put8(i, 1u, da_turn8(dft8(da_load8(i, 1u)), w));
+        da_put8(i, 1u, da_turn8(dft8(da_load8(i, 1u)), da_turn(n)));
     }
     workgroupBarrier();
+    pl = plane.x * oy + plane.y * ox;
+    g = dg[t] - pl;
+    k = da_near(g - gc, white, rd);
+    pl -= shift;
     let i = line * DA_ROW + n;
     let o = dft4(da_get(i), da_get(i + 8u), da_get(i + 16u), da_get(i + 24u));
     var est = vec4<f32>(o.a.x, o.b.x, o.c.x, o.d.x) / 1024.0 - (1.0 - k) * ym + pl * k;
@@ -1095,7 +1138,8 @@ fn da_patch(center: vec2<i32>, t: u32, w: Eight) -> Spread {
 }
 
 @compute @workgroup_size(256, 1, 1)
-fn dn_da3d(@builtin(local_invocation_index) li: u32, @builtin(workgroup_id) g: vec3<u32>) {
+fn dn_da3d(@builtin(local_invocation_index) li: u32, @builtin(workgroup_id) local_g: vec3<u32>) {
+    let g = local_g + vec3<u32>(params.grid.first, 0u);
     let stage = params.level.y;
     let size = vec2<i32>(params.grid.dst);
     let cells = (params.grid.dst + 15u) / 16u;
@@ -1106,7 +1150,6 @@ fn dn_da3d(@builtin(local_invocation_index) li: u32, @builtin(workgroup_id) g: v
     if (start >= count) { return; }
     for (var i = li; i < 289u; i = i + 256u) { dpsd[i] = da_psd(i % 17u, i / 17u); }
     workgroupBarrier();
-    let w = da_turn(li >> 5u);
     let lane = vec2<i32>(i32(li & 31u), i32(li >> 5u)) - 15;
     for (var i = start; i < min(start + DA_ITEMS, count); i = i + 1u) {
         if (stage == 0u) {
@@ -1116,7 +1159,7 @@ fn dn_da3d(@builtin(local_invocation_index) li: u32, @builtin(workgroup_id) g: v
             var acc = Spread(vec4<f32>(0.0), vec4<f32>(0.0));
             for (var y = first; y < last; y = y + 1u) {
                 let c = vec2<i32>(x, i32(y) * 16);
-                let o = da_patch(c, li, w);
+                let o = da_patch(c, li);
                 acc = Spread(acc.num + o.num, acc.den + o.den);
                 da_add(c + lane, size, acc.num.x, acc.den.x);
                 da_add(c + lane + vec2<i32>(0, 8), size, acc.num.y, acc.den.y);
@@ -1128,7 +1171,7 @@ fn dn_da3d(@builtin(local_invocation_index) li: u32, @builtin(workgroup_id) g: v
         } else {
             let e = atomicLoad(&scratch[DA_LIST + i]);
             let c = vec2<i32>(i32(e & 0xffffu), i32(e >> 16u));
-            let o = da_patch(c, li, w);
+            let o = da_patch(c, li);
             let p = c + lane;
             da_add(p, size, o.num.x, o.den.x);
             da_add(p + vec2<i32>(0, 8), size, o.num.y, o.den.y);
@@ -1139,7 +1182,8 @@ fn dn_da3d(@builtin(local_invocation_index) li: u32, @builtin(workgroup_id) g: v
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn dn_da3d_pick(@builtin(global_invocation_id) id: vec3<u32>) {
+fn dn_da3d_pick(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     let stage = params.level.y;
     let step = 16u >> stage;
     let c = id.xy * step;
@@ -1159,7 +1203,8 @@ fn da_corr(x: i32, y: i32) -> f32 {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn dn_refine(@builtin(global_invocation_id) id: vec3<u32>) {
+fn dn_refine(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let p = vec2<i32>(id.xy);
     let w = i32(params.grid.dst.x) - 1;
@@ -1171,7 +1216,8 @@ fn dn_refine(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn dn_guide0(@builtin(global_invocation_id) id: vec3<u32>) {
+fn dn_guide0(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let p = vec2<i32>(id.xy);
     textureStore(out_r32, id.xy, vec4<f32>(textureLoad(t2, p, 0).r + up_resid(p).x, 0.0, 0.0, 0.0));

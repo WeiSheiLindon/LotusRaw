@@ -462,7 +462,7 @@ export default function MainLibrary(props: MainLibraryProps) {
                   <Text
                     variant={TextVariants.small}
                     as="div"
-                    className="absolute bottom-8 left-8 lg:left-16 space-y-1 z-10 drop-shadow-sm"
+                    className="shrink-0 mt-6 lg:-mb-8 space-y-1 relative z-10 drop-shadow-sm"
                   >
                     <p>
                       {t('library.splash.imagesBy')}{' '}

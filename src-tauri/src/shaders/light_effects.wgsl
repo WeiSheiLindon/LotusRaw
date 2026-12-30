@@ -74,7 +74,8 @@ fn dst_uv(id: vec3<u32>) -> vec2<f32> {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lt_prefilter(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lt_prefilter(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let dst = params.grid.dst;
     let src = params.grid.src;
@@ -109,7 +110,8 @@ fn lt_prefilter(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lt_down(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lt_down(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let uv = dst_uv(id);
     let ts = 1.0 / vec2<f32>(textureDimensions(t0));
@@ -134,7 +136,8 @@ fn lt_down(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lt_up(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lt_up(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let uv = dst_uv(id);
     let tc = 1.0 / vec2<f32>(textureDimensions(t0));
@@ -156,7 +159,8 @@ fn lt_up(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lt_source(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lt_source(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let f = textureLoad(t0, id.xy, 0).rgb;
     let l = plain_luma(f);
@@ -178,7 +182,8 @@ fn aperture_weight(p: vec2<f32>) -> f32 {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lt_aperture(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lt_aperture(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let last = vec2<i32>(params.grid.dst) - vec2<i32>(1);
     let p = vec2<i32>(id.xy);
@@ -236,7 +241,8 @@ fn ghost(r: vec2<f32>, m: f32, size: f32, tint: vec3<f32>) -> vec3<f32> {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lt_flare(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lt_flare(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let uv = dst_uv(id);
     let r = uv - 0.5;

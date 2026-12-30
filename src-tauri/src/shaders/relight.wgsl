@@ -20,7 +20,8 @@ var<workgroup> wg_lo: atomic<u32>;
 var<workgroup> wg_hi: atomic<u32>;
 
 @compute @workgroup_size(8, 8, 1)
-fn rl_merge(@builtin(global_invocation_id) id: vec3<u32>) {
+fn rl_merge(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let c = params.grid.channel;
     textureStore(out_f32, id.xy, vec4<f32>(
@@ -33,9 +34,10 @@ fn rl_merge(@builtin(global_invocation_id) id: vec3<u32>) {
 
 @compute @workgroup_size(8, 8, 1)
 fn rl_depth(
-    @builtin(global_invocation_id) id: vec3<u32>,
+    @builtin(global_invocation_id) local_id: vec3<u32>,
     @builtin(local_invocation_index) li: u32,
 ) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (li == 0u) {
         atomicStore(&wg_lo, 0xffffffffu);
         atomicStore(&wg_hi, 0u);
@@ -60,7 +62,8 @@ fn rl_depth(
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn rl_shadow(@builtin(global_invocation_id) id: vec3<u32>) {
+fn rl_shadow(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let size = params.grid.dst;
     let swf = f32(size.x);
@@ -103,7 +106,8 @@ fn rl_shadow(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn rl_apply(@builtin(global_invocation_id) id: vec3<u32>) {
+fn rl_apply(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let size = vec2<f32>(params.grid.dst);
     let pixel = textureLoad(t0, id.xy, 0);

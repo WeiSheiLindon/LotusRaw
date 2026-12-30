@@ -574,6 +574,7 @@ fn refine(
                     scratch: Some(&scratch),
                     data: Some(data),
                     groups: Some((chunk.min(groups - first), 1)),
+                    load: weight,
                     ..Default::default()
                 },
             );

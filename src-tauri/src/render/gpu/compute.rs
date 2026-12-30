@@ -16,6 +16,8 @@ use wgpu::util::DeviceExt;
 use crate::adjustments::lut_processing::Lut;
 use crate::render::color_space::with_shader_prelude;
 use crate::render::gpu::context::GpuContext;
+use crate::render::gpu::pacing;
+use crate::render::gpu::processor::wait_until_ran;
 
 pub const KEEP_ZW: u32 = 1;
 pub const RGB_MODE: u32 = 2;
@@ -46,6 +48,8 @@ pub struct Grid {
     pub channel: u32,
     pub flags: u32,
     pub eps: f32,
+    pub first: [u32; 2],
+    pub unused: [u32; 2],
 }
 
 impl Grid {
@@ -99,6 +103,11 @@ impl Group {
         Group::Denoise,
         Group::Viewpoint,
     ];
+
+    /// Whether the shaders add `Grid::first`, so a dispatch can be split.
+    fn splits(self) -> bool {
+        !matches!(self, Group::Video | Group::VideoCompose | Group::Flow)
+    }
 
     fn source(self) -> (&'static str, &'static [&'static str]) {
         match self {
@@ -607,6 +616,8 @@ pub struct Bind<'a> {
     pub data: Option<&'a wgpu::Buffer>,
     pub lut: Option<&'a wgpu::TextureView>,
     pub groups: Option<(u32, u32)>,
+    /// Tells apart runs of one entry point whose workgroups do different amounts of work.
+    pub load: u32,
 }
 
 pub struct ComputeEncoder<'a> {
@@ -618,6 +629,15 @@ pub struct ComputeEncoder<'a> {
     pub encoder: wgpu::CommandEncoder,
     free: Rc<RefCell<Vec<Slot>>>,
     buffers: Vec<(wgpu::Buffer, u64)>,
+    /// Set on OpenGL, where long GPU work has to be cut into pieces.
+    pace: Option<Pace>,
+}
+
+#[derive(Default)]
+struct Pace {
+    /// Expected time of what is encoded but not submitted.
+    pending_ms: f32,
+    failed: Option<String>,
 }
 
 pub fn lut_view(context: &GpuContext, lut: &Arc<Lut>) -> wgpu::TextureView {
@@ -659,14 +679,21 @@ pub fn encode_submitted<T>(
         }),
         free: Rc::new(RefCell::new(free)),
         buffers,
+        pace: context.shares_one_gl_context().then(Pace::default),
     };
     let output = build(&mut enc);
     let ComputeEncoder {
         encoder,
         free,
         mut buffers,
+        pace,
         ..
     } = enc;
+    if let Some(error) = pace.and_then(|pace| pace.failed) {
+        let _ = pollster::block_on(invalid.pop());
+        let _ = pollster::block_on(out_of_memory.pop());
+        return Err(error);
+    }
     let submission = context.queue.submit(Some(encoder.finish()));
 
     let invalid = pollster::block_on(invalid.pop());
@@ -1265,15 +1292,123 @@ impl<'a> ComputeEncoder<'a> {
         out: Out,
         bind: Bind,
     ) {
-        let uniform = self.uniform(params);
-        let bind_group = self.bind_group(&uniform, inputs, out, bind);
         let groups = bind
             .groups
             .unwrap_or((dst.0.div_ceil(WORKGROUP), dst.1.div_ceil(WORKGROUP)));
+        if self.pace.is_some() {
+            self.run_in_pieces(
+                group,
+                entry,
+                bytemuck::bytes_of(params),
+                groups,
+                bind.load,
+                |enc, params| enc.bind_group(params, inputs, out, bind),
+            );
+            return;
+        }
+        let uniform = self.uniform(params);
+        let bind_group = self.bind_group(&uniform, inputs, out, bind);
         let mut pass = self.encoder.begin_compute_pass(&Default::default());
         pass.set_pipeline(self.pipelines.pipeline(self.device, group, entry));
         pass.set_bind_group(0, &bind_group, &[]);
         pass.dispatch_workgroups(groups.0, groups.1, 1);
+    }
+
+    /// Splits a dispatch by how long this kind took before. Short ones are only collected,
+    /// so a fast GPU still gets everything in one go.
+    fn run_in_pieces(
+        &mut self,
+        group: Group,
+        entry: &str,
+        params: &[u8],
+        groups: (u32, u32),
+        load: u32,
+        bind_group: impl Fn(&Self, &wgpu::Buffer) -> wgpu::BindGroup,
+    ) {
+        let step = pacing::Step::new(
+            group as u32,
+            entry,
+            load,
+            bytemuck::pod_read_unaligned(&params[..size_of::<Grid>()]),
+        );
+        let pipeline = self.pipelines.pipeline(self.device, group, entry);
+        let by_rows = groups.1 > 1;
+        let (total, across) = match by_rows {
+            true => (groups.1, groups.0),
+            false => (groups.0, 1),
+        };
+        let mut params = params.to_vec();
+        let (mut first, mut previous) = (0, None);
+        while first < total {
+            if self.pace.as_ref().is_some_and(|pace| pace.failed.is_some()) {
+                return;
+            }
+            let ms_each = step.ms_per_group().map(|ms| ms * across as f32);
+            let count = match group.splits() {
+                true => pacing::piece(ms_each, total, total - first, previous),
+                false => total,
+            };
+            let expected = ms_each.map(|ms| ms * count as f32);
+            let learning = ms_each.is_none() || previous.is_some();
+            let timed =
+                learning || count < total - first || expected.is_some_and(pacing::worth_timing);
+            let pending = self.pace.as_ref().map_or(0.0, |pace| pace.pending_ms);
+            if pending > 0.0 && (timed || !pacing::fits(pending + expected.unwrap_or(0.0))) {
+                self.submit_and_wait();
+            }
+
+            let start = if by_rows { [0, first] } else { [first, 0] };
+            let at = std::mem::offset_of!(Grid, first);
+            params[at..at + 8].copy_from_slice(bytemuck::bytes_of(&start));
+            let uniform = self
+                .device
+                .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                    label: Some("Compute Params"),
+                    contents: &params,
+                    usage: wgpu::BufferUsages::UNIFORM,
+                });
+            let bind_group = bind_group(self, &uniform);
+            let mut pass = self.encoder.begin_compute_pass(&Default::default());
+            pass.set_pipeline(pipeline);
+            pass.set_bind_group(0, &bind_group, &[]);
+            match by_rows {
+                true => pass.dispatch_workgroups(groups.0, count, 1),
+                false => pass.dispatch_workgroups(count, groups.1, 1),
+            }
+            drop(pass);
+
+            if timed {
+                let elapsed = self.submit_and_wait();
+                if elapsed.as_millis() > 1000 {
+                    log::warn!(
+                        "GPU step {entry}: {count} of {total} rows took {elapsed:.1?}, expected {expected:.0?} ms"
+                    );
+                }
+                // Waiting takes time too, which would make a small remainder look slow.
+                if previous.is_none_or(|previous| count >= previous) {
+                    step.finished(count * across, elapsed);
+                }
+                previous = Some(count);
+            } else if let Some(pace) = &mut self.pace {
+                pace.pending_ms += expected.unwrap_or(0.0);
+            }
+            first += count;
+        }
+    }
+
+    fn submit_and_wait(&mut self) -> std::time::Duration {
+        let encoder = std::mem::replace(
+            &mut self.encoder,
+            self.device.create_command_encoder(&Default::default()),
+        );
+        let started = std::time::Instant::now();
+        self.queue.submit(Some(encoder.finish()));
+        let ran = wait_until_ran(self.device, self.queue);
+        if let Some(pace) = &mut self.pace {
+            pace.pending_ms = 0.0;
+            pace.failed = ran.err();
+        }
+        started.elapsed()
     }
 
     pub fn iterate<P: bytemuck::Pod>(
@@ -1285,6 +1420,28 @@ impl<'a> ComputeEncoder<'a> {
         pair: [&Slot; 2],
         iterations: usize,
     ) -> usize {
+        if self.pace.is_some() {
+            let groups = (dst.0.div_ceil(WORKGROUP), dst.1.div_ceil(WORKGROUP));
+            for step in 0..iterations {
+                let (from, to) = (step % 2, 1 - step % 2);
+                self.run_in_pieces(
+                    group,
+                    entry,
+                    bytemuck::bytes_of(params),
+                    groups,
+                    0,
+                    |enc, params| {
+                        enc.bind_group(
+                            params,
+                            &[&pair[from].view],
+                            Out::F32(&pair[to].view),
+                            Bind::default(),
+                        )
+                    },
+                );
+            }
+            return iterations % 2;
+        }
         let uniform = self.uniform(params);
         let steps = [(0, 1), (1, 0)].map(|(from, to)| {
             self.bind_group(

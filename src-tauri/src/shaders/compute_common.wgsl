@@ -5,6 +5,9 @@ struct Grid {
     channel: u32,
     flags: u32,
     eps: f32,
+    // The first workgroup of this dispatch: long ones are split on OpenGL.
+    first: vec2<u32>,
+    unused: vec2<u32>,
 }
 
 @group(0) @binding(0) var t0: texture_2d<f32>;
@@ -100,17 +103,20 @@ fn box_pass(id: vec3<u32>, dir: vec2<i32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn box_h(@builtin(global_invocation_id) id: vec3<u32>) {
+fn box_h(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     box_pass(id, vec2<i32>(1, 0));
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn box_v(@builtin(global_invocation_id) id: vec3<u32>) {
+fn box_v(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     box_pass(id, vec2<i32>(0, 1));
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn area_down(@builtin(global_invocation_id) id: vec3<u32>) {
+fn area_down(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let dst = params.grid.dst;
     let src = params.grid.src;
@@ -140,7 +146,8 @@ fn area_down(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn gf_pack(@builtin(global_invocation_id) id: vec3<u32>) {
+fn gf_pack(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let guide = textureLoad(t0, id.xy, 0);
     let g = select(guide.x, guide[params.grid.channel], (params.grid.flags & GUIDE_CHANNEL) != 0u);
@@ -149,7 +156,8 @@ fn gf_pack(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn gf_coeffs(@builtin(global_invocation_id) id: vec3<u32>) {
+fn gf_coeffs(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let m = textureLoad(t0, id.xy, 0);
     let var_i = max(m.z - m.x * m.x, 0.0);

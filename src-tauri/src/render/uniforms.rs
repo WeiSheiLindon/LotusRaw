@@ -273,6 +273,8 @@ pub struct AllAdjustments {
     pub tile_offset_x: u32,
     pub tile_offset_y: u32,
     pub mask_atlas_cols: u32,
+    pub dispatch_offset: [u32; 2],
+    pub _pad: [u32; 2],
 }
 
 struct AdjustmentScales {
@@ -1114,5 +1116,7 @@ pub fn get_all_adjustments_from_json(
         tile_offset_x: 0,
         tile_offset_y: 0,
         mask_atlas_cols: 1,
+        dispatch_offset: [0; 2],
+        _pad: [0; 2],
     }
 }

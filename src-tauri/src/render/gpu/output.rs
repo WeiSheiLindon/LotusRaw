@@ -4,7 +4,9 @@ use crate::app::state::{
 };
 use crate::render::analytics::{AnalyticsFrame, AnalyticsPixels};
 use crate::render::gpu::compute::Slot;
-use crate::render::gpu::context::{GpuContext, capture_errors, lock_or_reset, reset_render_state};
+use crate::render::gpu::context::{
+    GpuContext, capture_errors, gpu_resets, lock_or_reset, reset_render_state, shared_gpu_context,
+};
 use crate::render::gpu::display::{DisplayLayer, DisplayOutput, align_texture_dimension};
 use crate::render::gpu::pipelines::guided_needs;
 use crate::render::gpu::processor::{
@@ -142,7 +144,7 @@ pub fn process_to_texture(
 
 #[allow(clippy::too_many_arguments)]
 fn process_and_get_dynamic_image_inner(
-    context: &GpuContext,
+    caller_context: &GpuContext,
     state: &tauri::State<AppState>,
     source: &RenderSource,
     mut request: RenderRequest,
@@ -161,10 +163,8 @@ fn process_and_get_dynamic_image_inner(
     let output_to_display = display_output.is_some() || texture_output.is_some();
     let (width, height) = source.size();
     let source_size = source.pixels.dimensions();
-    let device = &context.device;
-    let queue = &context.queue;
 
-    let max_dim = context.limits.max_texture_dimension_2d;
+    let max_dim = caller_context.limits.max_texture_dimension_2d;
     if width.max(source_size.0) > max_dim || height.max(source_size.1) > max_dim {
         return Err(format!(
             "Image dimensions ({}x{}) exceed the GPU texture limit ({}). The image could not be processed; try reducing its dimensions.",
@@ -189,7 +189,24 @@ fn process_and_get_dynamic_image_inner(
     };
     let cache_target = display_output.map_or(PreviewTarget::Editor, |output| output.target);
     let image_cache = image_cache.unwrap_or_else(|| state.gpu_image_cache_for(cache_target));
-    let mut processor_lock = lock_or_reset(&state.gpu_processor, "GPU processor");
+    // Batches keep one context for many photos, and the driver may have reset it since,
+    // even while this waited for another render. Using it then would crash the driver.
+    let (context, mut processor_lock) = loop {
+        let resets = gpu_resets();
+        let context = shared_gpu_context()?;
+        let processor_lock = lock_or_reset(&state.gpu_processor, "GPU processor");
+        if gpu_resets() == resets {
+            break (context, processor_lock);
+        }
+    };
+    let context = &context;
+    let made_with_old_context =
+        matches!(source.pixels, SourcePixels::Gpu(_)) || mask_pass.is_some();
+    if made_with_old_context && !Arc::ptr_eq(&context.device, &caller_context.device) {
+        return Err("The GPU was reset. Please try again.".to_string());
+    }
+    let device = &context.device;
+    let queue = &context.queue;
     let mut cache_lock = lock_or_reset(image_cache, "GPU image cache");
 
     let needs_new_processor = processor_lock

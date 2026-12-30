@@ -132,7 +132,8 @@ fn refined(t: vec2<f32>, r: f32, front: bool) -> vec2<f32> {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn vp_splat(@builtin(global_invocation_id) id: vec3<u32>) {
+fn vp_splat(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let front = id.x >= params.frame.x;
     let q = vec2<f32>(vec2<u32>(id.x - select(0u, params.frame.x, front), id.y));
@@ -180,7 +181,8 @@ fn solid_near(c: vec2<i32>) -> vec3<i32> {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn vp_resolve(@builtin(global_invocation_id) id: vec3<u32>) {
+fn vp_resolve(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let c = vec2<i32>(id.xy);
     let t = centered(vec2<f32>(id.xy));

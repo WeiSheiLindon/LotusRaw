@@ -9,7 +9,7 @@ use crate::render::gpu::display::WgpuDisplay;
 #[cfg(not(target_os = "android"))]
 use crate::render::gpu::display::{build_wgpu_display, surface_for_window};
 use crate::render::gpu::pipelines::GpuPipelines;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use tauri::Manager;
 
@@ -22,6 +22,20 @@ pub fn current_gpu_context(state: &AppState) -> Option<GpuContext> {
 }
 
 static GPU_DEVICE_LOST: AtomicBool = AtomicBool::new(false);
+static GPU_RESETS: AtomicU32 = AtomicU32::new(0);
+
+/// OpenGL doesn't report that the driver reset the GPU, and using the old context
+/// afterwards crashes the driver. Whoever notices calls this to get a new one.
+pub fn report_gpu_reset() {
+    log::error!("The GPU driver was reset.");
+    GPU_DEVICE_LOST.store(true, Ordering::Release);
+    GPU_RESETS.fetch_add(1, Ordering::Release);
+}
+
+/// A context taken after reading this is still good while the number stays the same.
+pub fn gpu_resets() -> u32 {
+    GPU_RESETS.load(Ordering::Acquire)
+}
 
 static APP_HANDLE: OnceLock<tauri::AppHandle> = OnceLock::new();
 

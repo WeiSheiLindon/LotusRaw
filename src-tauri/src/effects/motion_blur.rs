@@ -1445,8 +1445,23 @@ pub fn render(
     });
 
     let depth_view = depth.map_or(&pipelines.dummy_view, |(view, _)| view);
+    // Android kills GPU jobs that run too long, so OpenGL gets the passes in smaller batches.
+    let batch_pixels = match context.shares_one_gl_context() {
+        true => 24_000_000,
+        false => u64::MAX,
+    };
+    let recorded_pixels = std::cell::Cell::new(0u64);
     let dispatch = |encoder: &mut wgpu::CommandEncoder, d: Dispatch| {
-        pipelines.record(device, encoder, d, mask_view, depth_view)
+        let pixels = d.size.0 as u64 * d.size.1 as u64;
+        pipelines.record(device, encoder, d, mask_view, depth_view);
+        recorded_pixels.set(recorded_pixels.get() + pixels);
+        if recorded_pixels.get() >= batch_pixels {
+            recorded_pixels.set(0);
+            let next = device.create_command_encoder(&Default::default());
+            context
+                .queue
+                .submit(Some(std::mem::replace(encoder, next).finish()));
+        }
     };
     let pack_into = |encoder: &mut wgpu::CommandEncoder,
                      params: MotionParams,

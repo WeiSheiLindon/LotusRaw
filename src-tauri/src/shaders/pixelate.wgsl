@@ -44,7 +44,8 @@ fn cell_of(index: u32) -> f32 {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn px_apply(@builtin(global_invocation_id) id: vec3<u32>) {
+fn px_apply(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     var color = textureLoad(t0, id.xy, 0);
     if (params.global.x > 1.0) {

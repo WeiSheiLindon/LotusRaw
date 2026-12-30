@@ -65,13 +65,15 @@ fn decode(c: vec3<f32>) -> vec3<f32> {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lv_copy(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lv_copy(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     textureStore(out_f16, id.xy, textureLoad(t0, id.xy, 0));
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lv_clone(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lv_clone(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let p = spot(id);
     let dest = frame_at(p);
@@ -80,7 +82,8 @@ fn lv_clone(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lv_seed(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lv_seed(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let p = spot(id);
     let known = select(0.0, 1.0, alpha_at(p) <= 0.0);
@@ -89,7 +92,8 @@ fn lv_seed(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lv_push(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lv_push(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let base = vec2<i32>(id.xy) * 2;
     let fine = vec2<i32>(params.grid.src);
@@ -106,7 +110,8 @@ fn lv_push(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lv_pull(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lv_pull(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let pushed = textureLoad(t0, id.xy, 0);
     if (pushed.a > 0.0) {
@@ -122,7 +127,8 @@ fn lv_pull(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lv_relax(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lv_relax(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let center = textureLoad(t0, id.xy, 0);
     if (center.a > 0.0) {
@@ -145,7 +151,8 @@ fn lv_relax(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lv_heal(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lv_heal(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let p = spot(id);
     let dest = frame_at(p);
@@ -164,7 +171,8 @@ fn gauss_reach() -> i32 {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lv_gauss_h(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lv_gauss_h(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let p = spot(id);
     let reach = gauss_reach();
@@ -179,7 +187,8 @@ fn lv_gauss_h(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lv_gauss_v(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lv_gauss_v(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let p = vec2<i32>(id.xy);
     let last = vec2<i32>(params.grid.dst) - vec2<i32>(1);
@@ -195,7 +204,8 @@ fn lv_gauss_v(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lv_retouch(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lv_retouch(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let p = spot(id);
     let dest = frame_at(p);
@@ -258,7 +268,8 @@ fn cubic_at(f: vec2<f32>) -> vec4<f32> {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lv_liquify(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lv_liquify(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let p = spot(id);
     let dest = frame_at(p);
@@ -319,7 +330,8 @@ fn fill_alpha(p: vec2<i32>, texel: vec4<f32>) -> f32 {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lv_fill_seed(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lv_fill_seed(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let p = spot(id);
     let t = fill_texel(p);
@@ -336,7 +348,8 @@ fn lv_fill_seed(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lv_fill(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lv_fill(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let p = spot(id);
     let dest = frame_at(p);

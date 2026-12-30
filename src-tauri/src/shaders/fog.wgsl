@@ -71,7 +71,8 @@ fn fog_noise(x: f32, y: f32) -> f32 {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn fog_noise_map(@builtin(global_invocation_id) id: vec3<u32>) {
+fn fog_noise_map(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let uv = (vec2<f32>(id.xy) + 0.5) / vec2<f32>(params.grid.dst);
     let p = to_display(uv);
@@ -121,7 +122,8 @@ fn fog_stats(@builtin(local_invocation_index) li: u32) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn fog_bloom(@builtin(global_invocation_id) id: vec3<u32>) {
+fn fog_bloom(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let atmosphere = bitcast<f32>(atomicLoad(&scratch[0]));
     let rgb = textureLoad(t0, id.xy, 0).rgb;
@@ -131,7 +133,8 @@ fn fog_bloom(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn fog_apply(@builtin(global_invocation_id) id: vec3<u32>) {
+fn fog_apply(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let size = vec2<f32>(params.grid.dst);
     let pixel = textureLoad(t0, id.xy, 0);

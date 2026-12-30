@@ -97,7 +97,8 @@ fn tca_point(c: vec2<f32>, p: vec2<f32>, k: vec3<f32>) -> vec2<f32> {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn tf_warp(@builtin(global_invocation_id) id: vec3<u32>) {
+fn tf_warp(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let size = params.grid.dst;
     let h = params.inverse_x * f32(id.x) + params.inverse_y * f32(id.y) + params.inverse_z;
@@ -168,7 +169,8 @@ fn oriented(p: vec2<i32>) -> vec4<f32> {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn tf_frame(@builtin(global_invocation_id) id: vec3<u32>) {
+fn tf_frame(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let p = vec2<f32>(id.xy + params.crop_origin);
     if ((params.grid.flags & FRAME_ROTATE) == 0u) {
@@ -186,7 +188,8 @@ fn tf_frame(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn tf_downscale(@builtin(global_invocation_id) id: vec3<u32>) {
+fn tf_downscale(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let src = params.grid.src;
     let ratio = vec2<f32>(src) / vec2<f32>(params.grid.dst);
@@ -229,7 +232,8 @@ fn grain_luma(p: vec2<u32>) -> f32 {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn tf_grain(@builtin(global_invocation_id) id: vec3<u32>) {
+fn tf_grain(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     let blocks = params.grain.yz;
     if (id.x >= blocks.x || id.y >= blocks.y) { return; }
     let origin = vec2<u32>(1u) + id.xy * params.grain.x;

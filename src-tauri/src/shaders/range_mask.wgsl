@@ -70,7 +70,8 @@ fn combined(p: vec2<u32>) -> f32 {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn rm_eval(@builtin(global_invocation_id) id: vec3<u32>) {
+fn rm_eval(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let pixel = srgb8(textureLoad(t0, id.xy, 0).rgb);
     let reference = reference_color();
@@ -92,7 +93,8 @@ fn rm_eval(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn rm_grow(@builtin(global_invocation_id) id: vec3<u32>) {
+fn rm_grow(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let dir = axis();
     let p = vec2<i32>(id.xy);
@@ -109,7 +111,8 @@ fn rm_grow(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn rm_blur(@builtin(global_invocation_id) id: vec3<u32>) {
+fn rm_blur(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let dir = axis();
     let p = vec2<i32>(id.xy);
@@ -124,13 +127,15 @@ fn rm_blur(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn rm_combine(@builtin(global_invocation_id) id: vec3<u32>) {
+fn rm_combine(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     textureStore(out_r32, id.xy, vec4<f32>(combined(id.xy), 0.0, 0.0, 0.0));
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn rm_pack(@builtin(global_invocation_id) id: vec3<u32>) {
+fn rm_pack(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     let width = params.grid.dst.x;
     if (id.x * 4u >= width || id.y >= params.grid.dst.y) { return; }
     var word = 0u;
@@ -149,7 +154,8 @@ fn rm_pack(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn rm_cutout(@builtin(global_invocation_id) id: vec3<u32>) {
+fn rm_cutout(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     var cut = textureLoad(t0, id.xy, 0).rg;
     let plain = params.grid.radius;

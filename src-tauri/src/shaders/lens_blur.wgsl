@@ -70,8 +70,10 @@ fn signed_coc(d: f32) -> f32 {
 fn source_span(id: vec2<u32>) -> vec4<u32> {
     let src = params.grid.src;
     let ratio = vec2<f32>(src) / vec2<f32>(params.grid.dst);
-    let lo = vec2<u32>(floor(vec2<f32>(id) * ratio));
-    let hi = max(min(vec2<u32>(ceil(vec2<f32>(id + 1u) * ratio)), src), lo + 1u);
+    // A phone GPU can divide 640 by 640 and get slightly less than 1; that must not add a pixel.
+    let slack = 1.0 / 128.0;
+    let lo = vec2<u32>(floor(vec2<f32>(id) * ratio + slack));
+    let hi = max(min(vec2<u32>(ceil(vec2<f32>(id + 1u) * ratio - slack)), src), lo + 1u);
     return vec4<u32>(lo, hi);
 }
 
@@ -80,7 +82,8 @@ fn sqrt_luma(p: vec2<i32>) -> f32 {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lb_luma(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lb_luma(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let last = vec2<i32>(params.grid.dst) - vec2<i32>(1);
     let p = vec2<i32>(id.xy);
@@ -97,7 +100,8 @@ fn lb_luma(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lb_guide(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lb_guide(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let span = source_span(id.xy);
     var acc = 0.0;
@@ -114,7 +118,8 @@ fn lb_guide(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lb_pack(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lb_pack(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let g = textureLoad(t0, id.xy, 0);
     if (params.grid.channel == 0u) {
@@ -132,7 +137,8 @@ fn lb_pack(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lb_coeffs(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lb_coeffs(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let m = textureLoad(t0, id.xy, 0);
     let q = textureLoad(t1, id.xy, 0);
@@ -148,7 +154,8 @@ fn lb_coeffs(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lb_coc(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lb_coc(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let f = (vec2<f32>(id.xy) + 0.5) * params.scale - 0.5;
     let m = tap_sample(t1, tap_from(f, params.guide_size));
@@ -158,7 +165,8 @@ fn lb_coc(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lb_median_h(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lb_median_h(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let c = textureLoad(t0, id.xy, 0).x;
     var v = c;
@@ -174,9 +182,10 @@ fn lb_median_h(@builtin(global_invocation_id) id: vec3<u32>) {
 
 @compute @workgroup_size(8, 8, 1)
 fn lb_median_v(
-    @builtin(global_invocation_id) id: vec3<u32>,
+    @builtin(global_invocation_id) local_id: vec3<u32>,
     @builtin(local_invocation_index) li: u32,
 ) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (li == 0u) {
         atomicStore(&wg_count, 0u);
     }
@@ -203,7 +212,8 @@ fn lb_median_v(
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lb_down(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lb_down(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let span = source_span(id.xy);
     var acc = vec4<f32>(0.0);
@@ -221,11 +231,13 @@ fn lb_down(@builtin(global_invocation_id) id: vec3<u32>) {
 
 @compute @workgroup_size(8, 8, 1)
 fn lb_tiles(
-    @builtin(global_invocation_id) id: vec3<u32>,
+    @builtin(global_invocation_id) local_id: vec3<u32>,
     @builtin(local_invocation_index) li: u32,
-    @builtin(workgroup_id) group: vec3<u32>,
+    @builtin(workgroup_id) local_group: vec3<u32>,
     @builtin(num_workgroups) groups: vec3<u32>,
 ) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
+    let group = local_group + vec3<u32>(params.grid.first, 0u);
     if (li == 0u) {
         atomicStore(&wg_bits, 0u);
     }
@@ -266,10 +278,12 @@ fn layer_value(p: vec2<i32>) -> vec4<f32> {
 
 @compute @workgroup_size(8, 8, 1)
 fn lb_gather(
-    @builtin(global_invocation_id) id: vec3<u32>,
+    @builtin(global_invocation_id) local_id: vec3<u32>,
     @builtin(local_invocation_index) li: u32,
-    @builtin(workgroup_id) group: vec3<u32>,
+    @builtin(workgroup_id) local_group: vec3<u32>,
 ) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
+    let group = local_group + vec3<u32>(params.grid.first, 0u);
     let tiles = (params.grid.dst + vec2<u32>(TILE - 1u)) / TILE;
     if (li == 0u) {
         atomicStore(&wg_bits, 0u);
@@ -329,7 +343,8 @@ fn lb_gather(
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lb_accum(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lb_accum(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let b = textureLoad(t0, id.xy, 0);
     var acc = vec4<f32>(0.0);
@@ -345,7 +360,8 @@ fn lb_accum(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lb_lin(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lb_lin(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let base = textureLoad(t1, id.xy, 0);
     let edge = tent(abs(base.w), 0u);
@@ -371,14 +387,16 @@ fn lb_lin(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lb_bloom(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lb_bloom(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let v = textureLoad(t0, id.xy, 0);
     textureStore(out_f32, id.xy, vec4<f32>(sqrt(max(v.rgb, vec3<f32>(0.0))), clamp(v.w, 0.0, 1.0)));
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn lb_final(@builtin(global_invocation_id) id: vec3<u32>) {
+fn lb_final(@builtin(global_invocation_id) local_id: vec3<u32>) {
+    let id = local_id + vec3<u32>(params.grid.first * 8u, 0u);
     if (outside(id)) { return; }
     let pixel = textureLoad(t0, id.xy, 0);
     if (atomicLoad(&scratch[0]) < params.threshold && params.diffusion <= 0.0) {

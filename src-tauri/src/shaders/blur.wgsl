@@ -110,6 +110,8 @@ fn horizontal_blur(
             acc2 += s * w2; tw2 += w2;
             acc3 += s * w3; tw3 += w3;
         }
+        // The Adreno 650 driver loses the other barriers of the loop without this one.
+        workgroupBarrier();
     }
 
     let x = group_x + first;
@@ -176,6 +178,8 @@ fn vertical_blur(
             acc6 += s * w6; tw6 += w6;
             acc7 += s * w7; tw7 += w7;
         }
+        // The Adreno 650 driver loses the other barriers of the loop without this one.
+        workgroupBarrier();
     }
 
     if (x < width) {

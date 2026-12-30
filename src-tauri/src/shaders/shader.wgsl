@@ -126,14 +126,8 @@ struct GlobalAdjustments {
     color_calibration: ColorCalibrationSettings,
 
     hsl: array<HslColor, 8>,
-    luma_curve: array<Point, 16>,
-    red_curve: array<Point, 16>,
-    green_curve: array<Point, 16>,
-    blue_curve: array<Point, 16>,
-    luma_curve_count: u32,
-    red_curve_count: u32,
-    green_curve_count: u32,
-    blue_curve_count: u32,
+    curves: array<array<Point, 16>, 4>,
+    curve_counts: array<u32, 4>,
     _pad_end1: f32,
     _pad_end2: f32,
     _pad_end3: f32,
@@ -187,14 +181,8 @@ struct MaskAdjustments {
     _pad6: f32,
 
     hsl: array<HslColor, 8>,
-    luma_curve: array<Point, 16>,
-    red_curve: array<Point, 16>,
-    green_curve: array<Point, 16>,
-    blue_curve: array<Point, 16>,
-    luma_curve_count: u32,
-    red_curve_count: u32,
-    green_curve_count: u32,
-    blue_curve_count: u32,
+    curves: array<array<Point, 16>, 4>,
+    curve_counts: array<u32, 4>,
     _pad_end4: f32,
     _pad_end5: f32,
     _pad_end6: f32,
@@ -208,6 +196,9 @@ struct AllAdjustments {
     tile_offset_x: u32,
     tile_offset_y: u32,
     mask_atlas_cols: u32,
+    // Where in the tile this dispatch starts; a tile can be split over several.
+    dispatch_offset: vec2<u32>,
+    _pad: vec2<u32>,
 }
 
 struct HslRange {
@@ -228,6 +219,8 @@ const HSL_RANGES: array<HslRange, 8> = array<HslRange, 8>(
 
 @group(0) @binding(0) var input_texture: texture_2d<f32>;
 @group(0) @binding(1) var output_texture: texture_storage_2d<rgba8unorm, write>;
+// Read its arrays in place, through a pointer. Adreno's OpenGL compiler returns zeros
+// for an array that was copied out of this buffer, alone or as part of a struct.
 @group(0) @binding(2) var<storage, read> adjustments: AllAdjustments;
 
 @group(0) @binding(3) var mask_textures: texture_2d_array<f32>;
@@ -530,39 +523,13 @@ fn interpolate_cubic_hermite(x: f32, p1: Point, p2: Point, m1: f32, m2: f32) -> 
 const CURVE_SRC_GLOBAL: u32 = 0xFFFFFFFFu;
 
 fn curve_point(src: u32, ch: u32, i: u32) -> Point {
-    if (src == CURVE_SRC_GLOBAL) {
-        switch ch {
-            case 0u: { return adjustments.global.luma_curve[i]; }
-            case 1u: { return adjustments.global.red_curve[i]; }
-            case 2u: { return adjustments.global.green_curve[i]; }
-            default: { return adjustments.global.blue_curve[i]; }
-        }
-    }
-    let mask = min(src, 31u);
-    switch ch {
-        case 0u: { return adjustments.mask_adjustments[mask].luma_curve[i]; }
-        case 1u: { return adjustments.mask_adjustments[mask].red_curve[i]; }
-        case 2u: { return adjustments.mask_adjustments[mask].green_curve[i]; }
-        default: { return adjustments.mask_adjustments[mask].blue_curve[i]; }
-    }
+    if (src == CURVE_SRC_GLOBAL) { return adjustments.global.curves[ch][i]; }
+    return adjustments.mask_adjustments[min(src, 31u)].curves[ch][i];
 }
 
 fn curve_count(src: u32, ch: u32) -> u32 {
-    if (src == CURVE_SRC_GLOBAL) {
-        switch ch {
-            case 0u: { return adjustments.global.luma_curve_count; }
-            case 1u: { return adjustments.global.red_curve_count; }
-            case 2u: { return adjustments.global.green_curve_count; }
-            default: { return adjustments.global.blue_curve_count; }
-        }
-    }
-    let mask = min(src, 31u);
-    switch ch {
-        case 0u: { return adjustments.mask_adjustments[mask].luma_curve_count; }
-        case 1u: { return adjustments.mask_adjustments[mask].red_curve_count; }
-        case 2u: { return adjustments.mask_adjustments[mask].green_curve_count; }
-        default: { return adjustments.mask_adjustments[mask].blue_curve_count; }
-    }
+    if (src == CURVE_SRC_GLOBAL) { return adjustments.global.curve_counts[ch]; }
+    return adjustments.mask_adjustments[min(src, 31u)].curve_counts[ch];
 }
 
 fn apply_curve(val: f32, src: u32, ch: u32, count: u32) -> f32 {
@@ -1125,7 +1092,8 @@ fn apply_color_grading(color: vec3<f32>, shadows: ColorGradeSettings, midtones: 
 
 const MONOCHROME_MIX_EV: f32 = 2.0;
 
-fn apply_monochrome_mix(color: vec3<f32>, mono: MonochromeSettings, local_hsl: array<HslColor, 8>) -> vec3<f32> {
+fn apply_monochrome_mix(color: vec3<f32>, local_hsl: array<HslColor, 8>) -> vec3<f32> {
+    let mono = &adjustments.global.monochrome;
     let safe_color = max(color, vec3<f32>(0.0));
     var gray = max(dot(safe_color, vec3<f32>(mono.weight_r, mono.weight_g, mono.weight_b)), 0.0);
 
@@ -1157,7 +1125,8 @@ fn oklab_to_working(lab: vec3<f32>) -> vec3<f32> {
     return OKLAB_LMS_TO_WORKING * vec3<f32>(l_ * l_ * l_, m_ * m_ * m_, s_ * s_ * s_);
 }
 
-fn apply_monochrome_toning(srgb_gray: f32, mono: MonochromeSettings) -> vec3<f32> {
+fn apply_monochrome_toning(srgb_gray: f32) -> vec3<f32> {
+    let mono = &adjustments.global.monochrome;
     let shadow_ab = vec2<f32>(mono.shadow_a, mono.shadow_b);
     let highlight_ab = vec2<f32>(mono.highlight_a, mono.highlight_b);
     let gray = clamp(srgb_gray, 0.0, adjustments.global.display_peak);
@@ -1256,7 +1225,7 @@ fn frame_aspect() -> f32 {
 }
 
 fn frame_centered(coord_f: vec2<f32>, full_dims_f: vec2<f32>, centre: vec2<f32>) -> vec2<f32> {
-    let view = adjustments.global.frame_view;
+    let view = &adjustments.global.frame_view;
     let uv = vec3<f32>(coord_f / full_dims_f, 1.0);
     return (vec2<f32>(dot(view[0].xyz, uv), dot(view[1].xyz, uv)) - centre) * 2.0;
 }
@@ -1776,21 +1745,17 @@ fn apply_all_curves(color: vec3<f32>, src: u32) -> vec3<f32> {
     }
 
     let srgb = working_to_extended_srgb(srgb_to_linear(display));
-    var r = apply_extended_curve(srgb.r, src, 0u);
-    var g = apply_extended_curve(srgb.g, src, 0u);
-    var b = apply_extended_curve(srgb.b, src, 0u);
-
-    if (has_red) {
-        r = apply_extended_curve(r, src, 1u);
-    }
-    if (has_green) {
-        g = apply_extended_curve(g, src, 2u);
-    }
-    if (has_blue) {
-        b = apply_extended_curve(b, src, 3u);
+    // One loop: every inlined copy of the curve code makes the shader outgrow the
+    // instruction cache of mobile GPUs sooner.
+    let has_channel = vec3<bool>(has_red, has_green, has_blue);
+    var curved = srgb;
+    for (var c = 0u; c < 6u; c = c + 1u) {
+        let axis = c % 3u;
+        if (c >= 3u && !has_channel[axis]) { continue; }
+        curved[axis] = apply_extended_curve(curved[axis], src, select(0u, axis + 1u, c >= 3u));
     }
 
-    return display_encode(extended_srgb_to_working(vec3<f32>(r, g, b)));
+    return display_encode(extended_srgb_to_working(curved));
 }
 
 fn get_mask_influence(mask_index: u32, coords: vec2<u32>) -> f32 {
@@ -1865,15 +1830,16 @@ fn store_output(coords: vec2<u32>, color: vec4<f32>) {
 
 @compute @workgroup_size(8, 8, 1)
 fn main(@builtin(global_invocation_id) id: vec3<u32>) {
+    let pixel = id.xy + adjustments.dispatch_offset;
     const REFERENCE_DIMENSION: f32 = 1080.0;
     let full_dims = vec2<f32>(textureDimensions(input_texture));
     let current_ref_dim = min(full_dims.x, full_dims.y);
     let scale = max(0.1, current_ref_dim / REFERENCE_DIMENSION);
 
     let out_dims = vec2<u32>(textureDimensions(output_texture));
-    if (id.x >= out_dims.x || id.y >= out_dims.y) { return; }
+    if (pixel.x >= out_dims.x || pixel.y >= out_dims.y) { return; }
 
-    let absolute_coord = id.xy + vec2<u32>(adjustments.tile_offset_x, adjustments.tile_offset_y);
+    let absolute_coord = pixel + vec2<u32>(adjustments.tile_offset_x, adjustments.tile_offset_y);
     let absolute_coord_i = vec2<i32>(absolute_coord);
 
     let ca_rc = adjustments.global.chromatic_aberration_red_cyan;
@@ -1925,7 +1891,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     for (var i = 0u; has_feature(F_MASKS) && i < adjustments.mask_count; i = i + 1u) {
         let influence = get_mask_influence(i, absolute_coord);
         if (influence > 0.001) {
-            let m = adjustments.mask_adjustments[i];
+            let m = &adjustments.mask_adjustments[i];
 
             t_exposure += m.exposure * influence;
             t_brightness += m.brightness * influence;
@@ -1968,7 +1934,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         HslColor(h6_h, h6_s, h6_l, 0.0), HslColor(h7_h, h7_s, h7_l, 0.0)
     );
 
-    let sharpness_blurred = textureLoad(sharpness_blur_texture, id.xy, 0).rgb;
+    let sharpness_blurred = textureLoad(sharpness_blur_texture, pixel, 0).rgb;
 
     var locally_contrasted_rgb = initial_linear_rgb;
     var detail_rgb = initial_linear_rgb;
@@ -2072,11 +2038,11 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         composite_rgb_linear = apply_color_calibration(composite_rgb_linear, adjustments.global.color_calibration);
     }
     if (HSL_PROBE == 1u) {
-        store_output(id.xy, hsl_probe(composite_rgb_linear));
+        store_output(pixel, hsl_probe(composite_rgb_linear));
         return;
     }
     if (is_monochrome) {
-        composite_rgb_linear = apply_monochrome_mix(composite_rgb_linear, adjustments.global.monochrome, final_hsl);
+        composite_rgb_linear = apply_monochrome_mix(composite_rgb_linear, final_hsl);
     } else {
         if (has_feature(F_HSL)) {
             composite_rgb_linear = apply_hsl_panel(composite_rgb_linear, final_hsl, absolute_coord_i);
@@ -2102,7 +2068,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     for (var i = 0u; has_feature(F_MASKS) && i < adjustments.mask_count; i = i + 1u) {
         let influence = get_mask_influence(i, absolute_coord);
         if (influence > 0.001) {
-            let m = adjustments.mask_adjustments[i];
+            let m = &adjustments.mask_adjustments[i];
             let mask_graded = apply_color_grading(
                 composite_rgb_linear,
                 m.color_grading_shadows, m.color_grading_midtones, m.color_grading_highlights, m.color_grading_global, m.color_grading_blending, m.color_grading_balance
@@ -2154,7 +2120,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     }
 
     if (is_monochrome) {
-        final_rgb = apply_monochrome_toning(get_luma(final_rgb), adjustments.global.monochrome);
+        final_rgb = apply_monochrome_toning(get_luma(final_rgb));
     }
 
     if (has_feature(F_LUT) && adjustments.global.has_lut == 1u && adjustments.global.lut_is_scene_referred == 0u) {
@@ -2195,8 +2161,8 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
 
     if (HIGH_PRECISION_OUTPUT == 0u) {
         let dither_amount = 1.0 / 255.0;
-        final_rgb += dither(id.xy) * dither_amount;
+        final_rgb += dither(pixel) * dither_amount;
     }
 
-    store_output(id.xy, vec4<f32>(clamp(final_rgb, vec3<f32>(0.0), vec3<f32>(adjustments.global.output_peak)), original_alpha));
+    store_output(pixel, vec4<f32>(clamp(final_rgb, vec3<f32>(0.0), vec3<f32>(adjustments.global.output_peak)), original_alpha));
 }

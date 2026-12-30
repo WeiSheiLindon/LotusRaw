@@ -9,7 +9,8 @@ use wgpu::util::{DeviceExt, TextureDataOrder};
 use crate::adjustments::lut_processing::Lut;
 use crate::app::state::{AnalyticsConfig, AnalyticsJob, GpuImageEntry};
 use crate::render::analytics::{AnalyticsFrame, AnalyticsPixels};
-use crate::render::gpu::context::GpuContext;
+use crate::render::gpu::context::{GpuContext, report_gpu_reset};
+use crate::render::gpu::pacing;
 use crate::render::gpu::pipelines::{
     ALL_SHADER_FEATURES, GpuPipelines, HighPrecisionPipeline, output_shader_source, shader_features,
 };
@@ -91,14 +92,21 @@ pub(crate) fn read_buffer<T>(
     buffer: &wgpu::Buffer,
     consume: impl FnOnce(&[u8]) -> T,
 ) -> Result<T, String> {
+    read_buffer_from(&context.device, buffer, consume)
+}
+
+fn read_buffer_from<T>(
+    device: &wgpu::Device,
+    buffer: &wgpu::Buffer,
+    consume: impl FnOnce(&[u8]) -> T,
+) -> Result<T, String> {
     let (tx, rx) = std::sync::mpsc::channel();
     buffer
         .slice(..)
         .map_async(wgpu::MapMode::Read, move |result| {
             let _ = tx.send(result);
         });
-    context
-        .device
+    device
         .poll(wgpu::PollType::Wait {
             submission_index: None,
             timeout: Some(std::time::Duration::from_secs(10)),
@@ -117,6 +125,55 @@ pub(crate) fn read_buffer<T>(
     Ok(data)
 }
 
+const GPU_RAN: u32 = 0x5AFE_C0DE;
+
+/// Copied behind the results of GPU work. When the driver dropped that work, wgpu still
+/// reports success, but the copy is missing.
+struct RanMarker(wgpu::Buffer);
+
+impl RanMarker {
+    const SIZE: u64 = std::mem::size_of::<u32>() as u64;
+
+    fn new(device: &wgpu::Device) -> Self {
+        Self(
+            device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("GPU Ran Marker"),
+                contents: &GPU_RAN.to_ne_bytes(),
+                usage: wgpu::BufferUsages::COPY_SRC,
+            }),
+        )
+    }
+
+    fn copy_to(&self, encoder: &mut wgpu::CommandEncoder, buffer: &wgpu::Buffer, offset: u64) {
+        encoder.copy_buffer_to_buffer(&self.0, 0, buffer, offset, Self::SIZE);
+    }
+
+    fn check(bytes: &[u8]) -> Result<(), String> {
+        if bytes == GPU_RAN.to_ne_bytes() {
+            return Ok(());
+        }
+        report_gpu_reset();
+        Err("The GPU took too long and was reset. Please try again.".to_string())
+    }
+}
+
+/// Waits for the submitted work and makes sure it really ran.
+pub(crate) fn wait_until_ran(device: &wgpu::Device, queue: &wgpu::Queue) -> Result<(), String> {
+    let marker = RanMarker::new(device);
+    let readback = device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("GPU Ran Readback"),
+        size: RanMarker::SIZE,
+        usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+        mapped_at_creation: false,
+    });
+    let mut encoder = device.create_command_encoder(&Default::default());
+    marker.copy_to(&mut encoder, &readback, 0);
+    queue.submit(Some(encoder.finish()));
+    read_buffer_from(device, &readback, RanMarker::check)
+        .inspect_err(|_| report_gpu_reset())
+        .flatten()
+}
+
 pub(crate) fn read_texture_rows<T>(
     device: &wgpu::Device,
     queue: &wgpu::Queue,
@@ -131,9 +188,10 @@ pub(crate) fn read_texture_rows<T>(
     let padded_bytes_per_row = (unpadded_bytes_per_row + align - 1) & !(align - 1);
     let output_buffer_size = (padded_bytes_per_row * size.height) as u64;
 
+    let marker = RanMarker::new(device);
     let output_buffer = device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("Readback Buffer"),
-        size: output_buffer_size,
+        size: output_buffer_size + RanMarker::SIZE,
         usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
         mapped_at_creation: false,
     });
@@ -157,6 +215,7 @@ pub(crate) fn read_texture_rows<T>(
         },
         size,
     );
+    marker.copy_to(&mut encoder, &output_buffer, output_buffer_size);
 
     queue.submit(Some(encoder.finish()));
     let buffer_slice = output_buffer.slice(..);
@@ -169,7 +228,10 @@ pub(crate) fn read_texture_rows<T>(
             submission_index: None,
             timeout: Some(std::time::Duration::from_secs(60)),
         })
-        .map_err(|e| format!("Failed while polling mapped GPU buffer: {}", e))?;
+        .map_err(|e| {
+            report_gpu_reset();
+            format!("Failed while polling mapped GPU buffer: {}", e)
+        })?;
     let map_result = rx
         .recv()
         .map_err(|e| format!("Failed receiving GPU map result: {}", e))?;
@@ -179,7 +241,9 @@ pub(crate) fn read_texture_rows<T>(
         let mapped = buffer_slice
             .get_mapped_range()
             .map_err(|e| format!("Failed mapping readback buffer: {}", e))?;
-        let data = consume(&mapped, padded_bytes_per_row as usize);
+        let (pixels, ran) = mapped.split_at(output_buffer_size as usize);
+        RanMarker::check(ran)?;
+        let data = consume(pixels, padded_bytes_per_row as usize);
         drop(mapped);
         output_buffer.unmap();
         Ok(data)
@@ -1460,7 +1524,7 @@ impl GpuProcessor {
         &self,
         precision: RenderOutputPrecision,
         features: u32,
-    ) -> wgpu::ComputePipeline {
+    ) -> (wgpu::ComputePipeline, u32) {
         let (generic, shader, layout) = if precision.is_high() {
             let hp = self.high_precision_pipeline(precision);
             (&hp.pipeline, &hp.shader, &hp.layout)
@@ -1471,8 +1535,10 @@ impl GpuProcessor {
                 &self.pipelines.main_pipeline_layout,
             )
         };
-        if features == ALL_SHADER_FEATURES || self.context.shares_one_gl_context() {
-            return generic.clone();
+        // OpenGL can't compile in the background, so it only does where it pays off.
+        let compile_now = self.context.shares_one_gl_context();
+        if features == ALL_SHADER_FEATURES || (compile_now && !pacing::full_shader_overflows()) {
+            return (generic.clone(), ALL_SHADER_FEATURES);
         }
 
         let key = (precision, features);
@@ -1482,23 +1548,20 @@ impl GpuProcessor {
             .lock()
             .unwrap_or_else(|e| e.into_inner());
         match pipelines.get(&key) {
-            Some(Some(pipeline)) => return pipeline.clone(),
-            Some(None) => return generic.clone(),
+            Some(Some(pipeline)) => return (pipeline.clone(), features),
+            Some(None) => return (generic.clone(), ALL_SHADER_FEATURES),
             None => {}
         }
-        pipelines.insert(key, None);
-        drop(pipelines);
 
         let device = self.context.device.clone();
         let shader = shader.clone();
         let layout = layout.clone();
-        let specialized_pipelines = Arc::clone(&self.pipelines.specialized_pipelines);
-        std::thread::spawn(move || {
+        let compile = move || {
             let mut constants = vec![("FEATURES", features as f64)];
             if precision.is_high() {
                 constants.push(("HIGH_PRECISION_OUTPUT", 1.0));
             }
-            let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+            device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
                 label: Some("Specialized Compute Pipeline"),
                 layout: Some(&layout),
                 module: &shader,
@@ -1508,13 +1571,24 @@ impl GpuProcessor {
                     ..Default::default()
                 },
                 cache: None,
-            });
+            })
+        };
+        if compile_now {
+            let pipeline = compile();
+            pipelines.insert(key, Some(pipeline.clone()));
+            return (pipeline, features);
+        }
+        pipelines.insert(key, None);
+        drop(pipelines);
+        let specialized_pipelines = Arc::clone(&self.pipelines.specialized_pipelines);
+        std::thread::spawn(move || {
+            let pipeline = compile();
             specialized_pipelines
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
                 .insert(key, Some(pipeline));
         });
-        generic.clone()
+        (generic.clone(), ALL_SHADER_FEATURES)
     }
 
     pub fn display_textures(&self, format: wgpu::TextureFormat) -> Arc<DisplayTextures> {
@@ -1745,10 +1819,17 @@ impl GpuProcessor {
         let high_precision_tile = output_precision
             .is_high()
             .then(|| self.high_precision_tile(output_precision.texture_format()));
-        let output_pipeline = if request.hsl_probe {
-            self.hsl_probe_pipeline().clone()
+        let used_features = shader_features(&request.adjustments);
+        let (output_pipeline, compiled_features) = if request.hsl_probe {
+            (self.hsl_probe_pipeline().clone(), ALL_SHADER_FEATURES)
         } else {
-            self.main_pipeline_for(output_precision, shader_features(&request.adjustments))
+            self.main_pipeline_for(output_precision, used_features)
+        };
+        let work = pacing::Work {
+            precision: output_precision,
+            compiled_features,
+            used_features,
+            masks: request.adjustments.mask_count,
         };
         let (output_bgl, output_tile_texture, output_tile_view, bytes_per_pixel) =
             if let Some(high_precision_tile) = &high_precision_tile {
@@ -1767,6 +1848,8 @@ impl GpuProcessor {
                     4,
                 )
             };
+
+        let paced = self.context.shares_one_gl_context() && !output_to_display;
 
         let bounds = request.roi.unwrap_or(Roi {
             x: 0,
@@ -1951,16 +2034,12 @@ impl GpuProcessor {
                 let did_create_sharpness_blur = (need_sharpen || need_grain_softness)
                     && run_blur(1.0, &self.sharpness_blur_view);
 
-                let mut main_encoder = device.create_command_encoder(&Default::default());
+                let crop_x_start = x_start - input_x_start;
+                let crop_y_start = y_start - input_y_start;
 
                 let mut tile_adjustments = adjustments;
                 tile_adjustments.tile_offset_x = input_x_start;
                 tile_adjustments.tile_offset_y = input_y_start;
-                queue.write_buffer(
-                    &self.adjustments_buffer,
-                    0,
-                    bytemuck::bytes_of(&tile_adjustments),
-                );
 
                 let mut bind_group_entries = vec![
                     wgpu::BindGroupEntry {
@@ -2036,19 +2115,39 @@ impl GpuProcessor {
                     entries: &bind_group_entries,
                 });
 
-                {
-                    let mut compute_pass = main_encoder.begin_compute_pass(&Default::default());
+                let mut dispatch = |encoder: &mut wgpu::CommandEncoder, row: u32, rows: u32| {
+                    tile_adjustments.dispatch_offset = [crop_x_start, crop_y_start + row];
+                    queue.write_buffer(
+                        &self.adjustments_buffer,
+                        0,
+                        bytemuck::bytes_of(&tile_adjustments),
+                    );
+                    let mut compute_pass = encoder.begin_compute_pass(&Default::default());
                     compute_pass.set_pipeline(&output_pipeline);
                     compute_pass.set_bind_group(0, &bind_group, &[]);
-                    compute_pass.dispatch_workgroups(
-                        input_width.div_ceil(8),
-                        input_height.div_ceil(8),
-                        1,
-                    );
+                    compute_pass.dispatch_workgroups(tile_width.div_ceil(8), rows.div_ceil(8), 1);
+                };
+                let mut row = 0;
+                if paced {
+                    loop {
+                        let rows = pacing::rows(work, tile_width, tile_height - row);
+                        if row + rows == tile_height {
+                            break;
+                        }
+                        let pixels = u64::from(rows) * u64::from(tile_width);
+                        let mut encoder = device.create_command_encoder(&Default::default());
+                        dispatch(&mut encoder, row, rows);
+                        let started = std::time::Instant::now();
+                        queue.submit(Some(encoder.finish()));
+                        wait_until_ran(device, queue)
+                            .inspect_err(|_| pacing::killed(work, pixels))?;
+                        pacing::finished(work, pixels, started.elapsed());
+                        row += rows;
+                    }
                 }
-
-                let crop_x_start = x_start - input_x_start;
-                let crop_y_start = y_start - input_y_start;
+                let last_pixels = u64::from(tile_height - row) * u64::from(tile_width);
+                let mut main_encoder = device.create_command_encoder(&Default::default());
+                dispatch(&mut main_encoder, row, tile_height - row);
 
                 if let Some(display_textures) = &display_textures {
                     main_encoder.copy_texture_to_texture(
@@ -2080,6 +2179,7 @@ impl GpuProcessor {
                     );
                 }
 
+                let started = std::time::Instant::now();
                 queue.submit(Some(main_encoder.finish()));
 
                 if !output_to_display {
@@ -2098,7 +2198,11 @@ impl GpuProcessor {
                             depth_or_array_layers: 1,
                         },
                         bytes_per_pixel,
-                    )?;
+                    )
+                    .inspect_err(|_| pacing::killed(work, last_pixels))?;
+                    if paced {
+                        pacing::finished(work, last_pixels, started.elapsed());
+                    }
 
                     match &mut final_pixels {
                         RenderedPixels::U8(final_pixels) => {
